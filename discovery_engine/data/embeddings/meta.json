@@ -1,0 +1,8 @@
+{
+  "backend": "fastembed",
+  "count": 1343,
+  "dim": 384,
+  "model": "sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2",
+  "npy": true,
+  "requested_backend": "fastembed"
+}

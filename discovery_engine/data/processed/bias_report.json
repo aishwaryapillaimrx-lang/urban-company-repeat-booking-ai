@@ -1,0 +1,128 @@
+{
+  "caveats": [
+    "Public posts are written by a self-selected minority; negative experiences are louder.",
+    "Silent leavers leave no public trace, so their share is a lower bound with unknown error.",
+    "Proxies are labelled and kept separate from rebook/not-rebook counts.",
+    "Fixture rows (if any) are synthetic placeholders and must not be cited as evidence."
+  ],
+  "fixture_share": 0.0,
+  "generated_at": "2026-11-26T18:32:54+00:00",
+  "loud_complainer_check": {
+    "note": "Compares negative share on review platforms with all other sources. A ratio above 1 signals complaint skew; no correction is applied to counts.",
+    "other_sources_negative_share": 0.3014,
+    "ratio": 1.65,
+    "review_platform_negative_share": 0.4983
+  },
+  "n_records": 2390,
+  "negative_source_overrepresentation": {
+    "flag": false,
+    "flagged_sources": [],
+    "note": "Review/complaint platforms over-sample negative experiences. Treat their theme shares as directional, not population base rates.",
+    "threshold": 0.7
+  },
+  "silent_leaver_proxies": {
+    "count": 12,
+    "definition": "Items that mention switching to a local/private provider, a neighbour, friend, family or WhatsApp group. They are labelled proxies for people who left, not a representative sample of non-returners.",
+    "examples": [
+      {
+        "record_id": "14816200493",
+        "source": "App Store (UC)",
+        "source_type": "app_store",
+        "text": "Extremely Poor Experience – Misleading Diagnosis and Zero Customer Support\n\nI had a very disappointing experience with Urban Company. I booked a washing machine repair service because the drum was not rotating.\n\nWhen the technician visited,",
+        "theme_tags": [
+          "professional_behaviour",
+          "refunds",
+          "support",
+          "trust",
+          "pricing",
+          "quality"
+        ]
+      },
+      {
+        "record_id": "46469ba1-e776-40fb-a3b2-579a2b3e25df",
+        "source": "Google Play (UC)",
+        "source_type": "play_store",
+        "text": "highly overated. Carpenter came just fixed two joints and charged 555 rs. hardly 5 minute work.throw utensils. is this a professional behavior?",
+        "theme_tags": [
+          "pricing",
+          "professional_behaviour",
+          "quality"
+        ]
+      },
+      {
+        "record_id": "1c2c75cb-003e-4988-ad4a-f069f51ffc0d",
+        "source": "Google Play (UC)",
+        "source_type": "play_store",
+        "text": "Terrible experience. They charge heavily inflated prices for replacement parts. I strongly suggest visiting a local market and hiring a local technician instead—you will save up to 80% of your money and maintain your peace of mind.",
+        "theme_tags": [
+          "pricing",
+          "switching_local"
+        ]
+      },
+      {
+        "record_id": "946d11b6-01a6-40b0-a402-2b063aa5ce0b",
+        "source": "Google Play (UC)",
+        "source_type": "play_store",
+        "text": "pathetic services and equally bad app.. they rescheduled the service for the next day in last minute during festival time. it's impossible to reach the support and stupid AI messages do nothing but frusrrate you. I'll sugg6my contacts to no",
+        "theme_tags": [
+          "cancellations",
+          "support",
+          "reminders",
+          "trust"
+        ]
+      },
+      {
+        "record_id": "e09f9b78-9f16-4067-a4f3-7fa1cd35e823",
+        "source": "Google Play (UC)",
+        "source_type": "play_store",
+        "text": "Worst experience ever had , stylist never new how to do face wax she removed my my entire side lock Facial was horrible she never new the massage at all no difference at all on face ☹️ she came at 2-05pm and took 4 hours waste of time and m",
+        "theme_tags": [
+          "quality",
+          "professional_behaviour",
+          "convenience",
+          "expectations"
+        ]
+      }
+    ],
+    "record_ids": [
+      "14816200493",
+      "46469ba1-e776-40fb-a3b2-579a2b3e25df",
+      "1c2c75cb-003e-4988-ad4a-f069f51ffc0d",
+      "946d11b6-01a6-40b0-a402-2b063aa5ce0b",
+      "e09f9b78-9f16-4067-a4f3-7fa1cd35e823",
+      "d5c8f8c4-917a-4a32-84eb-3efe59cf579a",
+      "b8efac2b-287c-42f2-87fa-4568ea880d84",
+      "14724130395",
+      "14712634466",
+      "14666024527",
+      "7450810793",
+      "7443967304"
+    ],
+    "share": 0.005
+  },
+  "source_mix": {
+    "App Store (UC)": {
+      "n": 513,
+      "negative_share": 0.577,
+      "review_platform": true,
+      "share": 0.2146
+    },
+    "Google Play (UC)": {
+      "n": 1293,
+      "negative_share": 0.4671,
+      "review_platform": true,
+      "share": 0.541
+    },
+    "YouTube comments": {
+      "n": 584,
+      "negative_share": 0.3014,
+      "review_platform": false,
+      "share": 0.2444
+    }
+  },
+  "sources": {
+    "App Store (UC)": 513,
+    "Google Play (UC)": 1293,
+    "YouTube comments": 584
+  }
+}
