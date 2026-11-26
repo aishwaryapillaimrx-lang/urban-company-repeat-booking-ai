@@ -6,14 +6,14 @@
     "Fixture rows (if any) are synthetic placeholders and must not be cited as evidence."
   ],
   "fixture_share": 0.0,
-  "generated_at": "2026-11-26T18:32:54+00:00",
+  "generated_at": "2026-11-26T20:18:28+00:00",
   "loud_complainer_check": {
     "note": "Compares negative share on review platforms with all other sources. A ratio above 1 signals complaint skew; no correction is applied to counts.",
-    "other_sources_negative_share": 0.3014,
-    "ratio": 1.65,
+    "other_sources_negative_share": 0.3117,
+    "ratio": 1.6,
     "review_platform_negative_share": 0.4983
   },
-  "n_records": 2390,
+  "n_records": 2900,
   "negative_source_overrepresentation": {
     "flag": false,
     "flagged_sources": [],
@@ -21,7 +21,7 @@
     "threshold": 0.7
   },
   "silent_leaver_proxies": {
-    "count": 12,
+    "count": 15,
     "definition": "Items that mention switching to a local/private provider, a neighbour, friend, family or WhatsApp group. They are labelled proxies for people who left, not a representative sample of non-returners.",
     "examples": [
       {
@@ -95,34 +95,44 @@
       "14724130395",
       "14712634466",
       "14666024527",
+      "reddit:comment:pan42t0",
+      "reddit:comment:msj799z",
+      "reddit:comment:l6rpxsp",
       "7450810793",
       "7443967304"
     ],
-    "share": 0.005
+    "share": 0.0052
   },
   "source_mix": {
     "App Store (UC)": {
       "n": 513,
       "negative_share": 0.577,
       "review_platform": true,
-      "share": 0.2146
+      "share": 0.1769
     },
     "Google Play (UC)": {
       "n": 1293,
       "negative_share": 0.4671,
       "review_platform": true,
-      "share": 0.541
+      "share": 0.4459
+    },
+    "Reddit (manual capture)": {
+      "n": 510,
+      "negative_share": 0.3235,
+      "review_platform": false,
+      "share": 0.1759
     },
     "YouTube comments": {
       "n": 584,
       "negative_share": 0.3014,
       "review_platform": false,
-      "share": 0.2444
+      "share": 0.2014
     }
   },
   "sources": {
     "App Store (UC)": 513,
     "Google Play (UC)": 1293,
+    "Reddit (manual capture)": 510,
     "YouTube comments": 584
   }
 }

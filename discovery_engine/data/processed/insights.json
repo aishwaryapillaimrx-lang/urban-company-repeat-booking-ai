@@ -2,43 +2,43 @@
   "behaviours": {
     "advised others not to use the app": {
       "count": 4,
-      "share": 0.0017
+      "share": 0.0014
     },
     "advises others not to buy": {
       "count": 2,
-      "share": 0.0008
+      "share": 0.0007
     },
-    "booked electrician repeatedly (four times) for appliance repairs.": {
-      "count": 1,
-      "share": 0.0004
+    "asked about charges for a men's haircut at home (duplicate post).": {
+      "count": 2,
+      "share": 0.0007
     },
-    "called for sink service": {
-      "count": 1,
-      "share": 0.0004
-    },
-    "highly recommends the service for carpentry.": {
-      "count": 1,
-      "share": 0.0004
+    "customer filed a police report and warned others to exercise extreme caution with urban company services.": {
+      "count": 2,
+      "share": 0.0007
     },
     "none stated": {
       "count": 3,
-      "share": 0.0013
+      "share": 0.001
     },
     "paid service and filter charges; waited for spare parts; did not rebook (no statement of future use)": {
       "count": 2,
-      "share": 0.0008
+      "share": 0.0007
     },
     "repeatedly attempted to book and found slots full.": {
       "count": 1,
-      "share": 0.0004
+      "share": 0.0003
+    },
+    "shared a youtube shorts link with no text content (duplicate of item 2)": {
+      "count": 2,
+      "share": 0.0007
     },
     "warned others to be careful": {
       "count": 2,
-      "share": 0.0008
+      "share": 0.0007
     },
     "worker says they work for urban company out of necessity.": {
       "count": 2,
-      "share": 0.0008
+      "share": 0.0007
     }
   },
   "by_category": {
@@ -161,42 +161,43 @@
       "intent": {
         "no": {
           "count": 3,
-          "share": 0.6
+          "share": 0.5
         },
         "unclear": {
-          "count": 2,
-          "share": 0.4
+          "count": 3,
+          "share": 0.5
         }
       },
-      "n": 5,
-      "negative_emotion_share": 0.8,
-      "rebook_no_share": 0.6,
+      "n": 6,
+      "negative_emotion_share": 0.6667,
+      "rebook_no_share": 0.5,
       "rebook_yes_share": 0.0,
       "sources": {
         "App Store (UC)": 2,
         "Google Play (UC)": 2,
+        "Reddit (manual capture)": 1,
         "YouTube comments": 1
       },
       "top_themes": {
         "cancellations": {
           "count": 2,
-          "share": 0.4
+          "share": 0.3333
         },
-        "pricing": {
-          "count": 1,
-          "share": 0.2
+        "expectations": {
+          "count": 2,
+          "share": 0.3333
         },
         "professional_behaviour": {
           "count": 5,
-          "share": 1.0
+          "share": 0.8333
         },
         "quality": {
-          "count": 4,
-          "share": 0.8
+          "count": 5,
+          "share": 0.8333
         },
         "trust": {
           "count": 3,
-          "share": 0.6
+          "share": 0.5
         }
       }
     },
@@ -237,6 +238,39 @@
         }
       }
     },
+    "AC servicing": {
+      "intent": {
+        "unclear": {
+          "count": 1,
+          "share": 0.5
+        },
+        "yes": {
+          "count": 1,
+          "share": 0.5
+        }
+      },
+      "n": 2,
+      "negative_emotion_share": 0.0,
+      "rebook_no_share": 0.0,
+      "rebook_yes_share": 0.5,
+      "sources": {
+        "Reddit (manual capture)": 2
+      },
+      "top_themes": {
+        "convenience": {
+          "count": 1,
+          "share": 0.5
+        },
+        "quality": {
+          "count": 2,
+          "share": 1.0
+        },
+        "trust": {
+          "count": 1,
+          "share": 0.5
+        }
+      }
+    },
     "Electrical": {
       "intent": {
         "unclear": {
@@ -266,6 +300,80 @@
         }
       }
     },
+    "Urban Company (salon/haircut and home cleaning services; haircuts booked via Urban Company)": {
+      "intent": {
+        "yes": {
+          "count": 1,
+          "share": 1.0
+        }
+      },
+      "n": 1,
+      "negative_emotion_share": 0.0,
+      "rebook_no_share": 0.0,
+      "rebook_yes_share": 1.0,
+      "sources": {
+        "Reddit (manual capture)": 1
+      },
+      "top_themes": {
+        "convenience": {
+          "count": 1,
+          "share": 1.0
+        },
+        "pricing": {
+          "count": 1,
+          "share": 1.0
+        },
+        "quality": {
+          "count": 1,
+          "share": 1.0
+        },
+        "switching_local": {
+          "count": 1,
+          "share": 1.0
+        },
+        "trust": {
+          "count": 1,
+          "share": 1.0
+        }
+      }
+    },
+    "Urban Company (washing machine installation)": {
+      "intent": {
+        "unclear": {
+          "count": 1,
+          "share": 1.0
+        }
+      },
+      "n": 1,
+      "negative_emotion_share": 1.0,
+      "rebook_no_share": 0.0,
+      "rebook_yes_share": 0.0,
+      "sources": {
+        "Reddit (manual capture)": 1
+      },
+      "top_themes": {
+        "cancellations": {
+          "count": 1,
+          "share": 1.0
+        },
+        "expectations": {
+          "count": 1,
+          "share": 1.0
+        },
+        "pricing": {
+          "count": 1,
+          "share": 1.0
+        },
+        "professional_behaviour": {
+          "count": 1,
+          "share": 1.0
+        },
+        "quality": {
+          "count": 1,
+          "share": 1.0
+        }
+      }
+    },
     "ac_servicing": {
       "intent": {
         "yes": {
@@ -286,6 +394,43 @@
           "share": 1.0
         },
         "quality": {
+          "count": 1,
+          "share": 1.0
+        },
+        "support": {
+          "count": 1,
+          "share": 1.0
+        }
+      }
+    },
+    "air conditioner repair": {
+      "intent": {
+        "unclear": {
+          "count": 1,
+          "share": 1.0
+        }
+      },
+      "n": 1,
+      "negative_emotion_share": 1.0,
+      "rebook_no_share": 0.0,
+      "rebook_yes_share": 0.0,
+      "sources": {
+        "Reddit (manual capture)": 1
+      },
+      "top_themes": {
+        "cancellations": {
+          "count": 1,
+          "share": 1.0
+        },
+        "professional_behaviour": {
+          "count": 1,
+          "share": 1.0
+        },
+        "quality": {
+          "count": 1,
+          "share": 1.0
+        },
+        "refunds": {
           "count": 1,
           "share": 1.0
         },
@@ -606,83 +751,89 @@
       "intent": {
         "no": {
           "count": 1,
-          "share": 0.1111
+          "share": 0.1
         },
         "unclear": {
-          "count": 8,
-          "share": 0.8889
+          "count": 9,
+          "share": 0.9
         }
       },
-      "n": 9,
-      "negative_emotion_share": 0.6667,
-      "rebook_no_share": 0.1111,
+      "n": 10,
+      "negative_emotion_share": 0.7,
+      "rebook_no_share": 0.1,
       "rebook_yes_share": 0.0,
       "sources": {
         "App Store (UC)": 3,
-        "Google Play (UC)": 6
+        "Google Play (UC)": 6,
+        "Reddit (manual capture)": 1
       },
       "top_themes": {
         "expectations": {
           "count": 4,
-          "share": 0.4444
+          "share": 0.4
         },
         "pricing": {
-          "count": 2,
-          "share": 0.2222
+          "count": 3,
+          "share": 0.3
         },
         "professional_behaviour": {
           "count": 3,
-          "share": 0.3333
+          "share": 0.3
         },
         "quality": {
           "count": 8,
-          "share": 0.8889
+          "share": 0.8
         },
         "support": {
           "count": 4,
-          "share": 0.4444
+          "share": 0.4
         }
       }
     },
     "deep cleaning": {
       "intent": {
+        "no": {
+          "count": 1,
+          "share": 0.25
+        },
         "unclear": {
           "count": 1,
-          "share": 0.3333
+          "share": 0.25
         },
         "yes": {
           "count": 2,
-          "share": 0.6667
+          "share": 0.5
         }
       },
-      "n": 3,
-      "negative_emotion_share": 0.3333,
-      "rebook_no_share": 0.0,
-      "rebook_yes_share": 0.6667,
+      "n": 4,
+      "negative_emotion_share": 0.5,
+      "rebook_no_share": 0.25,
+      "rebook_yes_share": 0.5,
       "sources": {
         "App Store (UC)": 2,
-        "Google Play (UC)": 1
+        "Google Play (UC)": 1,
+        "Reddit (manual capture)": 1
       },
       "top_themes": {
-        "cancellations": {
-          "count": 1,
-          "share": 0.3333
-        },
         "convenience": {
           "count": 2,
-          "share": 0.6667
+          "share": 0.5
         },
         "pricing": {
           "count": 1,
-          "share": 0.3333
+          "share": 0.25
         },
         "professional_behaviour": {
-          "count": 3,
+          "count": 4,
           "share": 1.0
         },
         "quality": {
           "count": 2,
-          "share": 0.6667
+          "share": 0.5
+        },
+        "support": {
+          "count": 2,
+          "share": 0.5
         }
       }
     },
@@ -733,6 +884,47 @@
         "switching_local": {
           "count": 1,
           "share": 1.0
+        }
+      }
+    },
+    "domestic help (maids)": {
+      "intent": {
+        "no": {
+          "count": 1,
+          "share": 0.5
+        },
+        "yes": {
+          "count": 1,
+          "share": 0.5
+        }
+      },
+      "n": 2,
+      "negative_emotion_share": 0.5,
+      "rebook_no_share": 0.5,
+      "rebook_yes_share": 0.5,
+      "sources": {
+        "Reddit (manual capture)": 2
+      },
+      "top_themes": {
+        "cancellations": {
+          "count": 1,
+          "share": 0.5
+        },
+        "convenience": {
+          "count": 2,
+          "share": 1.0
+        },
+        "professional_behaviour": {
+          "count": 1,
+          "share": 0.5
+        },
+        "refunds": {
+          "count": 1,
+          "share": 0.5
+        },
+        "trust": {
+          "count": 1,
+          "share": 0.5
         }
       }
     },
@@ -818,41 +1010,42 @@
     "electrician": {
       "intent": {
         "no": {
-          "count": 1,
-          "share": 0.5
+          "count": 2,
+          "share": 0.6667
         },
         "unclear": {
           "count": 1,
-          "share": 0.5
+          "share": 0.3333
         }
       },
-      "n": 2,
+      "n": 3,
       "negative_emotion_share": 1.0,
-      "rebook_no_share": 0.5,
+      "rebook_no_share": 0.6667,
       "rebook_yes_share": 0.0,
       "sources": {
-        "Google Play (UC)": 2
+        "Google Play (UC)": 2,
+        "Reddit (manual capture)": 1
       },
       "top_themes": {
         "expectations": {
           "count": 1,
-          "share": 0.5
+          "share": 0.3333
         },
         "pricing": {
-          "count": 1,
-          "share": 0.5
+          "count": 2,
+          "share": 0.6667
         },
         "professional_behaviour": {
-          "count": 1,
-          "share": 0.5
+          "count": 2,
+          "share": 0.6667
         },
         "quality": {
-          "count": 2,
+          "count": 3,
           "share": 1.0
         },
-        "refunds": {
-          "count": 1,
-          "share": 0.5
+        "trust": {
+          "count": 2,
+          "share": 0.6667
         }
       }
     },
@@ -988,6 +1181,31 @@
         }
       }
     },
+    "hair styling (implied by text)": {
+      "intent": {
+        "yes": {
+          "count": 1,
+          "share": 1.0
+        }
+      },
+      "n": 1,
+      "negative_emotion_share": 0.0,
+      "rebook_no_share": 0.0,
+      "rebook_yes_share": 1.0,
+      "sources": {
+        "Reddit (manual capture)": 1
+      },
+      "top_themes": {
+        "quality": {
+          "count": 1,
+          "share": 1.0
+        },
+        "trust": {
+          "count": 1,
+          "share": 1.0
+        }
+      }
+    },
     "home cleaning": {
       "intent": {
         "no": {
@@ -1033,29 +1251,38 @@
     "house cleaning": {
       "intent": {
         "unclear": {
-          "count": 1,
+          "count": 2,
           "share": 1.0
         }
       },
-      "n": 1,
+      "n": 2,
       "negative_emotion_share": 0.0,
       "rebook_no_share": 0.0,
       "rebook_yes_share": 0.0,
       "sources": {
-        "App Store (UC)": 1
+        "App Store (UC)": 1,
+        "Reddit (manual capture)": 1
       },
       "top_themes": {
         "convenience": {
           "count": 1,
-          "share": 1.0
+          "share": 0.5
+        },
+        "pricing": {
+          "count": 1,
+          "share": 0.5
         },
         "quality": {
-          "count": 1,
+          "count": 2,
           "share": 1.0
+        },
+        "switching_local": {
+          "count": 1,
+          "share": 0.5
         },
         "trust": {
           "count": 1,
-          "share": 1.0
+          "share": 0.5
         }
       }
     },
@@ -1162,37 +1389,42 @@
       "intent": {
         "unclear": {
           "count": 2,
-          "share": 1.0
+          "share": 0.6667
+        },
+        "yes": {
+          "count": 1,
+          "share": 0.3333
         }
       },
-      "n": 2,
-      "negative_emotion_share": 0.5,
+      "n": 3,
+      "negative_emotion_share": 0.3333,
       "rebook_no_share": 0.0,
-      "rebook_yes_share": 0.0,
+      "rebook_yes_share": 0.3333,
       "sources": {
         "App Store (UC)": 1,
-        "Google Play (UC)": 1
+        "Google Play (UC)": 1,
+        "Reddit (manual capture)": 1
       },
       "top_themes": {
         "expectations": {
           "count": 1,
-          "share": 0.5
+          "share": 0.3333
         },
         "professional_behaviour": {
           "count": 1,
-          "share": 0.5
+          "share": 0.3333
         },
         "quality": {
-          "count": 1,
-          "share": 0.5
+          "count": 2,
+          "share": 0.6667
         },
         "support": {
           "count": 1,
-          "share": 0.5
+          "share": 0.3333
         },
         "trust": {
           "count": 1,
-          "share": 0.5
+          "share": 0.3333
         }
       }
     },
@@ -1679,47 +1911,48 @@
     "unknown": {
       "intent": {
         "no": {
-          "count": 213,
-          "share": 0.0926
+          "count": 233,
+          "share": 0.0833
         },
         "unclear": {
-          "count": 2009,
-          "share": 0.8735
+          "count": 2447,
+          "share": 0.8752
         },
         "yes": {
-          "count": 78,
-          "share": 0.0339
+          "count": 116,
+          "share": 0.0415
         }
       },
-      "n": 2300,
-      "negative_emotion_share": 0.4417,
-      "rebook_no_share": 0.0926,
-      "rebook_yes_share": 0.0339,
+      "n": 2796,
+      "negative_emotion_share": 0.4202,
+      "rebook_no_share": 0.0833,
+      "rebook_yes_share": 0.0415,
       "sources": {
         "App Store (UC)": 475,
         "Google Play (UC)": 1245,
+        "Reddit (manual capture)": 496,
         "YouTube comments": 580
       },
       "top_themes": {
         "other": {
-          "count": 464,
-          "share": 0.2017
+          "count": 615,
+          "share": 0.22
+        },
+        "pricing": {
+          "count": 544,
+          "share": 0.1946
         },
         "professional_behaviour": {
-          "count": 573,
-          "share": 0.2491
+          "count": 656,
+          "share": 0.2346
         },
         "quality": {
-          "count": 952,
-          "share": 0.4139
-        },
-        "support": {
-          "count": 433,
-          "share": 0.1883
+          "count": 1086,
+          "share": 0.3884
         },
         "trust": {
-          "count": 432,
-          "share": 0.1878
+          "count": 518,
+          "share": 0.1853
         }
       }
     },
@@ -1953,80 +2186,86 @@
     "Bangalore": {
       "intent": {
         "unclear": {
-          "count": 5,
+          "count": 7,
           "share": 1.0
         }
       },
-      "n": 5,
-      "negative_emotion_share": 0.4,
+      "n": 7,
+      "negative_emotion_share": 0.2857,
       "rebook_no_share": 0.0,
       "rebook_yes_share": 0.0,
       "sources": {
         "Google Play (UC)": 1,
+        "Reddit (manual capture)": 2,
         "YouTube comments": 4
       },
       "top_themes": {
         "convenience": {
           "count": 2,
-          "share": 0.4
+          "share": 0.2857
         },
         "expectations": {
-          "count": 1,
-          "share": 0.2
+          "count": 3,
+          "share": 0.4286
         },
         "other": {
           "count": 1,
-          "share": 0.2
+          "share": 0.1429
         },
         "pricing": {
-          "count": 2,
-          "share": 0.4
+          "count": 4,
+          "share": 0.5714
         },
-        "support": {
-          "count": 1,
-          "share": 0.2
+        "quality": {
+          "count": 2,
+          "share": 0.2857
         }
       }
     },
     "Bengaluru": {
       "intent": {
         "no": {
-          "count": 1,
-          "share": 0.25
+          "count": 4,
+          "share": 0.0444
         },
         "unclear": {
-          "count": 3,
-          "share": 0.75
+          "count": 72,
+          "share": 0.8
+        },
+        "yes": {
+          "count": 14,
+          "share": 0.1556
         }
       },
-      "n": 4,
-      "negative_emotion_share": 0.25,
-      "rebook_no_share": 0.25,
-      "rebook_yes_share": 0.0,
+      "n": 90,
+      "negative_emotion_share": 0.2111,
+      "rebook_no_share": 0.0444,
+      "rebook_yes_share": 0.1556,
       "sources": {
         "Google Play (UC)": 3,
+        "Reddit (manual capture)": 86,
         "YouTube comments": 1
       },
       "top_themes": {
         "convenience": {
-          "count": 1,
-          "share": 0.25
+          "count": 19,
+          "share": 0.2111
+        },
+        "other": {
+          "count": 18,
+          "share": 0.2
         },
         "pricing": {
-          "count": 1,
-          "share": 0.25
-        },
-        "professional_behaviour": {
-          "count": 1,
-          "share": 0.25
+          "count": 26,
+          "share": 0.2889
         },
         "quality": {
-          "count": 1,
-          "share": 0.25
+          "count": 40,
+          "share": 0.4444
         },
         "trust": {
-          "count": 1,
-          "share": 0.25
+          "count": 24,
+          "share": 0.2667
         }
       }
     },
@@ -2065,22 +2304,43 @@
     },
     "Chennai": {
       "intent": {
-        "unclear": {
+        "no": {
           "count": 1,
-          "share": 1.0
+          "share": 0.2
+        },
+        "unclear": {
+          "count": 4,
+          "share": 0.8
         }
       },
-      "n": 1,
-      "negative_emotion_share": 0.0,
-      "rebook_no_share": 0.0,
+      "n": 5,
+      "negative_emotion_share": 0.4,
+      "rebook_no_share": 0.2,
       "rebook_yes_share": 0.0,
       "sources": {
+        "Reddit (manual capture)": 4,
         "YouTube comments": 1
       },
       "top_themes": {
+        "convenience": {
+          "count": 2,
+          "share": 0.4
+        },
         "expectations": {
-          "count": 1,
-          "share": 1.0
+          "count": 2,
+          "share": 0.4
+        },
+        "quality": {
+          "count": 3,
+          "share": 0.6
+        },
+        "switching_local": {
+          "count": 2,
+          "share": 0.4
+        },
+        "trust": {
+          "count": 2,
+          "share": 0.4
         }
       }
     },
@@ -2116,38 +2376,39 @@
     "Delhi": {
       "intent": {
         "unclear": {
-          "count": 3,
+          "count": 50,
           "share": 1.0
         }
       },
-      "n": 3,
-      "negative_emotion_share": 0.3333,
+      "n": 50,
+      "negative_emotion_share": 0.42,
       "rebook_no_share": 0.0,
       "rebook_yes_share": 0.0,
       "sources": {
         "Google Play (UC)": 2,
+        "Reddit (manual capture)": 47,
         "YouTube comments": 1
       },
       "top_themes": {
         "convenience": {
-          "count": 1,
-          "share": 0.3333
+          "count": 9,
+          "share": 0.18
         },
         "expectations": {
-          "count": 1,
-          "share": 0.3333
+          "count": 15,
+          "share": 0.3
+        },
+        "other": {
+          "count": 32,
+          "share": 0.64
+        },
+        "pricing": {
+          "count": 5,
+          "share": 0.1
         },
         "quality": {
-          "count": 2,
-          "share": 0.6667
-        },
-        "support": {
-          "count": 1,
-          "share": 0.3333
-        },
-        "trust": {
-          "count": 1,
-          "share": 0.3333
+          "count": 6,
+          "share": 0.12
         }
       }
     },
@@ -2193,6 +2454,35 @@
         }
       }
     },
+    "Greater Noida": {
+      "intent": {
+        "unclear": {
+          "count": 1,
+          "share": 1.0
+        }
+      },
+      "n": 1,
+      "negative_emotion_share": 1.0,
+      "rebook_no_share": 0.0,
+      "rebook_yes_share": 0.0,
+      "sources": {
+        "Reddit (manual capture)": 1
+      },
+      "top_themes": {
+        "cancellations": {
+          "count": 1,
+          "share": 1.0
+        },
+        "quality": {
+          "count": 1,
+          "share": 1.0
+        },
+        "support": {
+          "count": 1,
+          "share": 1.0
+        }
+      }
+    },
     "Gurgaon": {
       "intent": {
         "unclear": {
@@ -2220,51 +2510,93 @@
     },
     "Gurugram": {
       "intent": {
+        "no": {
+          "count": 3,
+          "share": 0.0265
+        },
         "unclear": {
-          "count": 1,
-          "share": 1.0
+          "count": 103,
+          "share": 0.9115
+        },
+        "yes": {
+          "count": 7,
+          "share": 0.0619
         }
       },
-      "n": 1,
-      "negative_emotion_share": 0.0,
-      "rebook_no_share": 0.0,
-      "rebook_yes_share": 0.0,
+      "n": 113,
+      "negative_emotion_share": 0.3009,
+      "rebook_no_share": 0.0265,
+      "rebook_yes_share": 0.0619,
       "sources": {
+        "Reddit (manual capture)": 112,
         "YouTube comments": 1
       },
       "top_themes": {
         "convenience": {
-          "count": 1,
-          "share": 1.0
+          "count": 17,
+          "share": 0.1504
         },
         "expectations": {
-          "count": 1,
-          "share": 1.0
+          "count": 20,
+          "share": 0.177
+        },
+        "other": {
+          "count": 33,
+          "share": 0.292
         },
         "pricing": {
-          "count": 1,
-          "share": 1.0
+          "count": 25,
+          "share": 0.2212
+        },
+        "quality": {
+          "count": 35,
+          "share": 0.3097
         }
       }
     },
     "Hyderabad": {
       "intent": {
+        "no": {
+          "count": 4,
+          "share": 0.0702
+        },
         "unclear": {
-          "count": 1,
-          "share": 1.0
+          "count": 50,
+          "share": 0.8772
+        },
+        "yes": {
+          "count": 3,
+          "share": 0.0526
         }
       },
-      "n": 1,
-      "negative_emotion_share": 0.0,
-      "rebook_no_share": 0.0,
-      "rebook_yes_share": 0.0,
+      "n": 57,
+      "negative_emotion_share": 0.4912,
+      "rebook_no_share": 0.0702,
+      "rebook_yes_share": 0.0526,
       "sources": {
+        "Reddit (manual capture)": 56,
         "YouTube comments": 1
       },
       "top_themes": {
         "other": {
-          "count": 1,
-          "share": 1.0
+          "count": 13,
+          "share": 0.2281
+        },
+        "pricing": {
+          "count": 22,
+          "share": 0.386
+        },
+        "professional_behaviour": {
+          "count": 15,
+          "share": 0.2632
+        },
+        "quality": {
+          "count": 13,
+          "share": 0.2281
+        },
+        "trust": {
+          "count": 19,
+          "share": 0.3333
         }
       }
     },
@@ -2400,42 +2732,47 @@
     "Mumbai": {
       "intent": {
         "no": {
-          "count": 1,
-          "share": 0.3333
+          "count": 3,
+          "share": 0.0588
         },
         "unclear": {
-          "count": 2,
-          "share": 0.6667
+          "count": 40,
+          "share": 0.7843
+        },
+        "yes": {
+          "count": 8,
+          "share": 0.1569
         }
       },
-      "n": 3,
-      "negative_emotion_share": 0.6667,
-      "rebook_no_share": 0.3333,
-      "rebook_yes_share": 0.0,
+      "n": 51,
+      "negative_emotion_share": 0.2549,
+      "rebook_no_share": 0.0588,
+      "rebook_yes_share": 0.1569,
       "sources": {
         "Google Play (UC)": 2,
+        "Reddit (manual capture)": 48,
         "YouTube comments": 1
       },
       "top_themes": {
-        "cancellations": {
-          "count": 1,
-          "share": 0.3333
+        "expectations": {
+          "count": 10,
+          "share": 0.1961
         },
         "other": {
-          "count": 2,
-          "share": 0.6667
+          "count": 13,
+          "share": 0.2549
+        },
+        "professional_behaviour": {
+          "count": 14,
+          "share": 0.2745
         },
         "quality": {
-          "count": 1,
-          "share": 0.3333
-        },
-        "support": {
-          "count": 1,
-          "share": 0.3333
+          "count": 23,
+          "share": 0.451
         },
         "trust": {
-          "count": 2,
-          "share": 0.6667
+          "count": 12,
+          "share": 0.2353
         }
       }
     },
@@ -2486,6 +2823,51 @@
         "switching_local": {
           "count": 1,
           "share": 1.0
+        }
+      }
+    },
+    "Noida": {
+      "intent": {
+        "no": {
+          "count": 5,
+          "share": 0.1724
+        },
+        "unclear": {
+          "count": 23,
+          "share": 0.7931
+        },
+        "yes": {
+          "count": 1,
+          "share": 0.0345
+        }
+      },
+      "n": 29,
+      "negative_emotion_share": 0.4828,
+      "rebook_no_share": 0.1724,
+      "rebook_yes_share": 0.0345,
+      "sources": {
+        "Reddit (manual capture)": 29
+      },
+      "top_themes": {
+        "other": {
+          "count": 7,
+          "share": 0.2414
+        },
+        "pricing": {
+          "count": 8,
+          "share": 0.2759
+        },
+        "professional_behaviour": {
+          "count": 7,
+          "share": 0.2414
+        },
+        "quality": {
+          "count": 10,
+          "share": 0.3448
+        },
+        "trust": {
+          "count": 14,
+          "share": 0.4828
         }
       }
     },
@@ -2572,50 +2954,72 @@
         }
       }
     },
+    "tier 1 city (unnamed)": {
+      "intent": {
+        "unclear": {
+          "count": 1,
+          "share": 1.0
+        }
+      },
+      "n": 1,
+      "negative_emotion_share": 1.0,
+      "rebook_no_share": 0.0,
+      "rebook_yes_share": 0.0,
+      "sources": {
+        "Reddit (manual capture)": 1
+      },
+      "top_themes": {
+        "pricing": {
+          "count": 1,
+          "share": 1.0
+        }
+      }
+    },
     "unknown": {
       "intent": {
         "no": {
-          "count": 235,
-          "share": 0.0999
+          "count": 240,
+          "share": 0.0969
         },
         "unclear": {
-          "count": 2035,
-          "share": 0.8649
+          "count": 2144,
+          "share": 0.8656
         },
         "yes": {
-          "count": 83,
-          "share": 0.0353
+          "count": 93,
+          "share": 0.0375
         }
       },
-      "n": 2353,
-      "negative_emotion_share": 0.4513,
-      "rebook_no_share": 0.0999,
-      "rebook_yes_share": 0.0353,
+      "n": 2477,
+      "negative_emotion_share": 0.4433,
+      "rebook_no_share": 0.0969,
+      "rebook_yes_share": 0.0375,
       "sources": {
         "App Store (UC)": 508,
         "Google Play (UC)": 1279,
+        "Reddit (manual capture)": 124,
         "YouTube comments": 566
       },
       "top_themes": {
         "other": {
-          "count": 455,
-          "share": 0.1934
+          "count": 494,
+          "share": 0.1994
+        },
+        "pricing": {
+          "count": 468,
+          "share": 0.1889
         },
         "professional_behaviour": {
-          "count": 613,
-          "share": 0.2605
+          "count": 632,
+          "share": 0.2551
         },
         "quality": {
-          "count": 1005,
-          "share": 0.4271
-        },
-        "support": {
-          "count": 463,
-          "share": 0.1968
+          "count": 1022,
+          "share": 0.4126
         },
         "trust": {
-          "count": 453,
-          "share": 0.1925
+          "count": 465,
+          "share": 0.1877
         }
       }
     }
@@ -2711,6 +3115,51 @@
         }
       }
     },
+    "Reddit (manual capture)": {
+      "intent": {
+        "no": {
+          "count": 23,
+          "share": 0.0451
+        },
+        "unclear": {
+          "count": 444,
+          "share": 0.8706
+        },
+        "yes": {
+          "count": 43,
+          "share": 0.0843
+        }
+      },
+      "n": 510,
+      "negative_emotion_share": 0.3235,
+      "rebook_no_share": 0.0451,
+      "rebook_yes_share": 0.0843,
+      "sources": {
+        "Reddit (manual capture)": 510
+      },
+      "top_themes": {
+        "expectations": {
+          "count": 98,
+          "share": 0.1922
+        },
+        "other": {
+          "count": 151,
+          "share": 0.2961
+        },
+        "pricing": {
+          "count": 146,
+          "share": 0.2863
+        },
+        "quality": {
+          "count": 145,
+          "share": 0.2843
+        },
+        "trust": {
+          "count": 93,
+          "share": 0.1824
+        }
+      }
+    },
     "YouTube comments": {
       "intent": {
         "no": {
@@ -2761,42 +3210,47 @@
     "first_time": {
       "intent": {
         "no": {
-          "count": 10,
-          "share": 0.303
+          "count": 11,
+          "share": 0.2619
         },
         "unclear": {
-          "count": 23,
-          "share": 0.697
+          "count": 30,
+          "share": 0.7143
+        },
+        "yes": {
+          "count": 1,
+          "share": 0.0238
         }
       },
-      "n": 33,
-      "negative_emotion_share": 0.5152,
-      "rebook_no_share": 0.303,
-      "rebook_yes_share": 0.0,
+      "n": 42,
+      "negative_emotion_share": 0.4762,
+      "rebook_no_share": 0.2619,
+      "rebook_yes_share": 0.0238,
       "sources": {
         "App Store (UC)": 9,
         "Google Play (UC)": 20,
+        "Reddit (manual capture)": 9,
         "YouTube comments": 4
       },
       "top_themes": {
         "expectations": {
-          "count": 9,
-          "share": 0.2727
+          "count": 15,
+          "share": 0.3571
+        },
+        "pricing": {
+          "count": 13,
+          "share": 0.3095
         },
         "professional_behaviour": {
-          "count": 12,
-          "share": 0.3636
+          "count": 15,
+          "share": 0.3571
         },
         "quality": {
-          "count": 21,
-          "share": 0.6364
-        },
-        "refunds": {
-          "count": 7,
-          "share": 0.2121
+          "count": 25,
+          "share": 0.5952
         },
         "trust": {
-          "count": 11,
+          "count": 14,
           "share": 0.3333
         }
       }
@@ -2805,203 +3259,219 @@
       "intent": {
         "no": {
           "count": 7,
-          "share": 0.1842
+          "share": 0.1228
         },
         "unclear": {
-          "count": 20,
-          "share": 0.5263
+          "count": 24,
+          "share": 0.4211
         },
         "yes": {
-          "count": 11,
-          "share": 0.2895
+          "count": 26,
+          "share": 0.4561
         }
       },
-      "n": 38,
-      "negative_emotion_share": 0.6316,
-      "rebook_no_share": 0.1842,
-      "rebook_yes_share": 0.2895,
+      "n": 57,
+      "negative_emotion_share": 0.4561,
+      "rebook_no_share": 0.1228,
+      "rebook_yes_share": 0.4561,
       "sources": {
         "App Store (UC)": 21,
         "Google Play (UC)": 13,
+        "Reddit (manual capture)": 19,
         "YouTube comments": 4
       },
       "top_themes": {
-        "expectations": {
-          "count": 12,
-          "share": 0.3158
+        "pricing": {
+          "count": 15,
+          "share": 0.2632
         },
         "professional_behaviour": {
-          "count": 16,
-          "share": 0.4211
+          "count": 19,
+          "share": 0.3333
         },
         "quality": {
-          "count": 27,
-          "share": 0.7105
+          "count": 42,
+          "share": 0.7368
         },
         "support": {
-          "count": 16,
-          "share": 0.4211
+          "count": 20,
+          "share": 0.3509
         },
         "trust": {
-          "count": 20,
-          "share": 0.5263
+          "count": 32,
+          "share": 0.5614
         }
       }
     },
     "lt_3m": {
       "intent": {
         "no": {
-          "count": 3,
-          "share": 0.3333
+          "count": 4,
+          "share": 0.4
         },
         "unclear": {
           "count": 5,
-          "share": 0.5556
+          "share": 0.5
         },
         "yes": {
           "count": 1,
-          "share": 0.1111
+          "share": 0.1
         }
       },
-      "n": 9,
-      "negative_emotion_share": 0.7778,
-      "rebook_no_share": 0.3333,
-      "rebook_yes_share": 0.1111,
+      "n": 10,
+      "negative_emotion_share": 0.8,
+      "rebook_no_share": 0.4,
+      "rebook_yes_share": 0.1,
       "sources": {
         "App Store (UC)": 4,
         "Google Play (UC)": 3,
+        "Reddit (manual capture)": 1,
         "YouTube comments": 2
       },
       "top_themes": {
         "expectations": {
-          "count": 4,
-          "share": 0.4444
+          "count": 5,
+          "share": 0.5
         },
         "pricing": {
           "count": 3,
-          "share": 0.3333
+          "share": 0.3
         },
         "quality": {
           "count": 8,
-          "share": 0.8889
+          "share": 0.8
         },
         "support": {
           "count": 4,
-          "share": 0.4444
+          "share": 0.4
         },
         "trust": {
-          "count": 3,
-          "share": 0.3333
+          "count": 4,
+          "share": 0.4
         }
       }
     },
     "m3_12": {
       "intent": {
+        "no": {
+          "count": 1,
+          "share": 0.1429
+        },
         "unclear": {
-          "count": 5,
-          "share": 1.0
+          "count": 6,
+          "share": 0.8571
         }
       },
-      "n": 5,
-      "negative_emotion_share": 0.6,
-      "rebook_no_share": 0.0,
+      "n": 7,
+      "negative_emotion_share": 0.7143,
+      "rebook_no_share": 0.1429,
       "rebook_yes_share": 0.0,
       "sources": {
+        "Reddit (manual capture)": 2,
         "YouTube comments": 5
       },
       "top_themes": {
-        "professional_behaviour": {
+        "cancellations": {
           "count": 1,
-          "share": 0.2
+          "share": 0.1429
+        },
+        "pricing": {
+          "count": 2,
+          "share": 0.2857
         },
         "quality": {
           "count": 5,
-          "share": 1.0
+          "share": 0.7143
         },
         "support": {
           "count": 2,
-          "share": 0.4
+          "share": 0.2857
+        },
+        "switching_local": {
+          "count": 2,
+          "share": 0.2857
         }
       }
     },
     "unknown": {
       "intent": {
         "no": {
-          "count": 219,
-          "share": 0.095
+          "count": 239,
+          "share": 0.0858
         },
         "unclear": {
-          "count": 2014,
-          "share": 0.8738
+          "count": 2446,
+          "share": 0.8786
         },
         "yes": {
-          "count": 72,
-          "share": 0.0312
+          "count": 99,
+          "share": 0.0356
         }
       },
-      "n": 2305,
-      "negative_emotion_share": 0.4447,
-      "rebook_no_share": 0.095,
-      "rebook_yes_share": 0.0312,
+      "n": 2784,
+      "negative_emotion_share": 0.4246,
+      "rebook_no_share": 0.0858,
+      "rebook_yes_share": 0.0356,
       "sources": {
         "App Store (UC)": 479,
         "Google Play (UC)": 1257,
+        "Reddit (manual capture)": 479,
         "YouTube comments": 569
       },
       "top_themes": {
         "other": {
-          "count": 464,
-          "share": 0.2013
+          "count": 614,
+          "share": 0.2205
+        },
+        "pricing": {
+          "count": 540,
+          "share": 0.194
         },
         "professional_behaviour": {
-          "count": 585,
-          "share": 0.2538
+          "count": 667,
+          "share": 0.2396
         },
         "quality": {
-          "count": 955,
-          "share": 0.4143
-        },
-        "support": {
-          "count": 444,
-          "share": 0.1926
+          "count": 1081,
+          "share": 0.3883
         },
         "trust": {
-          "count": 426,
-          "share": 0.1848
+          "count": 503,
+          "share": 0.1807
         }
       }
     }
   },
   "confidence": {
-    "low_confidence_share": 0.3728,
-    "mean": 0.5034
+    "low_confidence_share": 0.4083,
+    "mean": 0.489
   },
   "emotion": {
     "mixed": {
-      "count": 130,
-      "share": 0.0544
+      "count": 176,
+      "share": 0.0607
     },
     "negative": {
-      "count": 1076,
-      "share": 0.4502
+      "count": 1241,
+      "share": 0.4279
     },
     "neutral": {
-      "count": 334,
-      "share": 0.1397
+      "count": 538,
+      "share": 0.1855
     },
     "positive": {
-      "count": 850,
-      "share": 0.3556
+      "count": 945,
+      "share": 0.3259
     }
   },
   "extraction_modes": {
     "llm": {
-      "count": 2390,
+      "count": 2900,
       "share": 1.0
     }
   },
   "fixture_share": 0.0,
-  "generated_at": "2026-11-26T18:32:53+00:00",
+  "generated_at": "2026-11-26T20:18:27+00:00",
   "group_fields": [
     "category",
     "city",
@@ -3010,76 +3480,76 @@
   ],
   "intent_to_rebook": {
     "no": {
-      "count": 239,
-      "share": 0.1
+      "count": 262,
+      "share": 0.0903
     },
     "unclear": {
-      "count": 2067,
-      "share": 0.8649
+      "count": 2511,
+      "share": 0.8659
     },
     "yes": {
-      "count": 84,
-      "share": 0.0351
+      "count": 127,
+      "share": 0.0438
     }
   },
   "models": {
     "claude-haiku-5-5": {
-      "count": 2390,
+      "count": 2900,
       "share": 1.0
     }
   },
-  "n_records": 2390,
+  "n_records": 2900,
   "prompt_versions": [
     "extract-v3"
   ],
   "themes": {
     "cancellations": {
-      "count": 268,
-      "share": 0.1121
+      "count": 283,
+      "share": 0.0976
     },
     "convenience": {
-      "count": 334,
-      "share": 0.1397
+      "count": 417,
+      "share": 0.1438
     },
     "expectations": {
-      "count": 321,
-      "share": 0.1343
+      "count": 419,
+      "share": 0.1445
     },
     "other": {
-      "count": 464,
-      "share": 0.1941
+      "count": 615,
+      "share": 0.2121
     },
     "pricing": {
-      "count": 427,
-      "share": 0.1787
+      "count": 573,
+      "share": 0.1976
     },
     "professional_behaviour": {
-      "count": 616,
-      "share": 0.2577
+      "count": 704,
+      "share": 0.2428
     },
     "quality": {
-      "count": 1016,
-      "share": 0.4251
+      "count": 1161,
+      "share": 0.4003
     },
     "refunds": {
-      "count": 181,
-      "share": 0.0757
+      "count": 193,
+      "share": 0.0666
     },
     "reminders": {
-      "count": 64,
-      "share": 0.0268
+      "count": 66,
+      "share": 0.0228
     },
     "support": {
-      "count": 470,
-      "share": 0.1967
+      "count": 499,
+      "share": 0.1721
     },
     "switching_local": {
-      "count": 77,
-      "share": 0.0322
+      "count": 152,
+      "share": 0.0524
     },
     "trust": {
-      "count": 460,
-      "share": 0.1925
+      "count": 553,
+      "share": 0.1907
     }
   },
   "themes_by_source": {
@@ -3183,6 +3653,56 @@
         "share": 0.0859
       }
     },
+    "Reddit (manual capture)": {
+      "cancellations": {
+        "count": 15,
+        "share": 0.016
+      },
+      "convenience": {
+        "count": 83,
+        "share": 0.0886
+      },
+      "expectations": {
+        "count": 98,
+        "share": 0.1046
+      },
+      "other": {
+        "count": 151,
+        "share": 0.1612
+      },
+      "pricing": {
+        "count": 146,
+        "share": 0.1558
+      },
+      "professional_behaviour": {
+        "count": 88,
+        "share": 0.0939
+      },
+      "quality": {
+        "count": 145,
+        "share": 0.1547
+      },
+      "refunds": {
+        "count": 12,
+        "share": 0.0128
+      },
+      "reminders": {
+        "count": 2,
+        "share": 0.0021
+      },
+      "support": {
+        "count": 29,
+        "share": 0.0309
+      },
+      "switching_local": {
+        "count": 75,
+        "share": 0.08
+      },
+      "trust": {
+        "count": 93,
+        "share": 0.0993
+      }
+    },
     "YouTube comments": {
       "cancellations": {
         "count": 9,
@@ -3236,170 +3756,170 @@
   },
   "top_stated_reasons": {
     "App or booking convenience": {
-      "count": 80,
-      "share": 0.0335
+      "count": 100,
+      "share": 0.0345
     },
     "Expectations not met": {
-      "count": 113,
-      "share": 0.0473
+      "count": 158,
+      "share": 0.0545
     },
     "Other/unspecified": {
-      "count": 424,
-      "share": 0.1774
+      "count": 548,
+      "share": 0.189
     },
     "Price too high or unclear": {
-      "count": 318,
-      "share": 0.1331
+      "count": 452,
+      "share": 0.1559
     },
     "Provider conduct or professionalism": {
-      "count": 316,
-      "share": 0.1322
+      "count": 373,
+      "share": 0.1286
     },
     "Refund delays or failures": {
-      "count": 181,
-      "share": 0.0757
+      "count": 193,
+      "share": 0.0666
     },
     "Service quality": {
-      "count": 369,
-      "share": 0.1544
+      "count": 408,
+      "share": 0.1407
     },
     "Slots unavailable or cancelled": {
-      "count": 179,
-      "share": 0.0749
+      "count": 189,
+      "share": 0.0652
     },
     "Trust, warranty or safety": {
-      "count": 103,
-      "share": 0.0431
+      "count": 141,
+      "share": 0.0486
     },
     "Unresponsive customer support": {
-      "count": 304,
-      "share": 0.1272
+      "count": 326,
+      "share": 0.1124
     }
   },
   "top_stated_reasons_raw": {
+    "ac repaired twice by the company and it broke down again": {
+      "count": 2,
+      "share": 0.0007
+    },
     "commenter says urban company's deductions (commission, minimum-guarantee plan cut, tax, service charge, tds, petrol) leave workers very little per job (about rs 36 per job).": {
       "count": 2,
-      "share": 0.0008
+      "share": 0.0007
     },
     "general praise for excellent service": {
       "count": 2,
-      "share": 0.0008
-    },
-    "praises a contact person (mr syed) for clear explanation and technical advice on washing machine repair.": {
-      "count": 1,
-      "share": 0.0004
+      "share": 0.0007
     },
     "price considered not reasonable (wording unclear; likely wants a more affordable price).": {
       "count": 1,
-      "share": 0.0004
+      "share": 0.0003
     },
     "refund of ₹300 not received.": {
       "count": 1,
-      "share": 0.0004
+      "share": 0.0003
     },
     "ro water dispensing stopped; repeated visits and filter replacements did not fix it; spares still awaited after about 10 days without water": {
       "count": 2,
-      "share": 0.0008
+      "share": 0.0007
     },
     "satisfied with the service": {
       "count": 2,
-      "share": 0.0008
+      "share": 0.0007
     },
     "service is considered expensive.": {
       "count": 2,
-      "share": 0.0008
+      "share": 0.0007
     },
-    "service is good but expensive.": {
-      "count": 1,
-      "share": 0.0004
+    "service professional stole gold jewellery from the customer's elderly mother during a spa booking; urban company was unresponsive when the customer tried to file a complaint.": {
+      "count": 2,
+      "share": 0.0007
     },
     "slots are almost always full when trying to book, so the service is effectively unavailable.": {
       "count": 1,
-      "share": 0.0004
+      "share": 0.0003
     }
   },
   "unmet_needs": {
     "Affordable, transparent pricing": {
-      "count": 318,
-      "share": 0.1331
+      "count": 452,
+      "share": 0.1559
     },
     "Clear expectations": {
-      "count": 113,
-      "share": 0.0473
+      "count": 158,
+      "share": 0.0545
     },
     "Consistent service quality": {
-      "count": 369,
-      "share": 0.1544
+      "count": 408,
+      "share": 0.1407
     },
     "Easier booking and rescheduling": {
-      "count": 80,
-      "share": 0.0335
+      "count": 100,
+      "share": 0.0345
     },
     "Other/unspecified": {
-      "count": 424,
-      "share": 0.1774
+      "count": 548,
+      "share": 0.189
     },
     "Professional, trustworthy providers": {
-      "count": 316,
-      "share": 0.1322
+      "count": 373,
+      "share": 0.1286
     },
     "Refund processing": {
-      "count": 181,
-      "share": 0.0757
+      "count": 193,
+      "share": 0.0666
     },
     "Reliable slot availability": {
-      "count": 179,
-      "share": 0.0749
+      "count": 189,
+      "share": 0.0652
     },
     "Responsive human support": {
-      "count": 304,
-      "share": 0.1272
+      "count": 326,
+      "share": 0.1124
     },
     "Warranty and safety assurance": {
-      "count": 103,
-      "share": 0.0431
+      "count": 141,
+      "share": 0.0486
     }
   },
   "unmet_needs_raw": {
     "advance notice of service cancellation": {
       "count": 2,
-      "share": 0.0008
+      "share": 0.0007
     },
     "affordable pricing": {
       "count": 10,
-      "share": 0.0042
+      "share": 0.0034
     },
     "fair and transparent pricing": {
       "count": 2,
-      "share": 0.0008
+      "share": 0.0007
     },
     "more affordable pricing": {
       "count": 9,
-      "share": 0.0038
+      "share": 0.0031
     },
     "more competitive pricing": {
       "count": 2,
-      "share": 0.0008
+      "share": 0.0007
     },
     "responsive customer support": {
       "count": 4,
-      "share": 0.0017
+      "share": 0.0014
     },
     "transparent and reasonable pricing": {
       "count": 2,
-      "share": 0.0008
+      "share": 0.0007
     },
     "transparent upfront pricing before booking": {
       "count": 2,
-      "share": 0.0008
+      "share": 0.0007
     },
     "trustworthy service provider": {
       "count": 4,
-      "share": 0.0017
+      "share": 0.0014
     },
     "unclear": {
-      "count": 27,
-      "share": 0.0113
+      "count": 46,
+      "share": 0.0159
     }
   }
 }
