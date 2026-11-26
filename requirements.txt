@@ -1,0 +1,8 @@
+# Runtime dependencies — installed by Render for both web services.
+# Keep this light: no torch, no scrapers, no offline clustering libs.
+streamlit>=1.40,<2
+openai>=1.60,<4
+pydantic>=2.7,<3
+python-dotenv>=1.0,<2
+numpy>=1.26,<3
+fastembed>=0.3,<1
