@@ -1,0 +1,105 @@
+{
+  "checked_at": "2026-11-26 19:40 UTC",
+  "sites": [
+    {
+      "site": "Reddit",
+      "robots_url": "https://www.reddit.com/robots.txt",
+      "tested_url": "https://www.reddit.com/r/hyderabad/comments/1qzw2dx/the_labor_situation_in_hyderabad_is_scary/.json",
+      "how_we_collected": "No scraping. Thread URLs found via SerpApi (URLs only); owner saves each thread's public page from their own browser; files parsed offline.",
+      "other_notes": "No Reddit API credentials were obtained.",
+      "robots_http_status": 200,
+      "crawler_allowed": false,
+      "blanket_block": "User-agent: *  ->  Disallow: /"
+    },
+    {
+      "site": "X / Twitter",
+      "robots_url": "https://x.com/robots.txt",
+      "tested_url": "https://x.com/search?q=urban%20company",
+      "how_we_collected": "Excluded. Nothing collected.",
+      "other_notes": "Login wall noted in earlier manual check (2026-11-25).",
+      "robots_http_status": 200,
+      "crawler_allowed": false,
+      "blanket_block": "User-agent: *  ->  Disallow: /"
+    },
+    {
+      "site": "Trustpilot",
+      "robots_url": "https://www.trustpilot.com/robots.txt",
+      "tested_url": "https://www.trustpilot.com/review/urbancompany.com",
+      "how_we_collected": "Excluded. Nothing collected.",
+      "other_notes": "HTTP 403 from its bot protection observed on 2026-11-25 (earlier check; not re-tested).",
+      "robots_http_status": 200,
+      "crawler_allowed": false,
+      "blanket_block": "User-agent: *  ->  Disallow: /"
+    },
+    {
+      "site": "Apple App Store RSS",
+      "robots_url": "https://itunes.apple.com/robots.txt",
+      "tested_url": "https://itunes.apple.com/in/rss/customerreviews/page=1/id=1032480595/sortby=mosthelpful/json",
+      "how_we_collected": "50 reviews fetched once (documented owner-approved exception, slow single pass). A further 463 reviews were captured by the owner into a spreadsheet by hand.",
+      "other_notes": "Exception recorded in sources_manifest.md.",
+      "robots_http_status": 200,
+      "crawler_allowed": false,
+      "blanket_block": null
+    },
+    {
+      "site": "Google Play (app page)",
+      "robots_url": "https://play.google.com/robots.txt",
+      "tested_url": "https://play.google.com/store/apps/details?id=com.urbanclap.urbanclap&showAllReviews=true",
+      "how_we_collected": "1,293 reviews collected with the unofficial `google-play-scraper` library, 2.5-4.5 s between requests. Google offers no official API for reading another app's reviews.",
+      "other_notes": "Not an official route. robots.txt allows the app page but disallows a legacy /store/getreviews endpoint and is silent on the internal endpoint the library uses (as far as we know). Terms-of-service risk accepted by the owner and disclosed.",
+      "robots_http_status": 200,
+      "crawler_allowed": true,
+      "blanket_block": null
+    },
+    {
+      "site": "Quora",
+      "robots_url": "https://www.quora.com/robots.txt",
+      "tested_url": "https://www.quora.com/Is-Urban-Company-worth-it",
+      "how_we_collected": "Not collected. Candidates only surfaced via SerpApi.",
+      "other_notes": "robots.txt blocks everything except a short Allow list of paths; terms not reviewed, so manual-review-only.",
+      "robots_http_status": 200,
+      "crawler_allowed": false,
+      "blanket_block": "User-agent: *  ->  Disallow: /"
+    },
+    {
+      "site": "Facebook",
+      "robots_url": "https://www.facebook.com/robots.txt",
+      "tested_url": "https://www.facebook.com/groups/example/posts/1",
+      "how_we_collected": "Not collected.",
+      "other_notes": "Login-walled content.",
+      "robots_http_status": 200,
+      "crawler_allowed": false,
+      "blanket_block": "User-agent: *  ->  Disallow: /"
+    },
+    {
+      "site": "YouTube (website)",
+      "robots_url": "https://www.youtube.com/robots.txt",
+      "tested_url": "https://www.youtube.com/results?search_query=urban+company",
+      "how_we_collected": "Website not crawled. Comments collected through the official YouTube Data API v3 with an API key.",
+      "other_notes": "API use is governed by the API terms, not robots.txt.",
+      "robots_http_status": 200,
+      "crawler_allowed": false,
+      "blanket_block": null
+    },
+    {
+      "site": "MouthShut",
+      "robots_url": "https://www.mouthshut.com/robots.txt",
+      "tested_url": "https://www.mouthshut.com/product-reviews/Urban-Company-reviews-925965005",
+      "how_we_collected": "Not collected yet. robots.txt permits; manual capture only after terms review.",
+      "other_notes": "Terms not yet reviewed.",
+      "robots_http_status": 200,
+      "crawler_allowed": true,
+      "blanket_block": null
+    },
+    {
+      "site": "ConsumerComplaints.in",
+      "robots_url": "https://www.consumercomplaints.in/robots.txt",
+      "tested_url": "https://www.consumercomplaints.in/urban-company-b123456",
+      "how_we_collected": "Not collected yet. robots.txt permits; manual capture only after terms review.",
+      "other_notes": "Terms not yet reviewed.",
+      "robots_http_status": 200,
+      "crawler_allowed": true,
+      "blanket_block": null
+    }
+  ]
+}

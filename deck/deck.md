@@ -39,9 +39,9 @@ Curated seed: **2,390 unique public items**, collected 2026-11-26/27. Source: `d
 | App Store (India) | 513 | 50 RSS (`mosthelpful`) + 463 from owner-captured newest-500 feed | RSS `mostrecent` was empty; ratings are inconsistent with text in places |
 | YouTube comments | 584 | Data API v3, 15 on-topic videos, top-level comments | Noisy, Hinglish-heavy; 2 videos supply 200 comments (one is about the water-purifier product) |
 | Shareholder letters (5) + earnings calls (5) | 10 PDFs, 310 pages | Public filings, Q2 FY26–Q2 FY27 | Company claims — kept **separate** from customer voice |
-| Reddit | 0 | — | No API credentials obtained; web access blocked |
+| Reddit | 0 captured; 85 candidate threads found | SerpApi discovery (URLs only), capture by hand | No API credentials; capture = owner saves thread `.json` from their own browser, parsed offline (no automated fetching). 57 candidates are in India subreddits; 18 shortlisted in `discovery_engine/data/discovery/shortlist.csv` |
 | Trustpilot | 0 | — | Excluded (WAF block + terms); a stated limitation, since the brief lists it |
-| Complaint forums, other public conversations | 0 | — | Not yet attempted; SerpApi discovery trial pending |
+| Complaint forums, other public conversations | 0 captured; ~30 candidates (consumercomplaints, mouthshut, voxya, Quora) | SerpApi discovery | Mostly payment/booking-failure complaints; manual capture after robots/terms check |
 | X / Twitter | 0 | — | Excluded (robots + login wall) |
 
 All 2,390 rows extracted with `claude-haiku-5-5` (prompt `extract-v3`), 0 heuristic fallbacks.
@@ -116,13 +116,81 @@ Golden set (~20 hand-labelled items), agreement rate, and failure list: **not bu
 
 - Re-run embeddings + clusters on all 2,390 rows (slide 5).
 - Fix category extraction (slide 5 per-category cuts).
-- Silent-leaver evidence: SerpApi discovery trial → manual capture of Reddit/forum threads (slide 6).
+- Silent-leaver evidence: hand-capture the shortlisted Reddit threads (slide 6). Trial done; capture not started.
 - Golden set + evaluation (slide 4 and Evidence Log).
 - Engine UI is a stub; mentors need a publicly testable walkthrough (deliverable 1).
 - 5–6 interviews, mix of rebookers/non-rebookers, >1 category, total bookings recorded (slide 7).
 - Nothing is committed to git yet.
 
+## 7. SerpApi trial — what it found (for slide 6 and the Evidence Log)
+
+- **Yield:** 49 candidates are Reddit threads in India subs that mention Urban Company. Per query purpose, "silent leaver" and "rebook decision" queries returned on-topic results; "local alternatives" queries mostly did not name Urban Company (5 of 16).
+- **Threads that match the brief's questions directly** (hand capture priority): a Mumbai thread asking "People who used Urban Company in the last 6 months: did you book again or not?"; a Chennai thread where the poster stopped using Urban Company because it was "very restrictive and not all jobs can be" booked; a Frugal_Ind thread using Urban Company "once a month to clean all the fans" in preference to local help; Snabbit-vs-Urban Company comparison threads (Mumbai, Delhi, Hyderabad); Gurgaon/Bangalore threads weighing monthly cleaning plans.
+- **Limits to state honestly:** titles skew to complaints even in discovery queries, so captured Reddit text will repeat the loud-complainer bias unless threads are chosen for decision/comparison content; Reddit capture is manual (no API), so volume will be tens, not hundreds; some threads are years old.
+- **Cost:** 16 of the 250 monthly free searches; 228 remain.
+
+## 8. Respect for platform policy — deck highlight (slide 4, engine; backs slide 6)
+
+**Why it can score:** the brief says "use only sources you are permitted to access" and "do not scrape logged-in Urban Company pages or the app". Evidence a reviewer can open: `evidence_log/source_access_log.md` (re-runnable: `python -m discovery_engine.ingest.verify_sources`; first checked 2026-11-26 19:38 UTC).
+
+**Headline (use this):**
+> "Of 10 sources checked, 7 block crawlers. We collected nothing by script from 5 of them, used YouTube's official API for a 6th, and made one small, disclosed exception (Apple RSS, 50 reviews). Every check is logged and re-runnable."
+
+*(The 5 = Reddit, X, Trustpilot, Quora, Facebook. Counts come from `source_access_log.json`; re-count before printing if rows change.)*
+
+**Proof points a reviewer can verify in the repo:**
+
+| Claim | Where to check |
+|---|---|
+| Reddit, X, Trustpilot, Facebook, Quora: `robots.txt` blocks crawlers; we collected no data by script from any of them | `evidence_log/source_access_log.md` |
+| Reddit threads were saved by the owner from their own browser; code only parses saved files and never calls Reddit | `ingest/connectors/reddit_manual.py` (no network imports) |
+| YouTube collected through the official Data API under its quota, not by crawling | `ingest/connectors/youtube.py` |
+| No calls to Urban Company's site, app or any logged-in page | code search: no `urbancompany.com` request anywhere |
+| Rate limits of 2.5-4.5 s between requests on every scraper | `app_store.py`, `play_store.py` |
+| Authors hashed with a local salt; no usernames in any committed file; extraction output carries no author field | `ingest/privacy.py`; `extractions.jsonl` |
+| API keys read from `.env` (gitignored) and never printed in logs or errors | `youtube.py`, `serp_discovery.py` |
+| Search discovery returned URLs only; snippets were never used as evidence | `serp_discovery.py` docstring; `data/discovery/` |
+| Synthetic fixture rows are marked and never cited as evidence | `fixture` flag, `fixture_share = 0.0` |
+
+**Scope decision (owner, 2026-11-27):** this is a non-commercial academic project; all collected sources are kept, including the Google Play scraper and the App Store RSS exception. Say it as: *"non-commercial research; residual terms-of-service risk accepted and disclosed; here is what a commercial version would change (section 9)."* Do not say "low risk" or "no risk": non-commercial use reduces practical exposure but does not make a site's terms inapplicable.
+
+**Disclosed exceptions (say these yourself before a reviewer finds them):**
+1. **Google Play, 1,293 rows (54% of the data), via an unofficial scraper library.** There is no official API for reading another app's reviews. `robots.txt` allows the app page but disallows a legacy reviews endpoint and is silent on the one the library uses. Terms-of-service risk was accepted and recorded.
+2. **App Store RSS, 50 reviews.** `robots.txt` disallows `/*/rss/*`. One slow pass, recorded in `sources_manifest.md`. A further 463 reviews were captured by hand into a spreadsheet.
+3. **Early probes.** During source verification, single requests to Trustpilot (HTTP 403) and Reddit (blocked) were made to see what was reachable; we stopped there and collected nothing. Do not claim we never requested those sites.
+
+**Do not claim:** "everything we used was permitted", "we never touched a disallowed site", or "robots.txt compliance means legal compliance" (it is crawler-access evidence for one date; terms of service are separate, and MouthShut/ConsumerComplaints terms are not yet reviewed).
+
+**Cost to state on the limitations slide:** respecting these policies removed Reddit crawling, X and Trustpilot (named in the brief) from the data, so public volume is smaller and skews to app stores. That trade-off was deliberate.
+
+## 9. What would have to change to commercialize (deck: limitations / next steps)
+
+Today the engine is built for a graduation project. A commercial version would replace grey-area collection with licensed or first-party data and add the controls a company needs. Ordered by how much each item matters.
+
+| Area | Today (this project) | Needed for a commercial product |
+|---|---|---|
+| **Play Store reviews** (54% of data) | Unofficial scraper library; no official API exists for another app's reviews; ToS risk accepted | Licensed review-data provider with usage rights, or **Urban Company's own review feed via its developer-console access** (first-party) |
+| **App Store reviews** | 50 via RSS (robots-disallowed) + 463 saved by hand | Apple's official App Store Connect API for the owner's app, or a licensed provider |
+| **Reddit** | Threads saved by hand from the browser; no API | **Reddit's official Data API under a commercial agreement** (commercial use needs approval/licence) |
+| **Trustpilot, X** | Excluded | Official business/review API partnership (Trustpilot); paid API tier (X) |
+| **YouTube** | Official Data API, small quota | Same API but follow its terms on stored-data refresh/retention; request a quota extension if volume grows |
+| **Company filings** | Public PDFs, quoted with page numbers | No change (public disclosures); keep quotes short and attributed |
+| **Search discovery** | SerpApi free tier, URLs only | Paid plan; keep URLs-only rule |
+| **First-party data (biggest upgrade)** | Public data only, as the brief requires | Inside the company: booking history, support tickets, post-service ratings and NPS. This replaces proxies with the real 90-day rebook behaviour and removes the silent-leaver blind spot |
+| **Personal data** | Authors hashed with a local salt; no usernames committed | Treat pseudonymised data as personal data under India's DPDP Act: lawful basis, retention limits, deletion on request, access controls, takedown process for authors who ask |
+| **Terms and legal review** | Owner-accepted risk, disclosed | Written legal review of every source's terms; per-source data-use register; remove sources that fail |
+| **LLM usage** | Claude via API key in `.env` | Commercial API terms and data-handling review; secrets manager; cost and rate monitoring; model-version pinning and regression tests |
+| **Quality** | ~20-item golden set (planned), manual checks | Larger labelled set, ongoing evaluation, drift monitoring, human review queue for low-confidence extractions |
+| **Bias handling** | Flags + labelled proxies | Calibrate against first-party outcomes; report uncertainty on every metric |
+| **Hosting** | Render free tier (cold starts, ephemeral disk) | Paid hosting with SLA, a real database, access control, audit logs, backups |
+| **MVP guardrails** | Advice-only; no booking, messaging or account actions | Same hard rules, plus consent flows, opt-outs and an over-nudging monitor in production |
+
+**One-line version for the slide:** *"To commercialise: swap scraped data for licensed or first-party data (reviews, tickets, bookings), add DPDP-compliant privacy controls, and get a legal review of every source."*
+
 ## Changelog
 
 - **2026-11-26** — Seed 1,343 → 1,806 (App Store Excel, 463 net new). Excel tags reviewed and not imported.
 - **2026-11-27** — YouTube comments added (584) → 2,390 rows, all extracted with Haiku. Filings ingested: 10 PDFs, 310 pages, 20 verified facts. This file created.
+- **2026-11-27** — SerpApi discovery trial: 16 searches (of 244 left on the free plan), 142 unique candidate URLs, 125 mention Urban Company. Reddit 85 (57 in India subs), complaint/forum sites ~30, 17 on login-walled sites (Facebook/Instagram/LinkedIn) and 4 partner-side AmbitionBox pages are unusable. No evidence text captured yet: SERP snippets are not evidence.
+- **2026-11-27** — Source-access check automated (`verify_sources.py`) and logged to `evidence_log/source_access_log.md`; deck callout drafted in §8. Reddit capture switched to owner-saved thread JSON parsed offline (`reddit_manual.py`).
+- **2026-11-27** — Owner decision: keep all sources, non-commercial academic scope; added §9 commercialization path and wording guidance in §8.

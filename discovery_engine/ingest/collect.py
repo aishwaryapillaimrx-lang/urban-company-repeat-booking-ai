@@ -15,7 +15,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 from discovery_engine.config import DATA_DIR, REAL_SEED_DIR, ensure_dirs
-from discovery_engine.ingest.connectors import app_store, app_store_excel, play_store, youtube
+from discovery_engine.ingest.connectors import app_store, app_store_excel, play_store, reddit_manual, youtube
 from discovery_engine.ingest.records import SourceRecord
 from discovery_engine.ingest.snapshot_loader import _load_file, dedupe_records
 from discovery_engine.io_utils import write_jsonl
@@ -71,7 +71,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument(
         "--source",
         nargs="+",
-        choices=["play_store", "app_store", "app_store_excel", "youtube"],
+        choices=["play_store", "app_store", "app_store_excel", "youtube", "reddit_manual"],
         default=["play_store", "app_store"],
     )
     parser.add_argument("--play-limit", type=int, default=1500)
@@ -101,6 +101,8 @@ def main(argv: list[str] | None = None) -> int:
                 rows = app_store.collect(limit=args.app_limit)
             elif source == "app_store_excel":
                 rows = app_store_excel.collect()
+            elif source == "reddit_manual":
+                rows = reddit_manual.collect()
             else:
                 rows = youtube.collect(limit=args.youtube_limit)
         except Exception as exc:  # keep other sources even if one fails
