@@ -1,6 +1,6 @@
 # Source access log
 
-Checked: **2026-11-26 19:40 UTC**. Reproduce: `python -m discovery_engine.ingest.verify_sources`.
+Checked: **2026-11-26 20:32 UTC**. Reproduce: `python -m discovery_engine.ingest.verify_sources`.
 
 Only each site's `robots.txt` was fetched. The test URL is the kind of page we would have needed. "Crawler access" = what `robots.txt` says for `User-agent: *` (Python `urllib.robotparser`).
 
@@ -14,8 +14,8 @@ Only each site's `robots.txt` was fetched. The test URL is the kind of page we w
 | Quora | HTTP 200 | **Disallowed** | `User-agent: *  ->  Disallow: /` | Not collected. Candidates only surfaced via SerpApi. | robots.txt blocks everything except a short Allow list of paths; terms not reviewed, so manual-review-only. |
 | Facebook | HTTP 200 | **Disallowed** | `User-agent: *  ->  Disallow: /` | Not collected. | Login-walled content. |
 | YouTube (website) | HTTP 200 | **Disallowed** | - | Website not crawled. Comments collected through the official YouTube Data API v3 with an API key. | API use is governed by the API terms, not robots.txt. |
-| MouthShut | HTTP 200 | Allowed | - | Not collected yet. robots.txt permits; manual capture only after terms review. | Terms not yet reviewed. |
-| ConsumerComplaints.in | HTTP 200 | Allowed | - | Not collected yet. robots.txt permits; manual capture only after terms review. | Terms not yet reviewed. |
+| MouthShut | HTTP 200 | Allowed | - | Not collected. robots.txt permits, but terms are unread or grey. | Terms unread: published terms page returned HTTP 403 to a script (see terms_review.md). |
+| ConsumerComplaints.in | HTTP 200 | Allowed | - | Not collected. robots.txt permits, but terms are unread or grey. | Terms read 2026-11-27: no scraping clause, but "personal use only" and a user-information copying clause (see terms_review.md); treated as grey, not collected. |
 
 ## Reading this
 

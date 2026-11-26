@@ -26,12 +26,12 @@
 
 ## Current real-data state
 
-`data/seed/real/collected.jsonl` contains **2,390 unique real items** (1,293 Google Play +
-513 App Store + 584 YouTube comments) collected 2026-11-26. Raw captures are kept under `data/raw/` and are
+`data/seed/real/collected.jsonl` contains **2,900 unique real items** (1,293 Google Play +
+513 App Store + 584 YouTube comments + 510 Reddit posts/comments) collected 2026-11-26. Raw captures are kept under `data/raw/` and are
 gitignored. Author names are hashed with the local `AUTHOR_HASH_SALT`; no usernames are
 committed. `snapshot.jsonl` is the deduped, validated, pre-tagged view used by the pipeline.
 
-All 2,390 items were extracted with Anthropic `claude-haiku-5-5`; `fixture_share` is 0.0 in
+All 2,900 items were extracted with Anthropic `claude-haiku-5-5`; `fixture_share` is 0.0 in
 both `insights.json` and `bias_report.json`.
 
 **Known deviations:** the App Store RSS exposed only one page (50 reviews) for this app on

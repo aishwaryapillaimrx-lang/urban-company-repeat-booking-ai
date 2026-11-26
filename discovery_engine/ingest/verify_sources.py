@@ -87,15 +87,15 @@ SITES = [
         "MouthShut",
         "https://www.mouthshut.com/robots.txt",
         "https://www.mouthshut.com/product-reviews/Urban-Company-reviews-925965005",
-        "Not collected yet. robots.txt permits; manual capture only after terms review.",
-        "Terms not yet reviewed.",
+        "Not collected. robots.txt permits, but terms are unread or grey.",
+        "Terms unread: published terms page returned HTTP 403 to a script (see terms_review.md).",
     ),
     (
         "ConsumerComplaints.in",
         "https://www.consumercomplaints.in/robots.txt",
         "https://www.consumercomplaints.in/urban-company-b123456",
-        "Not collected yet. robots.txt permits; manual capture only after terms review.",
-        "Terms not yet reviewed.",
+        "Not collected. robots.txt permits, but terms are unread or grey.",
+        "Terms read 2026-11-27: no scraping clause, but \"personal use only\" and a user-information copying clause (see terms_review.md); treated as grey, not collected.",
     ),
 ]
 

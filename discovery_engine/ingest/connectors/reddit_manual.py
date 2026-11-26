@@ -12,6 +12,7 @@ and the terms restrict scripted access outside the official API.
 
 from __future__ import annotations
 
+import html
 import json
 from datetime import datetime, timezone
 from pathlib import Path
@@ -64,12 +65,12 @@ def _records_from_thread(payload: Any, now: str) -> list[SourceRecord]:
         raise ValueError("no post found in listing")
     post = posts[0].get("data") or {}
     sub = str(post.get("subreddit") or "").lower()
-    title = str(post.get("title") or "").strip()
+    title = html.unescape(str(post.get("title") or "")).strip()
     permalink = "https://www.reddit.com" + str(post.get("permalink") or "")
     city = CITY_BY_SUB.get(sub)
 
     def make(item_id: str, kind: str, body: str, author: Any, created: Any, url: str) -> SourceRecord | None:
-        body = body.strip()
+        body = html.unescape(body).strip()  # Reddit JSON HTML-escapes text (&gt; &amp; ...)
         if body in SKIP_BODIES or len(body) < MIN_CHARS:
             return None
         if str(author or "").lower() in SKIP_AUTHORS:

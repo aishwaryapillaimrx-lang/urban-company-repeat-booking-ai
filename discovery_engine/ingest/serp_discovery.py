@@ -51,6 +51,25 @@ QUERIES: tuple[tuple[str, str], ...] = (
     ("blog_news", '"urban company" repeat customers why customers do not return home services india'),
 )
 
+# Second pass: categories and cities that were thin in the captured Reddit data
+# (salon/beauty, pest control, plumber/electrician repeat, subscriptions/AMC, new cities).
+TARGETED: tuple[tuple[str, str], ...] = (
+    ("cat_salon", 'site:reddit.com "urban company" salon at home experience worth it'),
+    ("cat_salon", 'site:reddit.com "urban company" beautician facial at home booked again'),
+    ("cat_pest", 'site:reddit.com "urban company" pest control cockroach OR termite experience'),
+    ("cat_plumb_elec", 'site:reddit.com "urban company" plumber OR electrician visit charges experience'),
+    ("cat_plumb_elec", 'site:reddit.com "urban company" plumber OR electrician "called again" OR "same technician" OR "second visit"'),
+    ("cat_plan", 'site:reddit.com "urban company" AMC OR "annual plan" OR membership OR subscription worth it'),
+    ("cat_reminder", 'site:reddit.com "urban company" service due again reminder every few months'),
+    ("rebook_decision", 'site:reddit.com "urban company" "used them again" OR "booked them again" OR "went back to"'),
+    ("city_new", 'site:reddit.com pune "urban company" experience'),
+    ("city_new", 'site:reddit.com kolkata "urban company" experience'),
+    ("city_new", 'site:reddit.com ahmedabad OR surat OR jaipur OR lucknow "urban company" experience'),
+    ("silent_leaver", 'site:reddit.com "urban company" "stopped using" OR "no longer use" OR "went back to local"'),
+)
+
+QUERY_SETS = {"initial": QUERIES, "targeted": TARGETED}
+
 INDIA_SUBS = {
     "india", "indianstreetbets", "bangalore", "bengaluru", "mumbai", "pune", "delhi",
     "gurgaon", "noida", "hyderabad", "chennai", "kolkata", "ahmedabad", "indiaspeaks",
@@ -114,14 +133,15 @@ def _classify(url: str) -> tuple[str, str | None, str]:
     return host, sub, route
 
 
-def run(*, max_searches: int, delay_s: float = 2.0) -> int:
+def run(*, max_searches: int, query_set: str = "initial", delay_s: float = 2.0) -> int:
     info = account()
     left = int(info.get("total_searches_left") or 0)
-    budget = min(max_searches, left, len(QUERIES))
+    queries = QUERY_SETS[query_set]
+    budget = min(max_searches, left, len(queries))
     if budget <= 0:
         print("[serp] no search budget; nothing to do")
         return 0
-    print(f"[serp] running {budget} searches (cap {max_searches}, quota left {left})")
+    print(f"[serp] running {budget} searches from set={query_set} (cap {max_searches}, quota left {left})")
 
     DISCOVERY_DIR.mkdir(parents=True, exist_ok=True)
     existing: set[str] = set()
@@ -132,7 +152,7 @@ def run(*, max_searches: int, delay_s: float = 2.0) -> int:
     now = datetime.now(timezone.utc).isoformat(timespec="seconds")
     new_rows: list[dict] = []
     used = 0
-    for purpose, query in QUERIES[:budget]:
+    for purpose, query in queries[:budget]:
         try:
             data = _get(
                 SEARCH_URL,
@@ -184,12 +204,13 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="SerpApi candidate-URL discovery (offline)")
     parser.add_argument("stage", choices=["account", "run"])
     parser.add_argument("--max-searches", type=int, default=16)
+    parser.add_argument("--set", dest="query_set", choices=sorted(QUERY_SETS), default="initial")
     args = parser.parse_args(argv)
     try:
         if args.stage == "account":
             account()
             return 0
-        return run(max_searches=args.max_searches)
+        return run(max_searches=args.max_searches, query_set=args.query_set)
     except SerpError as exc:
         print(f"[serp] {exc}")
         return 1

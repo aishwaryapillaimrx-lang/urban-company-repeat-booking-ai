@@ -1,5 +1,5 @@
 {
-  "checked_at": "2026-11-26 19:40 UTC",
+  "checked_at": "2026-11-26 20:32 UTC",
   "sites": [
     {
       "site": "Reddit",
@@ -85,8 +85,8 @@
       "site": "MouthShut",
       "robots_url": "https://www.mouthshut.com/robots.txt",
       "tested_url": "https://www.mouthshut.com/product-reviews/Urban-Company-reviews-925965005",
-      "how_we_collected": "Not collected yet. robots.txt permits; manual capture only after terms review.",
-      "other_notes": "Terms not yet reviewed.",
+      "how_we_collected": "Not collected. robots.txt permits, but terms are unread or grey.",
+      "other_notes": "Terms unread: published terms page returned HTTP 403 to a script (see terms_review.md).",
       "robots_http_status": 200,
       "crawler_allowed": true,
       "blanket_block": null
@@ -95,8 +95,8 @@
       "site": "ConsumerComplaints.in",
       "robots_url": "https://www.consumercomplaints.in/robots.txt",
       "tested_url": "https://www.consumercomplaints.in/urban-company-b123456",
-      "how_we_collected": "Not collected yet. robots.txt permits; manual capture only after terms review.",
-      "other_notes": "Terms not yet reviewed.",
+      "how_we_collected": "Not collected. robots.txt permits, but terms are unread or grey.",
+      "other_notes": "Terms read 2026-11-27: no scraping clause, but \"personal use only\" and a user-information copying clause (see terms_review.md); treated as grey, not collected.",
       "robots_http_status": 200,
       "crawler_allowed": true,
       "blanket_block": null
