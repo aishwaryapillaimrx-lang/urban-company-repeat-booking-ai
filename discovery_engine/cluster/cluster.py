@@ -157,7 +157,14 @@ def _greedy_clusters_auto(vectors: dict[str, list[float]]) -> list[list[str]]:
     return best or _greedy_clusters(vectors)
 
 
-def _kmeans_clusters(vectors: dict[str, list[float]]) -> tuple[list[list[str]], int] | None:
+def _default_k(n: int) -> int:
+    """~sqrt(n)/2.5 clusters, between 8 and 24 (23 for ~3,400 rows)."""
+    return max(8, min(24, int(round(math.sqrt(n) / 2.5))))
+
+
+def _kmeans_clusters(
+    vectors: dict[str, list[float]], k: int | None = None
+) -> tuple[list[list[str]], int] | None:
     try:
         import numpy as np
         from sklearn.cluster import KMeans
@@ -167,7 +174,7 @@ def _kmeans_clusters(vectors: dict[str, list[float]]) -> tuple[list[list[str]], 
     if len(ids) < 3:
         return [[record_id] for record_id in ids], len(ids)
     matrix = np.asarray([vectors[record_id] for record_id in ids], dtype="float32")
-    k = min(len(ids), max(3, min(8, int(round(math.sqrt(len(ids)))))))
+    k = min(len(ids), k or _default_k(len(ids)))
     model = KMeans(n_clusters=k, random_state=42, n_init=10)
     labels = model.fit_predict(matrix)
     grouped: dict[int, list[str]] = defaultdict(list)
@@ -248,10 +255,17 @@ def build_clusters(
     *,
     use_llm_labels: bool = False,
     settings: Settings | None = None,
+    k: int | None = None,
+    min_chars: int = 60,
 ) -> dict:
     settings = settings or get_settings()
-    vectors, records = _load()
-    kmeans = _kmeans_clusters(vectors)
+    all_vectors, records = _load()
+    # Very short rows ("Good service") are near-identical in embedding space and form huge
+    # sentiment blobs that hide topics. Cluster the substantive rows; keep the rest in T00.
+    short_ids = [rid for rid in all_vectors if len(str(records.get(rid, {}).get("verbatim", ""))) < min_chars]
+    short_set = set(short_ids)
+    vectors = {rid: vec for rid, vec in all_vectors.items() if rid not in short_set}
+    kmeans = _kmeans_clusters(vectors, k)
     if kmeans is not None:
         clusters, k = kmeans
         method = "kmeans"
@@ -265,6 +279,20 @@ def build_clusters(
 
     payload_clusters = []
     record_to_theme: dict[str, str] = {}
+    if short_ids:
+        payload_clusters.append(
+            {
+                "theme_id": "T00",
+                "label": f"Short or generic comments (under {min_chars} characters)",
+                "size": len(short_ids),
+                "record_ids": short_ids,
+                "top_theme_tags": [],
+                "exemplar": str(records.get(short_ids[0], {}).get("verbatim", ""))[:280],
+                "label_source": "rule",
+            }
+        )
+        for record_id in short_ids:
+            record_to_theme[record_id] = "T00"
     for index, cluster_ids in enumerate(clusters, start=1):
         theme_id = f"T{index:02d}"
         heuristic_label, top_tags = _heuristic_label(cluster_ids, records)
@@ -294,11 +322,13 @@ def build_clusters(
         "embedding_backend": meta.get("backend"),
         "embedding_model": meta.get("model"),
         "k": k,
-        "n_records": len(vectors),
+        "n_records": len(all_vectors),
+        "n_clustered": len(vectors),
+        "min_chars": min_chars,
         "clusters": payload_clusters,
         "record_to_theme": record_to_theme,
     }
     write_json(THEME_MAP_PATH, payload)
     write_json(CLUSTERS_DIR / "assignments.json", record_to_theme)
-    print(f"[cluster] method={method} k={k} records={len(vectors)}")
+    print(f"[cluster] method={method} k={k} clustered={len(vectors)} short_bucket={len(short_ids)} total={len(all_vectors)}")
     return payload

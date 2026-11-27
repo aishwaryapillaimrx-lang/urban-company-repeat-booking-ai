@@ -14,6 +14,7 @@ from discovery_engine.bias.sampling import compute_bias_report
 from discovery_engine.cluster.cluster import build_clusters
 from discovery_engine.cluster.embed import embed_corpus
 from discovery_engine.config import EXTRACTIONS_PATH, ensure_dirs, get_settings
+from discovery_engine.extract.category import categorize
 from discovery_engine.extract.extractor import extract_records
 from discovery_engine.ingest.snapshot_loader import load_records
 from discovery_engine.io_utils import write_jsonl
@@ -33,12 +34,16 @@ def run_extract(*, offline: bool, limit: int | None, include_fixtures: bool = Fa
     print(f"[extract] wrote {count} rows -> {EXTRACTIONS_PATH}")
 
 
+def run_categorize() -> None:
+    categorize()
+
+
 def run_embed(backend: str) -> None:
     embed_corpus(backend=backend)
 
 
-def run_cluster(*, llm_labels: bool) -> None:
-    build_clusters(use_llm_labels=llm_labels)
+def run_cluster(*, llm_labels: bool, k: int | None = None, min_chars: int = 60) -> None:
+    build_clusters(use_llm_labels=llm_labels, k=k, min_chars=min_chars)
 
 
 def run_quantify() -> None:
@@ -53,7 +58,7 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Urban Company discovery-engine pipeline")
     parser.add_argument(
         "stage",
-        choices=["seed", "extract", "embed", "cluster", "quantify", "bias", "all"],
+        choices=["seed", "extract", "categorize", "embed", "cluster", "quantify", "bias", "all"],
     )
     parser.add_argument("--offline", action="store_true", help="use heuristic extraction, no Groq calls")
     parser.add_argument("--limit", type=int, default=None, help="cap records for the extract stage")
@@ -77,6 +82,8 @@ def main(argv: list[str] | None = None) -> int:
         action="store_true",
         help="skip Groq cluster naming and use heuristic labels",
     )
+    parser.add_argument("--k", type=int, default=None, help="number of clusters (default ~sqrt(n)/2.5, 8-24)")
+    parser.add_argument("--min-chars", type=int, default=60, help="rows shorter than this go to bucket T00")
     args = parser.parse_args(argv)
 
     ensure_dirs()
@@ -94,11 +101,13 @@ def main(argv: list[str] | None = None) -> int:
             limit=args.limit,
             include_fixtures=args.fixtures,
         )
+    if args.stage in ("categorize", "all"):
+        run_categorize()
     if args.stage in ("embed", "all"):
         run_embed(args.embed_backend)
     if args.stage in ("cluster", "all"):
         llm_labels = settings.has_llm and not args.offline and not args.no_llm_labels
-        run_cluster(llm_labels=llm_labels)
+        run_cluster(llm_labels=llm_labels, k=args.k, min_chars=args.min_chars)
     if args.stage in ("quantify", "all"):
         run_quantify()
     if args.stage in ("bias", "all"):

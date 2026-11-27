@@ -106,6 +106,11 @@ def _group_summary(rows: list[dict], key: str) -> dict:
     return summary
 
 
+def _own_evidence(rows: list[dict]) -> list[dict]:
+    """Rows whose category comes from their own words (or the LLM), not just thread context."""
+    return [r for r in rows if r.get("category_basis") in (None, "text", "llm")]
+
+
 def _counter(rows: list[dict], field: str) -> Counter:
     return Counter(str(row.get(field) or "unknown") for row in rows)
 
@@ -167,7 +172,11 @@ def compute_insights(
             "mean": round(sum(confidences) / total, 4),
             "low_confidence_share": _share(sum(1 for value in confidences if value < 0.5), total),
         },
-        "by_category": _group_summary(rows, "category"),
+        # Category shares use only rows whose own text (or the LLM) names the service.
+        # Rows labelled from thread/video title alone are weaker evidence: shown separately.
+        "by_category": _group_summary(_own_evidence(rows), "category"),
+        "by_category_incl_context": _group_summary(rows, "category"),
+        "category_coverage": _dist(Counter(str(r.get("category_basis") or "n/a") for r in rows), total),
         "by_city": _group_summary(rows, "city"),
         "by_tenure": _group_summary(rows, "tenure"),
         "by_source": _group_summary(rows, "source"),

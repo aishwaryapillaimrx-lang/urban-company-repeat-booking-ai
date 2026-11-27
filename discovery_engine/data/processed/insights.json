@@ -42,2130 +42,723 @@
     }
   },
   "by_category": {
-    "AC cleaning": {
+    "ac_appliance": {
       "intent": {
         "no": {
-          "count": 1,
-          "share": 0.5
+          "count": 33,
+          "share": 0.22
         },
         "unclear": {
-          "count": 1,
-          "share": 0.5
-        }
-      },
-      "n": 2,
-      "negative_emotion_share": 1.0,
-      "rebook_no_share": 0.5,
-      "rebook_yes_share": 0.0,
-      "sources": {
-        "App Store (UC)": 2
-      },
-      "top_themes": {
-        "cancellations": {
-          "count": 1,
-          "share": 0.5
-        },
-        "pricing": {
-          "count": 2,
-          "share": 1.0
-        },
-        "professional_behaviour": {
-          "count": 2,
-          "share": 1.0
-        },
-        "refunds": {
-          "count": 2,
-          "share": 1.0
-        },
-        "support": {
-          "count": 1,
-          "share": 0.5
-        }
-      }
-    },
-    "AC installation and service": {
-      "intent": {
-        "no": {
-          "count": 1,
-          "share": 1.0
-        }
-      },
-      "n": 1,
-      "negative_emotion_share": 1.0,
-      "rebook_no_share": 1.0,
-      "rebook_yes_share": 0.0,
-      "sources": {
-        "App Store (UC)": 1
-      },
-      "top_themes": {
-        "cancellations": {
-          "count": 1,
-          "share": 1.0
-        },
-        "professional_behaviour": {
-          "count": 1,
-          "share": 1.0
-        },
-        "quality": {
-          "count": 1,
-          "share": 1.0
-        },
-        "support": {
-          "count": 1,
-          "share": 1.0
-        },
-        "trust": {
-          "count": 1,
-          "share": 1.0
-        }
-      }
-    },
-    "AC repair": {
-      "intent": {
-        "no": {
-          "count": 2,
-          "share": 1.0
-        }
-      },
-      "n": 2,
-      "negative_emotion_share": 1.0,
-      "rebook_no_share": 1.0,
-      "rebook_yes_share": 0.0,
-      "sources": {
-        "App Store (UC)": 2
-      },
-      "top_themes": {
-        "pricing": {
-          "count": 2,
-          "share": 1.0
-        },
-        "professional_behaviour": {
-          "count": 2,
-          "share": 1.0
-        },
-        "quality": {
-          "count": 2,
-          "share": 1.0
-        },
-        "refunds": {
-          "count": 1,
-          "share": 0.5
-        },
-        "support": {
-          "count": 1,
-          "share": 0.5
-        }
-      }
-    },
-    "AC service": {
-      "intent": {
-        "no": {
-          "count": 3,
-          "share": 0.5
-        },
-        "unclear": {
-          "count": 3,
-          "share": 0.5
-        }
-      },
-      "n": 6,
-      "negative_emotion_share": 0.6667,
-      "rebook_no_share": 0.5,
-      "rebook_yes_share": 0.0,
-      "sources": {
-        "App Store (UC)": 2,
-        "Google Play (UC)": 2,
-        "Reddit (manual capture)": 1,
-        "YouTube comments": 1
-      },
-      "top_themes": {
-        "cancellations": {
-          "count": 2,
-          "share": 0.3333
-        },
-        "expectations": {
-          "count": 2,
-          "share": 0.3333
-        },
-        "professional_behaviour": {
-          "count": 5,
-          "share": 0.8333
-        },
-        "quality": {
-          "count": 5,
-          "share": 0.8333
-        },
-        "trust": {
-          "count": 3,
-          "share": 0.5
-        }
-      }
-    },
-    "AC service and gas top-up": {
-      "intent": {
-        "no": {
-          "count": 1,
-          "share": 1.0
-        }
-      },
-      "n": 1,
-      "negative_emotion_share": 1.0,
-      "rebook_no_share": 1.0,
-      "rebook_yes_share": 0.0,
-      "sources": {
-        "App Store (UC)": 1
-      },
-      "top_themes": {
-        "cancellations": {
-          "count": 1,
-          "share": 1.0
-        },
-        "quality": {
-          "count": 1,
-          "share": 1.0
-        },
-        "refunds": {
-          "count": 1,
-          "share": 1.0
-        },
-        "support": {
-          "count": 1,
-          "share": 1.0
-        },
-        "switching_local": {
-          "count": 1,
-          "share": 1.0
-        }
-      }
-    },
-    "AC servicing": {
-      "intent": {
-        "unclear": {
-          "count": 1,
-          "share": 0.5
+          "count": 106,
+          "share": 0.7067
         },
         "yes": {
-          "count": 1,
-          "share": 0.5
+          "count": 11,
+          "share": 0.0733
         }
       },
-      "n": 2,
-      "negative_emotion_share": 0.0,
-      "rebook_no_share": 0.0,
-      "rebook_yes_share": 0.5,
+      "n": 150,
+      "negative_emotion_share": 0.6133,
+      "rebook_no_share": 0.22,
+      "rebook_yes_share": 0.0733,
       "sources": {
-        "Reddit (manual capture)": 2
+        "App Store (UC)": 36,
+        "Google Play (UC)": 39,
+        "Reddit (manual capture)": 70,
+        "YouTube comments": 5
       },
       "top_themes": {
-        "convenience": {
-          "count": 1,
-          "share": 0.5
-        },
-        "quality": {
-          "count": 2,
-          "share": 1.0
-        },
-        "trust": {
-          "count": 1,
-          "share": 0.5
-        }
-      }
-    },
-    "Electrical": {
-      "intent": {
-        "unclear": {
-          "count": 1,
-          "share": 1.0
-        }
-      },
-      "n": 1,
-      "negative_emotion_share": 1.0,
-      "rebook_no_share": 0.0,
-      "rebook_yes_share": 0.0,
-      "sources": {
-        "Google Play (UC)": 1
-      },
-      "top_themes": {
-        "expectations": {
-          "count": 1,
-          "share": 1.0
-        },
         "pricing": {
-          "count": 1,
-          "share": 1.0
+          "count": 52,
+          "share": 0.3467
+        },
+        "professional_behaviour": {
+          "count": 66,
+          "share": 0.44
+        },
+        "quality": {
+          "count": 98,
+          "share": 0.6533
+        },
+        "support": {
+          "count": 41,
+          "share": 0.2733
         },
         "trust": {
-          "count": 1,
-          "share": 1.0
-        }
-      }
-    },
-    "Urban Company (salon/haircut and home cleaning services; haircuts booked via Urban Company)": {
-      "intent": {
-        "yes": {
-          "count": 1,
-          "share": 1.0
-        }
-      },
-      "n": 1,
-      "negative_emotion_share": 0.0,
-      "rebook_no_share": 0.0,
-      "rebook_yes_share": 1.0,
-      "sources": {
-        "Reddit (manual capture)": 1
-      },
-      "top_themes": {
-        "convenience": {
-          "count": 1,
-          "share": 1.0
-        },
-        "pricing": {
-          "count": 1,
-          "share": 1.0
-        },
-        "quality": {
-          "count": 1,
-          "share": 1.0
-        },
-        "switching_local": {
-          "count": 1,
-          "share": 1.0
-        },
-        "trust": {
-          "count": 1,
-          "share": 1.0
-        }
-      }
-    },
-    "Urban Company (washing machine installation)": {
-      "intent": {
-        "unclear": {
-          "count": 1,
-          "share": 1.0
-        }
-      },
-      "n": 1,
-      "negative_emotion_share": 1.0,
-      "rebook_no_share": 0.0,
-      "rebook_yes_share": 0.0,
-      "sources": {
-        "Reddit (manual capture)": 1
-      },
-      "top_themes": {
-        "cancellations": {
-          "count": 1,
-          "share": 1.0
-        },
-        "expectations": {
-          "count": 1,
-          "share": 1.0
-        },
-        "pricing": {
-          "count": 1,
-          "share": 1.0
-        },
-        "professional_behaviour": {
-          "count": 1,
-          "share": 1.0
-        },
-        "quality": {
-          "count": 1,
-          "share": 1.0
-        }
-      }
-    },
-    "ac_servicing": {
-      "intent": {
-        "yes": {
-          "count": 1,
-          "share": 1.0
-        }
-      },
-      "n": 1,
-      "negative_emotion_share": 0.0,
-      "rebook_no_share": 0.0,
-      "rebook_yes_share": 1.0,
-      "sources": {
-        "App Store (UC)": 1
-      },
-      "top_themes": {
-        "convenience": {
-          "count": 1,
-          "share": 1.0
-        },
-        "quality": {
-          "count": 1,
-          "share": 1.0
-        },
-        "support": {
-          "count": 1,
-          "share": 1.0
-        }
-      }
-    },
-    "air conditioner repair": {
-      "intent": {
-        "unclear": {
-          "count": 1,
-          "share": 1.0
-        }
-      },
-      "n": 1,
-      "negative_emotion_share": 1.0,
-      "rebook_no_share": 0.0,
-      "rebook_yes_share": 0.0,
-      "sources": {
-        "Reddit (manual capture)": 1
-      },
-      "top_themes": {
-        "cancellations": {
-          "count": 1,
-          "share": 1.0
-        },
-        "professional_behaviour": {
-          "count": 1,
-          "share": 1.0
-        },
-        "quality": {
-          "count": 1,
-          "share": 1.0
-        },
-        "refunds": {
-          "count": 1,
-          "share": 1.0
-        },
-        "support": {
-          "count": 1,
-          "share": 1.0
-        }
-      }
-    },
-    "appliance cleaning": {
-      "intent": {
-        "unclear": {
-          "count": 1,
-          "share": 1.0
-        }
-      },
-      "n": 1,
-      "negative_emotion_share": 0.0,
-      "rebook_no_share": 0.0,
-      "rebook_yes_share": 0.0,
-      "sources": {
-        "Google Play (UC)": 1
-      },
-      "top_themes": {
-        "quality": {
-          "count": 1,
-          "share": 1.0
-        },
-        "support": {
-          "count": 1,
-          "share": 1.0
-        }
-      }
-    },
-    "appliance repair (washing machine)": {
-      "intent": {
-        "no": {
-          "count": 1,
-          "share": 1.0
-        }
-      },
-      "n": 1,
-      "negative_emotion_share": 1.0,
-      "rebook_no_share": 1.0,
-      "rebook_yes_share": 0.0,
-      "sources": {
-        "App Store (UC)": 1
-      },
-      "top_themes": {
-        "professional_behaviour": {
-          "count": 1,
-          "share": 1.0
-        },
-        "quality": {
-          "count": 1,
-          "share": 1.0
-        },
-        "refunds": {
-          "count": 1,
-          "share": 1.0
-        },
-        "support": {
-          "count": 1,
-          "share": 1.0
-        },
-        "trust": {
-          "count": 1,
-          "share": 1.0
-        }
-      }
-    },
-    "bathroom cleaning": {
-      "intent": {
-        "unclear": {
-          "count": 3,
-          "share": 1.0
-        }
-      },
-      "n": 3,
-      "negative_emotion_share": 1.0,
-      "rebook_no_share": 0.0,
-      "rebook_yes_share": 0.0,
-      "sources": {
-        "Google Play (UC)": 2,
-        "YouTube comments": 1
-      },
-      "top_themes": {
-        "cancellations": {
-          "count": 1,
-          "share": 0.3333
-        },
-        "expectations": {
-          "count": 2,
-          "share": 0.6667
-        },
-        "quality": {
-          "count": 1,
-          "share": 0.3333
-        },
-        "reminders": {
-          "count": 1,
-          "share": 0.3333
-        },
-        "support": {
-          "count": 1,
-          "share": 0.3333
-        }
-      }
-    },
-    "beauty/salon at home": {
-      "intent": {
-        "unclear": {
-          "count": 1,
-          "share": 1.0
-        }
-      },
-      "n": 1,
-      "negative_emotion_share": 1.0,
-      "rebook_no_share": 0.0,
-      "rebook_yes_share": 0.0,
-      "sources": {
-        "App Store (UC)": 1
-      },
-      "top_themes": {
-        "cancellations": {
-          "count": 1,
-          "share": 1.0
-        },
-        "expectations": {
-          "count": 1,
-          "share": 1.0
-        },
-        "professional_behaviour": {
-          "count": 1,
-          "share": 1.0
-        },
-        "quality": {
-          "count": 1,
-          "share": 1.0
-        },
-        "reminders": {
-          "count": 1,
-          "share": 1.0
-        }
-      }
-    },
-    "carpenter": {
-      "intent": {
-        "no": {
-          "count": 1,
-          "share": 0.5
-        },
-        "unclear": {
-          "count": 1,
-          "share": 0.5
-        }
-      },
-      "n": 2,
-      "negative_emotion_share": 0.5,
-      "rebook_no_share": 0.5,
-      "rebook_yes_share": 0.0,
-      "sources": {
-        "App Store (UC)": 2
-      },
-      "top_themes": {
-        "professional_behaviour": {
-          "count": 1,
-          "share": 0.5
-        },
-        "quality": {
-          "count": 2,
-          "share": 1.0
-        }
-      }
-    },
-    "carpenter (added via app)": {
-      "intent": {
-        "unclear": {
-          "count": 1,
-          "share": 1.0
-        }
-      },
-      "n": 1,
-      "negative_emotion_share": 1.0,
-      "rebook_no_share": 0.0,
-      "rebook_yes_share": 0.0,
-      "sources": {
-        "App Store (UC)": 1
-      },
-      "top_themes": {
-        "convenience": {
-          "count": 1,
-          "share": 1.0
-        }
-      }
-    },
-    "carpentry": {
-      "intent": {
-        "unclear": {
-          "count": 2,
-          "share": 0.6667
-        },
-        "yes": {
-          "count": 1,
-          "share": 0.3333
-        }
-      },
-      "n": 3,
-      "negative_emotion_share": 0.3333,
-      "rebook_no_share": 0.0,
-      "rebook_yes_share": 0.3333,
-      "sources": {
-        "Google Play (UC)": 3
-      },
-      "top_themes": {
-        "cancellations": {
-          "count": 1,
-          "share": 0.3333
-        },
-        "convenience": {
-          "count": 1,
-          "share": 0.3333
-        },
-        "professional_behaviour": {
-          "count": 2,
-          "share": 0.6667
-        },
-        "quality": {
-          "count": 2,
-          "share": 0.6667
-        },
-        "refunds": {
-          "count": 1,
-          "share": 0.3333
-        }
-      }
-    },
-    "ceiling fan cleaning": {
-      "intent": {
-        "unclear": {
-          "count": 1,
-          "share": 1.0
-        }
-      },
-      "n": 1,
-      "negative_emotion_share": 0.0,
-      "rebook_no_share": 0.0,
-      "rebook_yes_share": 0.0,
-      "sources": {
-        "Google Play (UC)": 1
-      },
-      "top_themes": {
-        "quality": {
-          "count": 1,
-          "share": 1.0
-        }
-      }
-    },
-    "chimney deep clean (UC)": {
-      "intent": {
-        "unclear": {
-          "count": 1,
-          "share": 1.0
-        }
-      },
-      "n": 1,
-      "negative_emotion_share": 1.0,
-      "rebook_no_share": 0.0,
-      "rebook_yes_share": 0.0,
-      "sources": {
-        "Google Play (UC)": 1
-      },
-      "top_themes": {
-        "expectations": {
-          "count": 1,
-          "share": 1.0
-        },
-        "quality": {
-          "count": 1,
-          "share": 1.0
-        },
-        "refunds": {
-          "count": 1,
-          "share": 1.0
-        }
-      }
-    },
-    "chimney repair": {
-      "intent": {
-        "unclear": {
-          "count": 1,
-          "share": 1.0
-        }
-      },
-      "n": 1,
-      "negative_emotion_share": 1.0,
-      "rebook_no_share": 0.0,
-      "rebook_yes_share": 0.0,
-      "sources": {
-        "Google Play (UC)": 1
-      },
-      "top_themes": {
-        "cancellations": {
-          "count": 1,
-          "share": 1.0
-        },
-        "convenience": {
-          "count": 1,
-          "share": 1.0
-        },
-        "support": {
-          "count": 1,
-          "share": 1.0
+          "count": 63,
+          "share": 0.42
         }
       }
     },
     "cleaning": {
       "intent": {
         "no": {
-          "count": 1,
-          "share": 0.1
+          "count": 23,
+          "share": 0.092
         },
         "unclear": {
-          "count": 9,
-          "share": 0.9
+          "count": 203,
+          "share": 0.812
+        },
+        "yes": {
+          "count": 24,
+          "share": 0.096
         }
       },
-      "n": 10,
-      "negative_emotion_share": 0.7,
-      "rebook_no_share": 0.1,
-      "rebook_yes_share": 0.0,
+      "n": 250,
+      "negative_emotion_share": 0.408,
+      "rebook_no_share": 0.092,
+      "rebook_yes_share": 0.096,
+      "sources": {
+        "App Store (UC)": 50,
+        "Google Play (UC)": 92,
+        "Reddit (manual capture)": 82,
+        "YouTube comments": 26
+      },
+      "top_themes": {
+        "expectations": {
+          "count": 70,
+          "share": 0.28
+        },
+        "pricing": {
+          "count": 60,
+          "share": 0.24
+        },
+        "professional_behaviour": {
+          "count": 89,
+          "share": 0.356
+        },
+        "quality": {
+          "count": 159,
+          "share": 0.636
+        },
+        "trust": {
+          "count": 41,
+          "share": 0.164
+        }
+      }
+    },
+    "instahelp_maid": {
+      "intent": {
+        "no": {
+          "count": 35,
+          "share": 0.1417
+        },
+        "unclear": {
+          "count": 197,
+          "share": 0.7976
+        },
+        "yes": {
+          "count": 15,
+          "share": 0.0607
+        }
+      },
+      "n": 247,
+      "negative_emotion_share": 0.5749,
+      "rebook_no_share": 0.1417,
+      "rebook_yes_share": 0.0607,
+      "sources": {
+        "App Store (UC)": 44,
+        "Google Play (UC)": 97,
+        "Reddit (manual capture)": 94,
+        "YouTube comments": 12
+      },
+      "top_themes": {
+        "convenience": {
+          "count": 71,
+          "share": 0.2874
+        },
+        "expectations": {
+          "count": 68,
+          "share": 0.2753
+        },
+        "pricing": {
+          "count": 68,
+          "share": 0.2753
+        },
+        "professional_behaviour": {
+          "count": 66,
+          "share": 0.2672
+        },
+        "quality": {
+          "count": 74,
+          "share": 0.2996
+        }
+      }
+    },
+    "native_products": {
+      "intent": {
+        "no": {
+          "count": 18,
+          "share": 0.1241
+        },
+        "unclear": {
+          "count": 121,
+          "share": 0.8345
+        },
+        "yes": {
+          "count": 6,
+          "share": 0.0414
+        }
+      },
+      "n": 145,
+      "negative_emotion_share": 0.5034,
+      "rebook_no_share": 0.1241,
+      "rebook_yes_share": 0.0414,
+      "sources": {
+        "App Store (UC)": 16,
+        "Google Play (UC)": 36,
+        "YouTube comments": 93
+      },
+      "top_themes": {
+        "expectations": {
+          "count": 37,
+          "share": 0.2552
+        },
+        "other": {
+          "count": 25,
+          "share": 0.1724
+        },
+        "quality": {
+          "count": 82,
+          "share": 0.5655
+        },
+        "support": {
+          "count": 60,
+          "share": 0.4138
+        },
+        "trust": {
+          "count": 24,
+          "share": 0.1655
+        }
+      }
+    },
+    "pest_control": {
+      "intent": {
+        "no": {
+          "count": 11,
+          "share": 0.0474
+        },
+        "unclear": {
+          "count": 205,
+          "share": 0.8836
+        },
+        "yes": {
+          "count": 16,
+          "share": 0.069
+        }
+      },
+      "n": 232,
+      "negative_emotion_share": 0.1983,
+      "rebook_no_share": 0.0474,
+      "rebook_yes_share": 0.069,
       "sources": {
         "App Store (UC)": 3,
-        "Google Play (UC)": 6,
-        "Reddit (manual capture)": 1
+        "Google Play (UC)": 3,
+        "Reddit (manual capture)": 220,
+        "YouTube comments": 6
       },
       "top_themes": {
         "expectations": {
-          "count": 4,
-          "share": 0.4
+          "count": 41,
+          "share": 0.1767
+        },
+        "other": {
+          "count": 95,
+          "share": 0.4095
         },
         "pricing": {
-          "count": 3,
-          "share": 0.3
-        },
-        "professional_behaviour": {
-          "count": 3,
-          "share": 0.3
+          "count": 18,
+          "share": 0.0776
         },
         "quality": {
-          "count": 8,
-          "share": 0.8
+          "count": 143,
+          "share": 0.6164
         },
-        "support": {
-          "count": 4,
-          "share": 0.4
+        "trust": {
+          "count": 30,
+          "share": 0.1293
         }
       }
     },
-    "deep cleaning": {
+    "repairs_handyman": {
       "intent": {
         "no": {
-          "count": 1,
-          "share": 0.25
+          "count": 20,
+          "share": 0.1869
         },
         "unclear": {
-          "count": 1,
-          "share": 0.25
+          "count": 80,
+          "share": 0.7477
         },
         "yes": {
-          "count": 2,
-          "share": 0.5
+          "count": 7,
+          "share": 0.0654
         }
       },
-      "n": 4,
-      "negative_emotion_share": 0.5,
-      "rebook_no_share": 0.25,
-      "rebook_yes_share": 0.5,
+      "n": 107,
+      "negative_emotion_share": 0.6355,
+      "rebook_no_share": 0.1869,
+      "rebook_yes_share": 0.0654,
       "sources": {
-        "App Store (UC)": 2,
-        "Google Play (UC)": 1,
-        "Reddit (manual capture)": 1
+        "App Store (UC)": 19,
+        "Google Play (UC)": 43,
+        "Reddit (manual capture)": 37,
+        "YouTube comments": 8
       },
       "top_themes": {
-        "convenience": {
-          "count": 2,
-          "share": 0.5
+        "expectations": {
+          "count": 26,
+          "share": 0.243
         },
         "pricing": {
-          "count": 1,
-          "share": 0.25
+          "count": 35,
+          "share": 0.3271
         },
         "professional_behaviour": {
-          "count": 4,
-          "share": 1.0
+          "count": 46,
+          "share": 0.4299
         },
         "quality": {
-          "count": 2,
-          "share": 0.5
+          "count": 59,
+          "share": 0.5514
         },
-        "support": {
-          "count": 2,
-          "share": 0.5
+        "trust": {
+          "count": 41,
+          "share": 0.3832
         }
       }
     },
-    "deep cleaning; plumbing": {
-      "intent": {
-        "unclear": {
-          "count": 1,
-          "share": 1.0
-        }
-      },
-      "n": 1,
-      "negative_emotion_share": 0.0,
-      "rebook_no_share": 0.0,
-      "rebook_yes_share": 0.0,
-      "sources": {
-        "Google Play (UC)": 1
-      },
-      "top_themes": {
-        "professional_behaviour": {
-          "count": 1,
-          "share": 1.0
-        },
-        "quality": {
-          "count": 1,
-          "share": 1.0
-        }
-      }
-    },
-    "domestic help": {
-      "intent": {
-        "unclear": {
-          "count": 1,
-          "share": 1.0
-        }
-      },
-      "n": 1,
-      "negative_emotion_share": 0.0,
-      "rebook_no_share": 0.0,
-      "rebook_yes_share": 0.0,
-      "sources": {
-        "App Store (UC)": 1
-      },
-      "top_themes": {
-        "quality": {
-          "count": 1,
-          "share": 1.0
-        },
-        "switching_local": {
-          "count": 1,
-          "share": 1.0
-        }
-      }
-    },
-    "domestic help (maids)": {
+    "salon_beauty_wellness": {
       "intent": {
         "no": {
-          "count": 1,
-          "share": 0.5
+          "count": 17,
+          "share": 0.1371
+        },
+        "unclear": {
+          "count": 89,
+          "share": 0.7177
         },
         "yes": {
-          "count": 1,
-          "share": 0.5
+          "count": 18,
+          "share": 0.1452
         }
       },
-      "n": 2,
-      "negative_emotion_share": 0.5,
-      "rebook_no_share": 0.5,
-      "rebook_yes_share": 0.5,
+      "n": 124,
+      "negative_emotion_share": 0.379,
+      "rebook_no_share": 0.1371,
+      "rebook_yes_share": 0.1452,
       "sources": {
-        "Reddit (manual capture)": 2
-      },
-      "top_themes": {
-        "cancellations": {
-          "count": 1,
-          "share": 0.5
-        },
-        "convenience": {
-          "count": 2,
-          "share": 1.0
-        },
-        "professional_behaviour": {
-          "count": 1,
-          "share": 0.5
-        },
-        "refunds": {
-          "count": 1,
-          "share": 0.5
-        },
-        "trust": {
-          "count": 1,
-          "share": 0.5
-        }
-      }
-    },
-    "door installation": {
-      "intent": {
-        "no": {
-          "count": 1,
-          "share": 1.0
-        }
-      },
-      "n": 1,
-      "negative_emotion_share": 1.0,
-      "rebook_no_share": 1.0,
-      "rebook_yes_share": 0.0,
-      "sources": {
-        "Google Play (UC)": 1
-      },
-      "top_themes": {
-        "cancellations": {
-          "count": 1,
-          "share": 1.0
-        },
-        "expectations": {
-          "count": 1,
-          "share": 1.0
-        },
-        "pricing": {
-          "count": 1,
-          "share": 1.0
-        },
-        "refunds": {
-          "count": 1,
-          "share": 1.0
-        }
-      }
-    },
-    "dry cleaning": {
-      "intent": {
-        "unclear": {
-          "count": 1,
-          "share": 1.0
-        }
-      },
-      "n": 1,
-      "negative_emotion_share": 0.0,
-      "rebook_no_share": 0.0,
-      "rebook_yes_share": 0.0,
-      "sources": {
-        "App Store (UC)": 1
-      },
-      "top_themes": {
-        "convenience": {
-          "count": 1,
-          "share": 1.0
-        },
-        "quality": {
-          "count": 1,
-          "share": 1.0
-        }
-      }
-    },
-    "electrical": {
-      "intent": {
-        "unclear": {
-          "count": 1,
-          "share": 1.0
-        }
-      },
-      "n": 1,
-      "negative_emotion_share": 0.0,
-      "rebook_no_share": 0.0,
-      "rebook_yes_share": 0.0,
-      "sources": {
-        "Google Play (UC)": 1
-      },
-      "top_themes": {
-        "quality": {
-          "count": 1,
-          "share": 1.0
-        }
-      }
-    },
-    "electrician": {
-      "intent": {
-        "no": {
-          "count": 2,
-          "share": 0.6667
-        },
-        "unclear": {
-          "count": 1,
-          "share": 0.3333
-        }
-      },
-      "n": 3,
-      "negative_emotion_share": 1.0,
-      "rebook_no_share": 0.6667,
-      "rebook_yes_share": 0.0,
-      "sources": {
-        "Google Play (UC)": 2,
-        "Reddit (manual capture)": 1
+        "App Store (UC)": 21,
+        "Google Play (UC)": 28,
+        "Reddit (manual capture)": 69,
+        "YouTube comments": 6
       },
       "top_themes": {
         "expectations": {
-          "count": 1,
-          "share": 0.3333
+          "count": 33,
+          "share": 0.2661
         },
         "pricing": {
-          "count": 2,
-          "share": 0.6667
+          "count": 34,
+          "share": 0.2742
         },
         "professional_behaviour": {
-          "count": 2,
-          "share": 0.6667
+          "count": 55,
+          "share": 0.4435
         },
         "quality": {
-          "count": 3,
-          "share": 1.0
+          "count": 60,
+          "share": 0.4839
         },
         "trust": {
-          "count": 2,
-          "share": 0.6667
+          "count": 37,
+          "share": 0.2984
         }
       }
-    },
-    "electricians": {
+    }
+  },
+  "by_category_incl_context": {
+    "ac_appliance": {
       "intent": {
         "no": {
-          "count": 1,
-          "share": 1.0
-        }
-      },
-      "n": 1,
-      "negative_emotion_share": 0.0,
-      "rebook_no_share": 1.0,
-      "rebook_yes_share": 0.0,
-      "sources": {
-        "Google Play (UC)": 1
-      },
-      "top_themes": {
-        "pricing": {
-          "count": 1,
-          "share": 1.0
-        },
-        "professional_behaviour": {
-          "count": 1,
-          "share": 1.0
-        },
-        "quality": {
-          "count": 1,
-          "share": 1.0
-        },
-        "support": {
-          "count": 1,
-          "share": 1.0
-        },
-        "switching_local": {
-          "count": 1,
-          "share": 1.0
-        }
-      }
-    },
-    "gas repair; carpentry": {
-      "intent": {
-        "unclear": {
-          "count": 1,
-          "share": 1.0
-        }
-      },
-      "n": 1,
-      "negative_emotion_share": 1.0,
-      "rebook_no_share": 0.0,
-      "rebook_yes_share": 0.0,
-      "sources": {
-        "Google Play (UC)": 1
-      },
-      "top_themes": {
-        "cancellations": {
-          "count": 1,
-          "share": 1.0
-        },
-        "expectations": {
-          "count": 1,
-          "share": 1.0
-        },
-        "pricing": {
-          "count": 1,
-          "share": 1.0
-        },
-        "professional_behaviour": {
-          "count": 1,
-          "share": 1.0
-        }
-      }
-    },
-    "gas stove service": {
-      "intent": {
-        "unclear": {
-          "count": 1,
-          "share": 1.0
-        }
-      },
-      "n": 1,
-      "negative_emotion_share": 0.0,
-      "rebook_no_share": 0.0,
-      "rebook_yes_share": 0.0,
-      "sources": {
-        "Google Play (UC)": 1
-      },
-      "top_themes": {
-        "professional_behaviour": {
-          "count": 1,
-          "share": 1.0
-        },
-        "quality": {
-          "count": 1,
-          "share": 1.0
-        }
-      }
-    },
-    "geyser service": {
-      "intent": {
-        "no": {
-          "count": 1,
-          "share": 1.0
-        }
-      },
-      "n": 1,
-      "negative_emotion_share": 1.0,
-      "rebook_no_share": 1.0,
-      "rebook_yes_share": 0.0,
-      "sources": {
-        "App Store (UC)": 1
-      },
-      "top_themes": {
-        "pricing": {
-          "count": 1,
-          "share": 1.0
-        },
-        "professional_behaviour": {
-          "count": 1,
-          "share": 1.0
-        },
-        "refunds": {
-          "count": 1,
-          "share": 1.0
-        },
-        "support": {
-          "count": 1,
-          "share": 1.0
-        },
-        "trust": {
-          "count": 1,
-          "share": 1.0
-        }
-      }
-    },
-    "hair styling (implied by text)": {
-      "intent": {
-        "yes": {
-          "count": 1,
-          "share": 1.0
-        }
-      },
-      "n": 1,
-      "negative_emotion_share": 0.0,
-      "rebook_no_share": 0.0,
-      "rebook_yes_share": 1.0,
-      "sources": {
-        "Reddit (manual capture)": 1
-      },
-      "top_themes": {
-        "quality": {
-          "count": 1,
-          "share": 1.0
-        },
-        "trust": {
-          "count": 1,
-          "share": 1.0
-        }
-      }
-    },
-    "home cleaning": {
-      "intent": {
-        "no": {
-          "count": 2,
-          "share": 0.6667
+          "count": 36,
+          "share": 0.1565
         },
         "unclear": {
-          "count": 1,
-          "share": 0.3333
-        }
-      },
-      "n": 3,
-      "negative_emotion_share": 1.0,
-      "rebook_no_share": 0.6667,
-      "rebook_yes_share": 0.0,
-      "sources": {
-        "App Store (UC)": 1,
-        "Google Play (UC)": 2
-      },
-      "top_themes": {
-        "cancellations": {
-          "count": 2,
-          "share": 0.6667
-        },
-        "pricing": {
-          "count": 2,
-          "share": 0.6667
-        },
-        "professional_behaviour": {
-          "count": 1,
-          "share": 0.3333
-        },
-        "refunds": {
-          "count": 3,
-          "share": 1.0
-        },
-        "trust": {
-          "count": 3,
-          "share": 1.0
-        }
-      }
-    },
-    "house cleaning": {
-      "intent": {
-        "unclear": {
-          "count": 2,
-          "share": 1.0
-        }
-      },
-      "n": 2,
-      "negative_emotion_share": 0.0,
-      "rebook_no_share": 0.0,
-      "rebook_yes_share": 0.0,
-      "sources": {
-        "App Store (UC)": 1,
-        "Reddit (manual capture)": 1
-      },
-      "top_themes": {
-        "convenience": {
-          "count": 1,
-          "share": 0.5
-        },
-        "pricing": {
-          "count": 1,
-          "share": 0.5
-        },
-        "quality": {
-          "count": 2,
-          "share": 1.0
-        },
-        "switching_local": {
-          "count": 1,
-          "share": 0.5
-        },
-        "trust": {
-          "count": 1,
-          "share": 0.5
-        }
-      }
-    },
-    "house deep cleaning": {
-      "intent": {
-        "unclear": {
-          "count": 1,
-          "share": 1.0
-        }
-      },
-      "n": 1,
-      "negative_emotion_share": 1.0,
-      "rebook_no_share": 0.0,
-      "rebook_yes_share": 0.0,
-      "sources": {
-        "App Store (UC)": 1
-      },
-      "top_themes": {
-        "cancellations": {
-          "count": 1,
-          "share": 1.0
-        },
-        "convenience": {
-          "count": 1,
-          "share": 1.0
-        },
-        "refunds": {
-          "count": 1,
-          "share": 1.0
-        },
-        "support": {
-          "count": 1,
-          "share": 1.0
-        }
-      }
-    },
-    "installation": {
-      "intent": {
-        "unclear": {
-          "count": 1,
-          "share": 1.0
-        }
-      },
-      "n": 1,
-      "negative_emotion_share": 1.0,
-      "rebook_no_share": 0.0,
-      "rebook_yes_share": 0.0,
-      "sources": {
-        "Google Play (UC)": 1
-      },
-      "top_themes": {
-        "expectations": {
-          "count": 1,
-          "share": 1.0
-        },
-        "professional_behaviour": {
-          "count": 1,
-          "share": 1.0
-        },
-        "support": {
-          "count": 1,
-          "share": 1.0
-        },
-        "trust": {
-          "count": 1,
-          "share": 1.0
-        }
-      }
-    },
-    "kitchen": {
-      "intent": {
-        "no": {
-          "count": 1,
-          "share": 1.0
-        }
-      },
-      "n": 1,
-      "negative_emotion_share": 1.0,
-      "rebook_no_share": 1.0,
-      "rebook_yes_share": 0.0,
-      "sources": {
-        "App Store (UC)": 1
-      },
-      "top_themes": {
-        "expectations": {
-          "count": 1,
-          "share": 1.0
-        },
-        "professional_behaviour": {
-          "count": 1,
-          "share": 1.0
-        },
-        "refunds": {
-          "count": 1,
-          "share": 1.0
-        },
-        "support": {
-          "count": 1,
-          "share": 1.0
-        }
-      }
-    },
-    "kitchen cleaning": {
-      "intent": {
-        "unclear": {
-          "count": 2,
-          "share": 0.6667
+          "count": 182,
+          "share": 0.7913
         },
         "yes": {
-          "count": 1,
-          "share": 0.3333
+          "count": 12,
+          "share": 0.0522
         }
       },
-      "n": 3,
-      "negative_emotion_share": 0.3333,
-      "rebook_no_share": 0.0,
-      "rebook_yes_share": 0.3333,
+      "n": 230,
+      "negative_emotion_share": 0.5043,
+      "rebook_no_share": 0.1565,
+      "rebook_yes_share": 0.0522,
       "sources": {
-        "App Store (UC)": 1,
-        "Google Play (UC)": 1,
-        "Reddit (manual capture)": 1
-      },
-      "top_themes": {
-        "expectations": {
-          "count": 1,
-          "share": 0.3333
-        },
-        "professional_behaviour": {
-          "count": 1,
-          "share": 0.3333
-        },
-        "quality": {
-          "count": 2,
-          "share": 0.6667
-        },
-        "support": {
-          "count": 1,
-          "share": 0.3333
-        },
-        "trust": {
-          "count": 1,
-          "share": 0.3333
-        }
-      }
-    },
-    "kitchen tile grouting": {
-      "intent": {
-        "unclear": {
-          "count": 1,
-          "share": 1.0
-        }
-      },
-      "n": 1,
-      "negative_emotion_share": 0.0,
-      "rebook_no_share": 0.0,
-      "rebook_yes_share": 0.0,
-      "sources": {
-        "App Store (UC)": 1
-      },
-      "top_themes": {
-        "cancellations": {
-          "count": 1,
-          "share": 1.0
-        },
-        "quality": {
-          "count": 1,
-          "share": 1.0
-        },
-        "support": {
-          "count": 1,
-          "share": 1.0
-        }
-      }
-    },
-    "laptop repair": {
-      "intent": {
-        "no": {
-          "count": 1,
-          "share": 0.5
-        },
-        "unclear": {
-          "count": 1,
-          "share": 0.5
-        }
-      },
-      "n": 2,
-      "negative_emotion_share": 1.0,
-      "rebook_no_share": 0.5,
-      "rebook_yes_share": 0.0,
-      "sources": {
-        "App Store (UC)": 1,
-        "Google Play (UC)": 1
+        "App Store (UC)": 40,
+        "Google Play (UC)": 39,
+        "Reddit (manual capture)": 138,
+        "YouTube comments": 13
       },
       "top_themes": {
         "pricing": {
-          "count": 2,
-          "share": 1.0
+          "count": 62,
+          "share": 0.2696
+        },
+        "professional_behaviour": {
+          "count": 78,
+          "share": 0.3391
         },
         "quality": {
-          "count": 2,
-          "share": 1.0
-        },
-        "refunds": {
-          "count": 1,
-          "share": 0.5
+          "count": 119,
+          "share": 0.5174
         },
         "support": {
-          "count": 1,
-          "share": 0.5
+          "count": 46,
+          "share": 0.2
         },
         "trust": {
-          "count": 2,
-          "share": 1.0
+          "count": 75,
+          "share": 0.3261
         }
       }
     },
-    "maid service": {
-      "intent": {
-        "unclear": {
-          "count": 1,
-          "share": 0.5
-        },
-        "yes": {
-          "count": 1,
-          "share": 0.5
-        }
-      },
-      "n": 2,
-      "negative_emotion_share": 0.0,
-      "rebook_no_share": 0.0,
-      "rebook_yes_share": 0.5,
-      "sources": {
-        "App Store (UC)": 1,
-        "Google Play (UC)": 1
-      },
-      "top_themes": {
-        "professional_behaviour": {
-          "count": 1,
-          "share": 0.5
-        },
-        "quality": {
-          "count": 2,
-          "share": 1.0
-        },
-        "switching_local": {
-          "count": 1,
-          "share": 0.5
-        }
-      }
-    },
-    "maids": {
-      "intent": {
-        "unclear": {
-          "count": 1,
-          "share": 1.0
-        }
-      },
-      "n": 1,
-      "negative_emotion_share": 0.0,
-      "rebook_no_share": 0.0,
-      "rebook_yes_share": 0.0,
-      "sources": {
-        "App Store (UC)": 1
-      },
-      "top_themes": {
-        "expectations": {
-          "count": 1,
-          "share": 1.0
-        }
-      }
-    },
-    "massage": {
-      "intent": {
-        "unclear": {
-          "count": 1,
-          "share": 1.0
-        }
-      },
-      "n": 1,
-      "negative_emotion_share": 0.0,
-      "rebook_no_share": 0.0,
-      "rebook_yes_share": 0.0,
-      "sources": {
-        "Reddit (manual capture)": 1
-      },
-      "top_themes": {
-        "convenience": {
-          "count": 1,
-          "share": 1.0
-        },
-        "expectations": {
-          "count": 1,
-          "share": 1.0
-        },
-        "professional_behaviour": {
-          "count": 1,
-          "share": 1.0
-        },
-        "quality": {
-          "count": 1,
-          "share": 1.0
-        },
-        "support": {
-          "count": 1,
-          "share": 1.0
-        }
-      }
-    },
-    "painting": {
-      "intent": {
-        "unclear": {
-          "count": 1,
-          "share": 1.0
-        }
-      },
-      "n": 1,
-      "negative_emotion_share": 1.0,
-      "rebook_no_share": 0.0,
-      "rebook_yes_share": 0.0,
-      "sources": {
-        "Google Play (UC)": 1
-      },
-      "top_themes": {
-        "professional_behaviour": {
-          "count": 1,
-          "share": 1.0
-        },
-        "quality": {
-          "count": 1,
-          "share": 1.0
-        },
-        "support": {
-          "count": 1,
-          "share": 1.0
-        },
-        "switching_local": {
-          "count": 1,
-          "share": 1.0
-        }
-      }
-    },
-    "pest control": {
+    "cleaning": {
       "intent": {
         "no": {
-          "count": 2,
-          "share": 0.125
+          "count": 25,
+          "share": 0.0714
         },
         "unclear": {
-          "count": 10,
-          "share": 0.625
+          "count": 299,
+          "share": 0.8543
         },
         "yes": {
-          "count": 4,
-          "share": 0.25
+          "count": 26,
+          "share": 0.0743
         }
       },
-      "n": 16,
-      "negative_emotion_share": 0.3125,
-      "rebook_no_share": 0.125,
-      "rebook_yes_share": 0.25,
+      "n": 350,
+      "negative_emotion_share": 0.3686,
+      "rebook_no_share": 0.0714,
+      "rebook_yes_share": 0.0743,
       "sources": {
-        "App Store (UC)": 1,
-        "Google Play (UC)": 1,
-        "Reddit (manual capture)": 14
+        "App Store (UC)": 65,
+        "Google Play (UC)": 92,
+        "Reddit (manual capture)": 95,
+        "YouTube comments": 98
       },
       "top_themes": {
-        "convenience": {
-          "count": 3,
-          "share": 0.1875
-        },
         "expectations": {
-          "count": 4,
-          "share": 0.25
+          "count": 72,
+          "share": 0.2057
+        },
+        "other": {
+          "count": 59,
+          "share": 0.1686
         },
         "pricing": {
-          "count": 3,
-          "share": 0.1875
+          "count": 86,
+          "share": 0.2457
+        },
+        "professional_behaviour": {
+          "count": 100,
+          "share": 0.2857
         },
         "quality": {
+          "count": 178,
+          "share": 0.5086
+        }
+      }
+    },
+    "instahelp_maid": {
+      "intent": {
+        "no": {
+          "count": 37,
+          "share": 0.1016
+        },
+        "unclear": {
+          "count": 311,
+          "share": 0.8544
+        },
+        "yes": {
+          "count": 16,
+          "share": 0.044
+        }
+      },
+      "n": 364,
+      "negative_emotion_share": 0.5302,
+      "rebook_no_share": 0.1016,
+      "rebook_yes_share": 0.044,
+      "sources": {
+        "App Store (UC)": 57,
+        "Google Play (UC)": 97,
+        "Reddit (manual capture)": 189,
+        "YouTube comments": 21
+      },
+      "top_themes": {
+        "expectations": {
+          "count": 84,
+          "share": 0.2308
+        },
+        "other": {
+          "count": 90,
+          "share": 0.2473
+        },
+        "pricing": {
+          "count": 93,
+          "share": 0.2555
+        },
+        "professional_behaviour": {
+          "count": 83,
+          "share": 0.228
+        },
+        "quality": {
+          "count": 86,
+          "share": 0.2363
+        }
+      }
+    },
+    "native_products": {
+      "intent": {
+        "no": {
+          "count": 27,
+          "share": 0.0909
+        },
+        "unclear": {
+          "count": 264,
+          "share": 0.8889
+        },
+        "yes": {
+          "count": 6,
+          "share": 0.0202
+        }
+      },
+      "n": 297,
+      "negative_emotion_share": 0.3805,
+      "rebook_no_share": 0.0909,
+      "rebook_yes_share": 0.0202,
+      "sources": {
+        "App Store (UC)": 20,
+        "Google Play (UC)": 36,
+        "YouTube comments": 241
+      },
+      "top_themes": {
+        "expectations": {
+          "count": 61,
+          "share": 0.2054
+        },
+        "other": {
+          "count": 98,
+          "share": 0.33
+        },
+        "quality": {
+          "count": 119,
+          "share": 0.4007
+        },
+        "support": {
+          "count": 90,
+          "share": 0.303
+        },
+        "trust": {
+          "count": 43,
+          "share": 0.1448
+        }
+      }
+    },
+    "pest_control": {
+      "intent": {
+        "no": {
           "count": 11,
-          "share": 0.6875
-        },
-        "trust": {
-          "count": 4,
-          "share": 0.25
-        }
-      }
-    },
-    "plumbing": {
-      "intent": {
-        "no": {
-          "count": 1,
-          "share": 0.3333
+          "share": 0.0346
         },
         "unclear": {
-          "count": 2,
-          "share": 0.6667
-        }
-      },
-      "n": 3,
-      "negative_emotion_share": 0.6667,
-      "rebook_no_share": 0.3333,
-      "rebook_yes_share": 0.0,
-      "sources": {
-        "Google Play (UC)": 3
-      },
-      "top_themes": {
-        "pricing": {
-          "count": 2,
-          "share": 0.6667
-        },
-        "professional_behaviour": {
-          "count": 1,
-          "share": 0.3333
-        },
-        "quality": {
-          "count": 2,
-          "share": 0.6667
-        },
-        "refunds": {
-          "count": 1,
-          "share": 0.3333
-        },
-        "trust": {
-          "count": 1,
-          "share": 0.3333
-        }
-      }
-    },
-    "rest room cleaning (booked via app)": {
-      "intent": {
-        "unclear": {
-          "count": 1,
-          "share": 1.0
-        }
-      },
-      "n": 1,
-      "negative_emotion_share": 1.0,
-      "rebook_no_share": 0.0,
-      "rebook_yes_share": 0.0,
-      "sources": {
-        "Google Play (UC)": 1
-      },
-      "top_themes": {
-        "quality": {
-          "count": 1,
-          "share": 1.0
-        },
-        "refunds": {
-          "count": 1,
-          "share": 1.0
-        },
-        "support": {
-          "count": 1,
-          "share": 1.0
-        }
-      }
-    },
-    "roof chemical waterproofing": {
-      "intent": {
-        "no": {
-          "count": 1,
-          "share": 1.0
-        }
-      },
-      "n": 1,
-      "negative_emotion_share": 1.0,
-      "rebook_no_share": 1.0,
-      "rebook_yes_share": 0.0,
-      "sources": {
-        "YouTube comments": 1
-      },
-      "top_themes": {
-        "expectations": {
-          "count": 1,
-          "share": 1.0
-        },
-        "professional_behaviour": {
-          "count": 1,
-          "share": 1.0
-        },
-        "trust": {
-          "count": 1,
-          "share": 1.0
-        }
-      }
-    },
-    "salon": {
-      "intent": {
-        "no": {
-          "count": 1,
-          "share": 0.5
-        },
-        "unclear": {
-          "count": 1,
-          "share": 0.5
-        }
-      },
-      "n": 2,
-      "negative_emotion_share": 0.5,
-      "rebook_no_share": 0.5,
-      "rebook_yes_share": 0.0,
-      "sources": {
-        "App Store (UC)": 1,
-        "Google Play (UC)": 1
-      },
-      "top_themes": {
-        "convenience": {
-          "count": 1,
-          "share": 0.5
-        },
-        "professional_behaviour": {
-          "count": 2,
-          "share": 1.0
-        },
-        "quality": {
-          "count": 2,
-          "share": 1.0
-        },
-        "refunds": {
-          "count": 1,
-          "share": 0.5
-        },
-        "support": {
-          "count": 1,
-          "share": 0.5
-        }
-      }
-    },
-    "sofa cleaning": {
-      "intent": {
-        "unclear": {
-          "count": 2,
-          "share": 1.0
-        }
-      },
-      "n": 2,
-      "negative_emotion_share": 0.5,
-      "rebook_no_share": 0.0,
-      "rebook_yes_share": 0.0,
-      "sources": {
-        "App Store (UC)": 1,
-        "Google Play (UC)": 1
-      },
-      "top_themes": {
-        "convenience": {
-          "count": 1,
-          "share": 0.5
-        },
-        "quality": {
-          "count": 1,
-          "share": 0.5
-        },
-        "support": {
-          "count": 1,
-          "share": 0.5
-        }
-      }
-    },
-    "sofa cleaning; bathroom deep cleaning": {
-      "intent": {
-        "unclear": {
-          "count": 1,
-          "share": 1.0
-        }
-      },
-      "n": 1,
-      "negative_emotion_share": 0.0,
-      "rebook_no_share": 0.0,
-      "rebook_yes_share": 0.0,
-      "sources": {
-        "Google Play (UC)": 1
-      },
-      "top_themes": {
-        "professional_behaviour": {
-          "count": 1,
-          "share": 1.0
-        },
-        "quality": {
-          "count": 1,
-          "share": 1.0
-        }
-      }
-    },
-    "spa": {
-      "intent": {
-        "unclear": {
-          "count": 1,
-          "share": 1.0
-        }
-      },
-      "n": 1,
-      "negative_emotion_share": 0.0,
-      "rebook_no_share": 0.0,
-      "rebook_yes_share": 0.0,
-      "sources": {
-        "Google Play (UC)": 1
-      },
-      "top_themes": {
-        "quality": {
-          "count": 1,
-          "share": 1.0
-        }
-      }
-    },
-    "stove repair": {
-      "intent": {
-        "unclear": {
-          "count": 1,
-          "share": 1.0
-        }
-      },
-      "n": 1,
-      "negative_emotion_share": 1.0,
-      "rebook_no_share": 0.0,
-      "rebook_yes_share": 0.0,
-      "sources": {
-        "Google Play (UC)": 1
-      },
-      "top_themes": {
-        "cancellations": {
-          "count": 1,
-          "share": 1.0
-        },
-        "expectations": {
-          "count": 1,
-          "share": 1.0
-        },
-        "quality": {
-          "count": 1,
-          "share": 1.0
-        },
-        "refunds": {
-          "count": 1,
-          "share": 1.0
-        },
-        "support": {
-          "count": 1,
-          "share": 1.0
-        }
-      }
-    },
-    "termite service": {
-      "intent": {
-        "unclear": {
-          "count": 1,
-          "share": 1.0
-        }
-      },
-      "n": 1,
-      "negative_emotion_share": 1.0,
-      "rebook_no_share": 0.0,
-      "rebook_yes_share": 0.0,
-      "sources": {
-        "Google Play (UC)": 1
-      },
-      "top_themes": {
-        "quality": {
-          "count": 1,
-          "share": 1.0
-        },
-        "support": {
-          "count": 1,
-          "share": 1.0
-        },
-        "trust": {
-          "count": 1,
-          "share": 1.0
-        }
-      }
-    },
-    "unknown": {
-      "intent": {
-        "no": {
-          "count": 252,
-          "share": 0.0765
-        },
-        "unclear": {
-          "count": 2904,
-          "share": 0.8816
+          "count": 291,
+          "share": 0.9151
         },
         "yes": {
-          "count": 138,
-          "share": 0.0419
+          "count": 16,
+          "share": 0.0503
         }
       },
-      "n": 3294,
-      "negative_emotion_share": 0.3977,
-      "rebook_no_share": 0.0765,
-      "rebook_yes_share": 0.0419,
+      "n": 318,
+      "negative_emotion_share": 0.1698,
+      "rebook_no_share": 0.0346,
+      "rebook_yes_share": 0.0503,
       "sources": {
-        "App Store (UC)": 475,
-        "Google Play (UC)": 1245,
-        "Reddit (manual capture)": 994,
-        "YouTube comments": 580
+        "App Store (UC)": 3,
+        "Google Play (UC)": 3,
+        "Reddit (manual capture)": 294,
+        "YouTube comments": 18
+      },
+      "top_themes": {
+        "expectations": {
+          "count": 43,
+          "share": 0.1352
+        },
+        "other": {
+          "count": 167,
+          "share": 0.5252
+        },
+        "pricing": {
+          "count": 20,
+          "share": 0.0629
+        },
+        "quality": {
+          "count": 151,
+          "share": 0.4748
+        },
+        "trust": {
+          "count": 35,
+          "share": 0.1101
+        }
+      }
+    },
+    "repairs_handyman": {
+      "intent": {
+        "no": {
+          "count": 20,
+          "share": 0.1835
+        },
+        "unclear": {
+          "count": 82,
+          "share": 0.7523
+        },
+        "yes": {
+          "count": 7,
+          "share": 0.0642
+        }
+      },
+      "n": 109,
+      "negative_emotion_share": 0.6239,
+      "rebook_no_share": 0.1835,
+      "rebook_yes_share": 0.0642,
+      "sources": {
+        "App Store (UC)": 20,
+        "Google Play (UC)": 43,
+        "Reddit (manual capture)": 38,
+        "YouTube comments": 8
+      },
+      "top_themes": {
+        "expectations": {
+          "count": 27,
+          "share": 0.2477
+        },
+        "pricing": {
+          "count": 35,
+          "share": 0.3211
+        },
+        "professional_behaviour": {
+          "count": 46,
+          "share": 0.422
+        },
+        "quality": {
+          "count": 60,
+          "share": 0.5505
+        },
+        "trust": {
+          "count": 41,
+          "share": 0.3761
+        }
+      }
+    },
+    "salon_beauty_wellness": {
+      "intent": {
+        "no": {
+          "count": 19,
+          "share": 0.0763
+        },
+        "unclear": {
+          "count": 209,
+          "share": 0.8394
+        },
+        "yes": {
+          "count": 21,
+          "share": 0.0843
+        }
+      },
+      "n": 249,
+      "negative_emotion_share": 0.3253,
+      "rebook_no_share": 0.0763,
+      "rebook_yes_share": 0.0843,
+      "sources": {
+        "App Store (UC)": 29,
+        "Google Play (UC)": 28,
+        "Reddit (manual capture)": 138,
+        "YouTube comments": 54
       },
       "top_themes": {
         "other": {
-          "count": 850,
-          "share": 0.258
+          "count": 94,
+          "share": 0.3775
         },
         "pricing": {
-          "count": 593,
-          "share": 0.18
+          "count": 42,
+          "share": 0.1687
         },
         "professional_behaviour": {
-          "count": 734,
-          "share": 0.2228
+          "count": 74,
+          "share": 0.2972
         },
         "quality": {
-          "count": 1269,
-          "share": 0.3852
+          "count": 72,
+          "share": 0.2892
         },
         "trust": {
-          "count": 613,
-          "share": 0.1861
+          "count": 57,
+          "share": 0.2289
         }
       }
     },
-    "washing machine repair": {
+    "unspecified": {
       "intent": {
         "no": {
-          "count": 2,
-          "share": 0.6667
+          "count": 108,
+          "share": 0.0722
+        },
+        "unclear": {
+          "count": 1339,
+          "share": 0.8951
         },
         "yes": {
-          "count": 1,
-          "share": 0.3333
+          "count": 49,
+          "share": 0.0328
         }
       },
-      "n": 3,
-      "negative_emotion_share": 0.6667,
-      "rebook_no_share": 0.6667,
-      "rebook_yes_share": 0.3333,
+      "n": 1496,
+      "negative_emotion_share": 0.4178,
+      "rebook_no_share": 0.0722,
+      "rebook_yes_share": 0.0328,
       "sources": {
-        "App Store (UC)": 2,
-        "Google Play (UC)": 1
+        "App Store (UC)": 279,
+        "Google Play (UC)": 955,
+        "Reddit (manual capture)": 131,
+        "YouTube comments": 131
       },
       "top_themes": {
-        "pricing": {
-          "count": 2,
-          "share": 0.6667
-        },
-        "professional_behaviour": {
-          "count": 3,
-          "share": 1.0
-        },
-        "quality": {
-          "count": 3,
-          "share": 1.0
-        },
-        "refunds": {
-          "count": 2,
-          "share": 0.6667
-        },
-        "support": {
-          "count": 2,
-          "share": 0.6667
-        }
-      }
-    },
-    "water purifier (RO)": {
-      "intent": {
-        "unclear": {
-          "count": 1,
-          "share": 1.0
-        }
-      },
-      "n": 1,
-      "negative_emotion_share": 1.0,
-      "rebook_no_share": 0.0,
-      "rebook_yes_share": 0.0,
-      "sources": {
-        "Google Play (UC)": 1
-      },
-      "top_themes": {
-        "quality": {
-          "count": 1,
-          "share": 1.0
-        },
-        "support": {
-          "count": 1,
-          "share": 1.0
-        },
-        "trust": {
-          "count": 1,
-          "share": 1.0
-        }
-      }
-    },
-    "water purifier installation": {
-      "intent": {
-        "no": {
-          "count": 1,
-          "share": 1.0
-        }
-      },
-      "n": 1,
-      "negative_emotion_share": 1.0,
-      "rebook_no_share": 1.0,
-      "rebook_yes_share": 0.0,
-      "sources": {
-        "App Store (UC)": 1
-      },
-      "top_themes": {
-        "cancellations": {
-          "count": 1,
-          "share": 1.0
-        },
-        "professional_behaviour": {
-          "count": 1,
-          "share": 1.0
-        },
-        "support": {
-          "count": 1,
-          "share": 1.0
-        },
-        "trust": {
-          "count": 1,
-          "share": 1.0
-        }
-      }
-    },
-    "water purifier repair": {
-      "intent": {
-        "no": {
-          "count": 1,
-          "share": 1.0
-        }
-      },
-      "n": 1,
-      "negative_emotion_share": 1.0,
-      "rebook_no_share": 1.0,
-      "rebook_yes_share": 0.0,
-      "sources": {
-        "App Store (UC)": 1
-      },
-      "top_themes": {
-        "convenience": {
-          "count": 1,
-          "share": 1.0
+        "other": {
+          "count": 295,
+          "share": 0.1972
         },
         "pricing": {
-          "count": 1,
-          "share": 1.0
+          "count": 251,
+          "share": 0.1678
+        },
+        "professional_behaviour": {
+          "count": 360,
+          "share": 0.2406
         },
         "quality": {
-          "count": 1,
-          "share": 1.0
-        },
-        "support": {
-          "count": 1,
-          "share": 1.0
+          "count": 570,
+          "share": 0.381
         },
         "trust": {
-          "count": 1,
-          "share": 1.0
-        }
-      }
-    },
-    "water purifier service": {
-      "intent": {
-        "unclear": {
-          "count": 2,
-          "share": 1.0
-        }
-      },
-      "n": 2,
-      "negative_emotion_share": 1.0,
-      "rebook_no_share": 0.0,
-      "rebook_yes_share": 0.0,
-      "sources": {
-        "Google Play (UC)": 1,
-        "YouTube comments": 1
-      },
-      "top_themes": {
-        "quality": {
-          "count": 2,
-          "share": 1.0
-        },
-        "support": {
-          "count": 2,
-          "share": 1.0
+          "count": 285,
+          "share": 0.1905
         }
       }
     }
@@ -3523,6 +2116,24 @@
       }
     }
   },
+  "category_coverage": {
+    "context": {
+      "count": 662,
+      "share": 0.194
+    },
+    "llm": {
+      "count": 1,
+      "share": 0.0003
+    },
+    "text": {
+      "count": 1254,
+      "share": 0.3674
+    },
+    "unspecified": {
+      "count": 1496,
+      "share": 0.4383
+    }
+  },
   "confidence": {
     "low_confidence_share": 0.4413,
     "mean": 0.4751
@@ -3552,7 +2163,7 @@
     }
   },
   "fixture_share": 0.0,
-  "generated_at": "2026-11-27T14:03:47+00:00",
+  "generated_at": "2026-11-27T14:20:52+00:00",
   "group_fields": [
     "category",
     "city",

@@ -94,8 +94,9 @@ Source: `discovery_engine/data/processed/extractions.jsonl`, `insights.json`, `b
 
 - **Implication for the deck:** app reviews and comments are written about a job that went wrong or very right. They carry little on *why a satisfied customer did or didn't come back* — which is exactly the brief's hard case ("even when nothing went wrong"). This is evidence that **primary research is necessary**, not just a formality, and it is a finding in its own right.
 - App Store reviews are the most informative source for rebooking statements; YouTube the least (also contains partner/provider voices and product-category chatter).
-- Category is missing for ~97% of rows (`category=None` for 3,294 of 3,413; only 119 rows have it set) — a known extraction weakness; fix before showing per-category cuts.
-- Theme/cluster results are **stale**: embeddings and clusters were built on the first 1,343 rows and have not been re-run on the 3,413.
+- **Category (fixed 2026-11-27):** the extractor had left it empty for 97% of rows. A rule-based step (`extract/category.py`, original value kept in `category_raw`) now labels 1,917 of 3,413 rows and records the basis: **own text 1,255 (37%)**, thread/video title only 662 (19%), unspecified 1,496 (44%). Unspecified is mostly short generic app reviews ("good service") that name no service, so it cannot be fixed. Category shares use only own-text labels; context-only labels are reported separately because they are weaker (they inherit a thread's topic, e.g. an off-topic reply in a pest-control thread).
+- **Themes (re-run 2026-11-27 on all 3,413 rows):** 18 topical clusters over the 2,130 rows of 60+ characters, plus one bucket (T00) for 1,283 short generic comments that otherwise swamp the topics. Examples: cancellations and no-shows, unhelpful support and AI chatbot, repair pricing and visit charges, unreliable home helpers (InstaHelp), pest-control provider discussion, salon availability and pricing, Native water-purifier issues. Labels are LLM-written from samples; a couple of clusters (e.g. T08, T13) mix Hindi/Hinglish comments from several topics and need the human merge/split pass the plan calls for before they are quoted. Use clusters for exploration and the code-based counts for any number on a slide.
+- **Category contrasts that survive a source check** (own-text labels; AC and repairs rank worst within *every* source, not just overall). Negative emotion: AC/appliance Play 79% / App Store 86% / Reddit 38%; repairs/handyman 74% / 78% / 51%; cleaning 47% / 60% / 24%; salon 50% / 76% / 24%. Overall "will not rebook": AC 22%, repairs 19%, salon 14%, cleaning 9%. **Do not compare pest control with the others:** 94% of its rows are Reddit (people asking whether to hire), and Native is 64% YouTube. InstaHelp/maid rows (247) are outside the brief's core metric and are flagged `in_core_scope=false`.
 - **Reddit adds what app stores lack — the local-vs-platform decision — but needs care:** the largest threads are about hiring maids (128 rows) and pest control (155 rows) with Pronto/Urban Company vs local help. Daily house-help is InstaHelp territory, which the brief **excludes** from the core metric, so those rows illustrate switching behaviour but must not be counted toward the core-category rebook story. Only ~16% of Reddit rows explicitly name Urban Company. Stated rebook yes/no is 11% (Play Store 13%). Reddit negative emotion is 30%, close to YouTube and well below the app stores (47-58%).
 
 ## 4. Bias handling (slide 6)
@@ -118,8 +119,8 @@ Golden set (~20 hand-labelled items), agreement rate, and failure list: **not bu
 
 ## 6. Open items that block specific slides
 
-- Re-run embeddings + clusters on all 3,413 rows (slide 5).
-- Fix category extraction (slide 5 per-category cuts).
+- Human pass on the 18 clusters: merge/split, fix mixed ones (T08, T13), and fix labels before quoting (slide 5).
+- Category for the 44% unspecified rows cannot be inferred from text; show it as 'not stated', never impute.
 - Silent-leaver evidence: hand-capture the shortlisted Reddit threads (slide 6). Trial done; capture not started.
 - Golden set + evaluation (slide 4 and Evidence Log).
 - Engine UI is a stub; mentors need a publicly testable walkthrough (deliverable 1).
@@ -202,3 +203,4 @@ Today the engine is built for a graduation project. A commercial version would r
 - **2026-11-27** — Terms review of Quora / MouthShut / ConsumerComplaints: ConsumerComplaints read (grey), Quora and MouthShut 403 to scripts, unread. None collected. Logged in `evidence_log/terms_review.md`.
 - **2026-11-27** — Second SerpApi pass (12 targeted searches for thin categories and new cities): 77 new candidates; shortlist_2 of 18 uncaptured Reddit threads built (pest control, salon/massage, plumber/electrician, subscriptions, Pune/Kolkata/Ahmedabad). Two off-topic/rant threads dropped by hand.
 - **2026-11-27** — Second Reddit batch (18 targeted threads) saved and ingested: +513 rows → Reddit 1,023, seed 3,413, all extracted with Haiku. Coverage improved for pest control and salon/massage; subscriptions/AMC and new cities remain thin. `category` still set for only 119 rows.
+- **2026-11-27** — Category step added (37% of rows labelled from own text, 19% from context, 44% unspecified); embeddings re-built and clusters re-run on all 3,413 rows (18 topical clusters + short-comment bucket, `--k`/`--min-chars` options). AC and repairs rank worst within every source.

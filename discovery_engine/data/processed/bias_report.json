@@ -6,7 +6,7 @@
     "Fixture rows (if any) are synthetic placeholders and must not be cited as evidence."
   ],
   "fixture_share": 0.0,
-  "generated_at": "2026-11-27T14:03:48+00:00",
+  "generated_at": "2026-11-27T14:20:53+00:00",
   "loud_complainer_check": {
     "note": "Compares negative share on review platforms with all other sources. A ratio above 1 signals complaint skew; no correction is applied to counts.",
     "other_sources_negative_share": 0.2981,
