@@ -23,20 +23,45 @@ from discovery_engine.llm.cache import FileCache, cache_key
 from discovery_engine.llm.client import build_llm_client
 from discovery_engine.llm.errors import LLMError
 
-LABEL_SCHEMA = {
+LABELS_SCHEMA = {
     "type": "object",
     "properties": {
-        "label": {"type": "string"},
-        "rationale": {"type": "string"},
+        "labels": {
+            "type": "array",
+            "items": {
+                "type": "object",
+                "properties": {
+                    "cluster": {"type": "integer"},
+                    "label": {"type": "string"},
+                    "distinguishing_feature": {"type": "string"},
+                },
+                "required": ["cluster", "label", "distinguishing_feature"],
+                "additionalProperties": False,
+            },
+        },
     },
-    "required": ["label", "rationale"],
+    "required": ["labels"],
     "additionalProperties": False,
 }
 
-LABEL_PROMPT = """You name one cluster of Urban Company customer evidence.
-Read the exemplars and propose a short theme label (2-5 words) that captures
-the shared customer need or behaviour. Do not use "bad experience" or "needs offer".
-Return JSON: {"label": "...", "rationale": "one sentence"}.
+LABEL_PROMPT = """You name clusters of Urban Company customer comments (reviews, Reddit, YouTube).
+You see ALL clusters at once so you can make the names contrast with each other.
+For each cluster you get its size, its most common extracted tags and service categories,
+and the comments closest to its centre.
+
+Rules:
+- Label = 3-6 words naming the specific problem, need or sentiment shared by the comments.
+- Every label must be different from every other label and say what sets that cluster apart.
+  Do not reuse the same head words ("Service quality", "Pricing") across clusters; if two
+  clusters are both about price, name the different angle (e.g. surprise extra charges vs.
+  price too high vs. refund disputes).
+- Name what the comments actually say, not the tags. Mention the service type if one
+  dominates (AC, salon, cleaning, pest control, water purifier).
+- Do not use vague labels such as "Mixed feedback", "General comments", "Bad experience".
+  If a cluster is genuinely mixed, name its largest sub-topic and say so in the feature.
+- distinguishing_feature: one sentence on what separates it from the nearest other cluster.
+Return JSON {"labels": [{"cluster": <number>, "label": "...", "distinguishing_feature": "..."}]}
+with exactly one entry per cluster.
 """
 
 _STOPWORDS = {
@@ -208,47 +233,95 @@ def _heuristic_label(cluster_ids: list[str], records: dict[str, dict]) -> tuple[
     return label, top_tags
 
 
+def _centroid_exemplars(cluster_ids: list[str], vectors: dict[str, list[float]], records: dict, n: int = 8):
+    """The n comments closest to the cluster centroid (most representative, not just first)."""
+    members = [rid for rid in cluster_ids if rid in vectors]
+    if not members:
+        return []
+    dim = len(vectors[members[0]])
+    centroid = _normalize([sum(vectors[rid][i] for rid in members) / len(members) for i in range(dim)])
+    ranked = sorted(members, key=lambda rid: _cosine(vectors[rid], centroid), reverse=True)
+    return [str(records.get(rid, {}).get("verbatim", ""))[:300] for rid in ranked[:n]]
+
+
+def _cluster_digest(index, cluster_ids, vectors, records) -> dict:
+    tags: Counter[str] = Counter()
+    cats: Counter[str] = Counter()
+    for rid in cluster_ids:
+        row = records.get(rid, {})
+        tags.update(t for t in (row.get("theme_tags") or []) if t != "other")
+        cat = row.get("category")
+        if cat and cat != "unspecified":
+            cats[cat] += 1
+    return {
+        "cluster": index,
+        "size": len(cluster_ids),
+        "top_tags": [t for t, _ in tags.most_common(4)],
+        "top_categories": [c for c, _ in cats.most_common(3)],
+        "closest_comments": _centroid_exemplars(cluster_ids, vectors, records),
+    }
+
+
 def _llm_labels(
     clusters: list[list[str]],
     records: dict[str, dict],
     settings: Settings,
     cache: FileCache,
+    vectors: dict[str, list[float]],
 ) -> dict[int, tuple[str, str]]:
     try:
         client = build_llm_client(settings)
     except LLMError as exc:
         print(f"[cluster] LLM labels unavailable ({exc}); using heuristic labels")
         return {}
-    labelled: dict[int, tuple[str, str]] = {}
-    for index, cluster_ids in enumerate(clusters):
-        exemplars = [records.get(rid, {}).get("verbatim", "")[:500] for rid in cluster_ids[:6]]
-        key = cache_key(
-            settings.cluster_prompt_version,
-            settings.reasoning_model,
-            "|".join(exemplars),
-        )
-        cached = cache.get(key)
-        if cached:
-            labelled[index] = (cached.get("label", ""), "llm")
-            continue
-        try:
-            parsed = client.json_completion(
-                system=LABEL_PROMPT,
-                user=json.dumps({"exemplars": exemplars}, ensure_ascii=False),
-                schema=LABEL_SCHEMA,
-                schema_name="cluster_label",
-                model=settings.reasoning_model,
-                temperature=0.1,
-                max_tokens=400,
+    digests = [_cluster_digest(i + 1, ids, vectors, records) for i, ids in enumerate(clusters)]
+    user = json.dumps({"clusters": digests}, ensure_ascii=False)
+    key = cache_key(settings.cluster_prompt_version, settings.reasoning_model, user)
+
+    def _valid(labels: list[dict]) -> str | None:
+        got = {int(x["cluster"]): str(x["label"]).strip() for x in labels}
+        if set(got) != set(range(1, len(clusters) + 1)) or not all(got.values()):
+            return "wrong or missing cluster numbers"
+        lowered = [v.lower() for v in got.values()]
+        if len(set(lowered)) != len(lowered):
+            return "duplicate labels"
+        return None
+
+    cached = cache.get(key)
+    parsed = cached
+    if not cached or _valid(cached.get("labels", [])):
+        parsed, problem = None, None
+        feedback = ""
+        for attempt in range(2):
+            try:
+                parsed = client.json_completion(
+                    system=LABEL_PROMPT + feedback,
+                    user=user,
+                    schema=LABELS_SCHEMA,
+                    schema_name="cluster_labels",
+                    model=settings.reasoning_model,
+                    temperature=0.2,
+                    max_tokens=2000,
+                )
+            except LLMError as exc:
+                print(f"[cluster] label call failed: {exc}")
+                return {}
+            problem = _valid(parsed.get("labels", []))
+            if not problem:
+                break
+            print(f"[cluster] label attempt {attempt + 1} rejected: {problem}")
+            feedback = (
+                f"\nYour previous answer was rejected ({problem}). "
+                f"Fix it: one distinct label per cluster 1..{len(clusters)}."
             )
-        except LLMError as exc:
-            print(f"[cluster] label call failed: {exc}")
-            continue
-        label = str(parsed.get("label", "")).strip()
-        if label:
-            cache.set(key, parsed)
-            labelled[index] = (label, "llm")
-    return labelled
+        if problem:
+            return {}
+        cache.set(key, parsed)
+    out = {}
+    for item in parsed["labels"]:
+        out[int(item["cluster"]) - 1] = (str(item["label"]).strip(), "llm")
+        print(f"[cluster] T{int(item['cluster']):02d} {item['label']}  |  {item['distinguishing_feature']}")
+    return out
 
 
 def build_clusters(
@@ -275,7 +348,7 @@ def build_clusters(
         method = "kmeans-python" if len(vectors) <= 2000 else "greedy-leader"
     clusters = [cluster for cluster in clusters if cluster]
 
-    llm_labels = _llm_labels(clusters, records, settings, FileCache()) if use_llm_labels else {}
+    llm_labels = _llm_labels(clusters, records, settings or get_settings(), FileCache(), vectors) if use_llm_labels else {}
 
     payload_clusters = []
     record_to_theme: dict[str, str] = {}

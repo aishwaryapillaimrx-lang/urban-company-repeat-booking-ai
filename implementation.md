@@ -12,7 +12,7 @@
 |---|---|
 | Stack | Python 3.11 + Streamlit |
 | LLM | **Anthropic Claude** by default (`LLM_PROVIDER=anthropic`). Extraction = `claude-haiku-5-5`; reasoning/labels/answers = `claude-sonnet-5-5`. Groq (`openai/gpt-oss-20b/120b`) remains a supported fallback |
-| Embeddings | `sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2` (multilingual, ~50 languages incl. Hindi/Hinglish; 384-dim). Corpus embedded offline via `sentence-transformers`; runtime queries via `fastembed` (ONNX, same model, ~220 MB quantized, **no torch**, no extra API key). **e5-small is not supported by fastembed**, which is why this model replaced it |
+| Embeddings | **Corpus (offline, current):** `intfloat/multilingual-e5-large` (1,024-dim, fastembed ONNX, 2.1 GB; see `docs/decision_log.md` D1). **Earlier choice:** `paraphrase-multilingual-MiniLM-L12-v2` (384-dim), picked so the Render runtime could embed queries in the same space. **OPEN:** e5-large does not fit the 512 MB free tier, so live query embedding needs a decision (pre-embed queries offline, revert runtime to MiniLM, or a bigger plan) |
 | Data | Curated public seed snapshot **committed to repo** + optional public-source connectors |
 | MVP form | Derive from discovery evidence (planning-companion is leading candidate, not locked) |
 | Hosting | **Render free tier**, two separate web services (engine + MVP) |

@@ -98,7 +98,26 @@ def _fastembed(texts: list[str], model_name: str, kind: str):
     from fastembed import TextEmbedding
 
     model = TextEmbedding(model_name=model_name)
-    return [list(map(float, row)) for row in model.embed(_with_prefix(texts, kind, model_name))]
+    # Small batches: the default (256) OOMs ONNX on large models like e5-large with long verbatims.
+    import sys
+    import time
+
+    prefixed = _with_prefix(texts, kind, model_name)
+    total = len(prefixed)
+    out: list[list[float]] = []
+    start = time.time()
+    chunk = 64
+    for i in range(0, total, chunk):
+        out.extend(list(map(float, row)) for row in model.embed(prefixed[i : i + chunk], batch_size=16))
+        done = len(out)
+        elapsed = time.time() - start
+        eta = elapsed / done * (total - done)
+        print(
+            f"[embed] {done}/{total} elapsed={elapsed/60:.1f}m eta={eta/60:.1f}m",
+            file=sys.stderr,
+            flush=True,
+        )
+    return out
 
 
 def _embed(texts: list[str], model_name: str, kind: Literal["passage", "query"], backend: str):

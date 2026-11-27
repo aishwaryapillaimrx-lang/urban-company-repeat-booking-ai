@@ -38,7 +38,7 @@ EMBEDDINGS_META_PATH = EMBEDDINGS_DIR / "meta.json"
 THEME_MAP_PATH = CLUSTERS_DIR / "theme_map.json"
 
 PROMPT_VERSION = "extract-v3"
-CLUSTER_PROMPT_VERSION = "cluster-label-v1"
+CLUSTER_PROMPT_VERSION = "cluster-label-v2"
 
 
 def _env(name: str, default: str = "") -> str:
