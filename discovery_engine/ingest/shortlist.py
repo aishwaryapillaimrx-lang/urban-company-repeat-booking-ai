@@ -58,6 +58,31 @@ def score(c: dict) -> int:
     return s
 
 
+def _write_links(ranked: list[dict], path, prefix: str) -> None:
+    """Click-friendly sheet: one URL per line with blank lines around it (CSV rows run
+    fields together with commas, which breaks click-through in editors)."""
+    lines = [
+        "# Reddit threads to save",
+        "",
+        "For each thread: open the link, then save the page (Ctrl+S) into",
+        "`discovery_engine/data/raw/reddit_manual/` using the suggested file name.",
+        "",
+    ]
+    for i, c in enumerate(ranked, start=1):
+        base = c["url"].split("?")[0].rstrip("/")
+        lines += [
+            f"## {i}. {c.get('title')}  (r/{c.get('subreddit')})",
+            "",
+            f"Save as: `{prefix}_{i}.json`",
+            "",
+            f"Open this link: {base}/.json",
+            "",
+            "---",
+            "",
+        ]
+    path.write_text("\n".join(lines), encoding="utf-8")
+
+
 def build(top: int, out_name: str) -> list[dict]:
     done = captured_ids()
     seen: set[str] = set()
@@ -84,6 +109,7 @@ def build(top: int, out_name: str) -> list[dict]:
             )
             base = c["url"].split("?")[0].rstrip("/")
             writer.writerow([i, score(c), c.get("subreddit"), c.get("title"), c["url"], base + "/.json", c.get("purpose"), why])
+    _write_links(ranked, path.with_name(path.stem + "_links.md"), prefix=path.stem.replace("shortlist_", "shortlist"))
     print(f"[shortlist] pool={len(pool)} (uncaptured, India subs, UC named) -> top {len(ranked)} -> {path}")
     return ranked
 
