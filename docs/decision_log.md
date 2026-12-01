@@ -87,24 +87,50 @@ overlapping or mismatched names.
 
 | Theme | Rows | Label | Main source | Use for customer-experience evidence? |
 |---|---|---|---|---|
-| T01 | 223 | Repeated booking cancellations, no human support | Google Play 59% | Yes |
+| T01 | 348 | Cancelled bookings and unhelpful bot-only support (merged T01+T10 after review) | Google Play / App Store | Yes (has InstaHelp rows) |
 | T02 | 199 | YouTube chatter: fraud doubts and product pricing | YouTube 70% | Weak (discussion) |
 | T03 | 239 | Water purifier/AC buyer questions and warranty | Reddit 38%, YouTube 31% | Partly (Native product, not core) |
 | T04 | 262 | Reddit thread replies, links and affiliate recommendations | Reddit 76% | No (chatter) |
-| T05 | 275 | No-show professionals plus mixed city experiences | Mixed | Yes |
+| T05 | 275 | No-show professionals (city wording dropped after review) | Mixed | Yes, but impure (see review) |
 | T06 | 179 | Praise for polite, punctual, skilled professionals | Google Play 67% | Yes (positive) |
 | T07 | 216 | Debate on maid labour, wages and treatment | Reddit 78% | No (InstaHelp, excluded from core metric) |
 | T08 | 151 | Cockroach control advice and pest treatment tips | Reddit 99% | No (advice, not UC experience) |
 | T09 | 261 | Worst-service reviews: payment taken, no customer care | Google Play 61% | Yes |
-| T10 | 125 | Unreliable UC and useless AI support bot | Mixed | Yes |
 | T00 | 1,283 | Short or generic comments (< 60 chars) | rule-based | See D4 |
 
 **Key finding for the deck:** about 40% of the clustered rows (T02, T03, T04, T07, T08) are
 forum/video discussion rather than customer experience. Embeddings group by *where text came
-from* as well as by topic. The customer-experience evidence is T01, T05, T06, T09, T10.
+from* as well as by topic. The customer-experience evidence is T01, T05, T06, T09 (after the T01+T10 merge).
 **Do not quote T02/T04/T07/T08 as "what customers complain about."**
 
-**Human pass still needed** before quoting any theme label on a slide (plan item).
+**Human review done (2026-12-01).** Owner rated 133 of 160 quotes in `evidence_log/theme_review.xlsx`.
+Decisions are stored in `data/clusters/theme_review.json` and re-applied by
+`cluster/review.py` every time the clustering runs, so a re-run cannot undo them (a decision is
+skipped with a warning if the cluster sizes it was made against have changed).
+- **Merged T10 into T01** (both about cancellations and the AI/bot support wall): 348 rows, now 9
+  themes plus T00. The merged label ("Cancelled bookings and unhelpful bot-only support") is mine;
+  the owner said to merge but did not write the label.
+- **T05 relabelled "No-show professionals"** (owner: city mentions do not belong in this theme).
+  Rows are not moved: the owner's notes flag about 4 positive reviews and a product complaint among
+  the 16 sampled, so the theme is impure. Fit was 6 of 16 sampled quotes.
+- **Use-types** (customer experience / discussion / Native / InstaHelp) are Claude's proposals the
+  owner did not object to. The 'Final use' column in the workbook is still empty.
+- **T04 and T08 confirmed as Discussion / off-topic by the owner (2026-12-01).** Their quotes were only
+  partly rated (4 and 1 of 16), so this rests on the owner's notes ("not related to UC", "doesn't add
+  value to our data") and the owner's confirmation, not on a full rating.
+
+**What the review found (use in the deck):**
+1. **Core vs edge quality:** the 8 comments closest to a cluster's centre fit its label far better
+   than 8 random ones (T01 8 vs 3 of 8, T03 5 vs 2). Fit out of 16 sampled: T06 16, T09 15, T01 11,
+   T10 9, T07 8, T03 7, T02 6, T05 6. Say "themes are indicative; exemplars are the cleaner end".
+2. **Out-of-scope rows leak into customer-experience themes.** InstaHelp comments sit inside T01 and
+   T06. Category-level counts (D6, D7) are unaffected because they filter by category, but any
+   theme-level view includes them.
+3. **Worker and ex-employee voices are mixed in** (T02 and T07; the owner flagged about 3 of 16 sampled
+   in T02). The extractor has no customer-or-worker flag, so worker comments may be counted as
+   customer evidence in the statistics too. A keyword check found only 8 rows, but that check is
+   known to miss Hinglish worker comments, so **the true share is unknown**. Open: tag respondent role
+   (customer / worker / other) with the LLM and exclude workers from customer-evidence counts.
 
 ---
 

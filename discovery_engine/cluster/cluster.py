@@ -401,6 +401,10 @@ def build_clusters(
         "clusters": payload_clusters,
         "record_to_theme": record_to_theme,
     }
+    from discovery_engine.cluster.review import apply_review  # owner's merges/labels survive re-runs
+
+    payload = apply_review(payload)
+    record_to_theme = payload["record_to_theme"]
     write_json(THEME_MAP_PATH, payload)
     write_json(CLUSTERS_DIR / "assignments.json", record_to_theme)
     print(f"[cluster] method={method} k={k} clustered={len(vectors)} short_bucket={len(short_ids)} total={len(all_vectors)}")

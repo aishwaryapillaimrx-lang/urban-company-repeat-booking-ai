@@ -1,0 +1,28 @@
+{
+  "decided": "2026-12-01",
+  "source": "evidence_log/theme_review.xlsx (owner rated 133 of 160 quotes) plus owner answers in chat",
+  "use_basis": "Owner decisions: merge T01+T10; T05 labelled 'No-show professionals'. Use-types and the merged label are Claude's proposals that the owner did not object to; the owner has not yet filled the 'Final use' column. T04 and T08 = Discussion / off-topic was confirmed by the owner on 2026-12-01.",
+  "merges": [
+    {
+      "into": "T01",
+      "from": ["T10"],
+      "label": "Cancelled bookings and unhelpful bot-only support",
+      "expected_sizes": {"T01": 223, "T10": 125}
+    }
+  ],
+  "overrides": {
+    "T05": {"label": "No-show professionals", "expected_size": 275}
+  },
+  "use": {
+    "T00": "Short comments (counted in statistics, not themed)",
+    "T01": "Customer experience",
+    "T02": "Discussion / off-topic",
+    "T03": "Native product (not core)",
+    "T04": "Discussion / off-topic",
+    "T05": "Customer experience",
+    "T06": "Customer experience (positive)",
+    "T07": "InstaHelp (excluded from core)",
+    "T08": "Discussion / off-topic",
+    "T09": "Customer experience"
+  }
+}
