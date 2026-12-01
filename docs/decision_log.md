@@ -5,7 +5,7 @@ theme. Each entry says what we chose, what else we considered, the evidence, the
 a deck pointer. Facts are from files in this repo; anything not measured is marked
 *(not measured)* or *(owner to confirm)*.
 
-Last updated: 2026-11-28 (branch `worktree-k-sweep`).
+Last updated: 2026-12-01.
 
 ---
 
@@ -147,3 +147,180 @@ cluster; the other 38% are counted in all statistics but not assigned a theme."
   on clusters (D4), so they stay valid.
 - Not yet: human merge/split pass on labels, a decision on the Render/e5-large conflict (D1),
   a head-to-head embedding quality check.
+
+---
+
+## D6. Scope of the core segment: Native products excluded (owner decision, 2026-11-29)
+
+**Decision:** the core segment is the five home-service categories: cleaning, AC/appliance,
+pest control, repairs/handyman, salon/beauty/wellness. **InstaHelp** and **Native products**
+(Urban Company's own water purifiers, smart locks and filter changes) are kept out.
+
+**Where each exclusion comes from (say this precisely in the deck):**
+- InstaHelp: excluded by the **brief** (`problem_statement.md`, metric definition).
+- Native: excluded by an **owner scoping choice**, not by the brief. The brief is silent on it.
+
+**Why:** the metric counts a customer who books another *service* within 90 days of an anchor
+booking in a core category. Buying or maintaining a purifier or lock is a product purchase,
+and its main complaints (warranty, spare parts, filter replacement) are the things the brief
+already tells us not to count (redos, warranty claims).
+
+**What it costs:** Native is a visible part of the data (145 rows with a category from the
+comment's own words; lowest stated-rebook "yes" at 4%), so we lose some evidence about
+Urban Company's product side. Report Native separately as context if useful.
+
+**Deck pointer:** scope slide: "Core = 5 service categories. InstaHelp excluded per the brief;
+Native products excluded as a product line, by our choice."
+
+**Open (step 3):** definition of a successful repeat booking when 87% of rows have unclear
+intent; and whether the segment axis is service category (proposed default).
+
+---
+
+## D7. Definition of a "successful repeat booking" in the evidence (owner decision, 2026-11-29: include proxies)
+
+**The gap:** the brief's metric is behavioural (a customer completes another booking within 90
+days of an anchor booking). We only have public text, so we **cannot observe bookings**. Anything
+we compute is a *proxy*. Never present it as the metric itself.
+
+**Definition (code: `discovery_engine/quantify/repeat_signal.py`).** Every row gets a signal and a
+tier, and tiers are always reported separately:
+- **Tier A, explicit:** the extractor's `intent_to_rebook` is `yes` (will use again) or `no`
+  (will not / has stopped).
+- **Tier B, behavioural proxy (owner-approved):** no explicit statement, but the person describes
+  what they did.
+  - *Repeat:* wording tied to using the service repeatedly ("used it three times", "every month I
+    book", "I have called them a lot of times", "regular customer", "2nd/3rd time I booked").
+  - *Lapse:* explicit stopping or refusing ("uninstalled", "stopped using", "do not use Urban
+    Company", "deleted the app").
+- **None:** no usable signal. Never imputed. Star rating and sentiment are **not** used to infer
+  intent.
+
+**Headline measure:** *won't-rebook share* = lapse / (repeat + lapse) among rows with a signal,
+with a 95% Wilson interval, **always shown beside coverage** (share of rows with any signal).
+Secondary: negative-emotion share over all rows (many more rows, but a mood, not an intent).
+The headline is quoted on **Tier A alone**; **A + B is the sensitivity check** (below).
+
+**Proxies we tested and dropped (and why):**
+| Proxy | Why dropped |
+|---|---|
+| Long customer tenure (`tenure` = 3-12m / 12m+) as "repeat" | Spot-check: most matches were not about Urban Company tenure (an AC "purchased 8 years ago") or were complaints ("not the first problematic experience"). |
+| `switching_local` theme tag as "lapse" | It marks talk about local alternatives, often favourable to UC ("definitely better than random local guys"), not stopping use of the platform. |
+| Generic "multiple times" / "1st time" wording | Matched app bugs, DIY product attempts, and first-time users. Rules now require a verb of using/booking/calling before the count. |
+| Praise or high star rating as "will rebook" | Sentiment is not intent; would be our guess, not data. |
+
+**Quality of the proxies that remain (measured):** on core rows, Tier B adds only **11 rows**
+(10 repeat, 1 lapse) on top of 180 Tier-A rows. Reading every one: about **6 correct, 4 wrong, 1
+ambiguous**, so precision is roughly **55-60%**. Wrong ones: "staff always call at the last minute",
+"booked 5 times and every time cancelled" (attempts, not completed bookings), and "used the gel many
+times" (a product). Treat Tier B as colour, not as measurement.
+
+**Effect on the result (core own-text rows, won't-rebook share, 95% interval):**
+
+| Category | Tier A only | A + B | Coverage |
+|---|---|---|---|
+| AC / appliance | 75% (61-85), n=44 | 73% (59-84), n=45 | 29% to 30% |
+| Repairs / handyman | 74% (55-87), n=27 | 70% (52-83), n=30 | 25% to 28% |
+| Cleaning | 49% (35-63), n=47 | 45% (32-59), n=51 | 19% to 20% |
+| Salon / beauty / wellness | 49% (33-64), n=35 | 47% (32-63), n=36 | 28% to 29% |
+| Pest control | 41% (25-59), n=27 | 38% (23-56), n=29 | 12% to 12% |
+| **All core** | 58% (50-65), n=180 | 55% (48-62), n=191 | 21% to 22% |
+
+**Finding for the deck:** adding the proxies moves no category by more than 4 points and changes no
+ranking. Coverage goes from 21% to 22%. **The proxies do not rescue the 78% of comments with no
+signal; the conclusion rests on Tier A either way.** That robustness is itself worth one line.
+
+**Rules that keep comparisons honest:**
+1. Only rows whose category comes from their own words (`category_basis` text/llm), not thread context.
+2. Core = the five service categories (D6): 863 rows.
+3. Compare categories **within the same source** wherever possible; sources differ a lot in tone.
+4. Cells under 15 rows are indicative only; always show intervals.
+
+**Reading the results honestly:**
+- AC and repairs are weakest on both measures, and the negative-emotion gap holds **inside each
+  source** (app stores: AC 79% / 86% vs cleaning 48% / 60%; repairs 74% / 79%).
+- AC is clearly worse than pest control on stated intent (intervals do not overlap). AC vs cleaning
+  and salon is suggestive only. Repairs overlaps with most (small base).
+- **Correction to an earlier remark:** "pest control looks healthy" is not supported. 95% of its
+  rows (220 of 232) are Reddit, and Reddit is mild in *every* category (AC on Reddit: 39% negative).
+  Pest control has no app-store evidence here, so it cannot be ranked against the others.
+- Reddit is 55% of core rows (478 of 863); only about 16% of Reddit rows name Urban Company, so
+  part of this evidence is about the category as much as the platform.
+
+**Deck pointers:**
+- Say "stated intent" every time, with coverage beside any intent number.
+- One line on robustness: "Adding behavioural proxies changed no category by more than 4 points."
+- Headline candidate: "AC/appliance and repairs show the weakest stated rebooking and the most
+  negative sentiment, consistently across app stores." Do not rank pest control.
+- Limitations: "The brief's metric is behavioural; this is a text-based proxy covering the ~21% of
+  comments that state an intent."
+
+**Decision: we do not link comments written by the same person into a customer history.**
+The data carries a hashed author ID. We deliberately do not use it to treat two comments by one
+author as "booked again within 90 days". Reasons:
+- A comment is not a booking. Two posts by the same person in one thread are a conversation, and
+  the dates are comment dates, not booking dates.
+- It would not find real repeat customers. Of 3,044 distinct authors, 164 appear more than once
+  (533 rows): 137 on Reddit, 24 on YouTube, only 3 on Google Play. Repeat customers do not write a
+  review for each booking. 156 of the 164 fall inside 90 days only because they sit in the same thread.
+- Author IDs are hashed per platform, so the same person on Reddit and Google Play looks like two people.
+- The author field is kept for internal traceability only (`ingest/records.py`); following
+  individuals through it would go against how we said we handle the data.
+
+So every comment is used as a single piece of evidence. Actual repeat behaviour (total bookings,
+booked again within 90 days or not) comes from the 5 to 6 interviews (Part 3), not from public
+comments. **Deck pointer:** limitations line: "We do not build per-person histories from public
+comments; repeat behaviour is taken from interviews."
+
+---
+
+## D8. Fit of the brief's metric by service type (owner observation, 2026-12-01)
+
+**Observation (owner):** the metric counts a *customer* booking again within 90 days. For household
+services, a different person in the same household may make the next booking (for example one
+person books pest control this month and another books it two months later). If "customer" means
+an account, that second booking is not a repeat for the first person, so the metric understates
+repeat demand. For personal services such as salon or grooming, the person is the unit and the
+metric fits.
+
+**What the brief says and does not say:**
+- `problem_statement.md` counts "every customer" once and never defines customer as account, phone
+  number or household. We do **not** know how Urban Company counts it internally. Do not claim either way.
+- Part 2 of the brief itself asks whether the metric behaves differently by "service category, city
+  or household type", so raising this is within the brief.
+
+**Fit by service type (our reading, not a measured result):**
+
+| Service type | Unit that has the need | Fit of a per-customer 90-day metric |
+|---|---|---|
+| Salon, grooming, massage | The individual | Good |
+| Pest control, deep cleaning, AC servicing, repairs/handyman | The household (whoever is home books) | Weak |
+
+**Two further weaknesses of the metric (same reasoning):**
+1. **Need cycles do not match a 90-day window.** Annual AC servicing, a pre-summer deep clean or
+   half-yearly pest control can be fully satisfied with no booking in 90 days. A missing repeat can
+   reflect timing, not dissatisfaction.
+2. **"Any category" counts as a repeat.** A pest-control customer who later books a salon service
+   counts. This inflates the metric relative to satisfaction with one service and rewards general
+   app loyalty.
+
+**Effect on how we read our own results (D7):**
+- AC/appliance and repairs came out weakest on stated rebooking. Part of that could be need-cycle
+  timing and household booking patterns, not only dissatisfaction. Our measure is stated intent,
+  not 90-day behaviour, so it is less exposed, but the deck should say so.
+- Pest control cannot be ranked from our data anyway (95% Reddit, see D7).
+
+**Implications for the interviews (Part 3):** ask who in the household usually books, whether
+anyone else has booked the same service, and how long since the last real need, in addition to
+total bookings and whether they rebooked within 90 days. Cover at least one personal service and
+one household service so the contrast can be shown.
+
+**Not checked:** whether our comments show household or multiple-booker behaviour. The extractor
+has no household field. A keyword pass (family, landlord/tenant, "my wife booked") could test this
+if the point needs evidence on a slide.
+
+**Deck pointers:**
+- Limitations / insight slide: "The 90-day per-customer metric fits personal services well and
+  household services poorly: the need belongs to the home, bookings may come from different
+  people, and need cycles are often longer than 90 days."
+- Use it to justify why the target segment and the interview mix include both service types.
