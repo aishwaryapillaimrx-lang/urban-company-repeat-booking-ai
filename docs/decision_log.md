@@ -467,3 +467,65 @@ and is not worth the extra calls. Role tags are still not used in `insights.json
 
 **Deck pointer:** "We tagged who is speaking across all numbered themes. Workers are under 2% of
 rows and none state a rebooking intent; bystanders are the large share in discussion threads."
+
+---
+
+## D11. Provisional target segment: household periodic services (2026-12-03)
+
+**Status: provisional.** The owner agreed with the approach and the reasoning below. The choice is
+confirmed or rejected after the 5 to 6 interviews (Part 3), and Part 4 (problem definition) and the
+MVP form are fixed only after that.
+
+**Decision:** segment = households that use **periodic services (AC servicing, deep cleaning)**.
+Opportunity hypothesis: **the household does not know when the need will return, or who to call when
+it does.** At least one personal service (salon) stays in the interview mix as a contrast (D8).
+
+**How it was chosen (the method was set before looking at which option won):**
+- *Gates (all must pass):* (1) there is a customer-side lever, with no discounts, pricing or
+  professional-earnings change; (2) the problem is not "bad experience" and holds where nothing went
+  wrong; (3) respondents can be found for 5 to 6 interviews across more than one category.
+- *Ranking criteria:* headroom, evidence strength, clarity of the mechanism, fit with an MVP that books
+  nothing and messages no one.
+
+| Option | Gates | Headroom | Evidence | Mechanism | MVP fit |
+|---|---|---|---|---|---|
+| Household periodic (AC servicing, deep cleaning) | Pass | Plausible (D8) | Good | Candidate | Strong |
+| AC and repairs only | Weak on gate 2 | Strongest numbers | Good | Mostly "bad experience" | Medium |
+| Salon | Pass | Low | Thin | Unclear | Medium |
+| Cross-category, by behaviour | Pass | Unknown | Hard to evidence | Fits the brief's questions | Medium |
+
+AC and repairs have the weakest stated rebooking (D7: 75% and 74% won't-rebook), but that comes from
+complaint-heavy app reviews, and the brief says not to frame the problem as a bad experience. So that
+result is **not** used as the reason for the choice.
+
+**Limits of the evidence (state these):**
+- **Headroom is inferred, not measured.** We cannot observe bookings (D7). It rests on the need-cycle and
+  household-booker reasoning in D8.
+- The mechanism ("does not know when or who") is **not found in the public data**: reminder and
+  timing themes are only 2.2% of rows and switching to local providers 5.3%. Silent non-rebookers leave
+  little trace. The interviews have to supply this.
+- MVP fit and mechanism clarity are the assistant's judgements, not measurements.
+- The data cannot tell us how large each category is in Urban Company's customer base.
+- Pest control cannot be ranked (D7, D9).
+
+**Falsification test (written before the interviews; thresholds are proposed and the owner should
+confirm them before the first interview):**
+- Look only at respondents who used a household periodic service and did **not** rebook within 90
+  days. Record whether each one raises timing or "who to call" as a reason **unprompted** or only
+  **when probed**. Count the two separately.
+- **Supported:** at least half of them, and at least 2 people, give it as a reason. Say how many were
+  unprompted.
+- **Rejected:** none of them do, or their main reason is service experience or price. Then reconsider
+  the segment and the opportunity.
+- **Mixed (1 person, or only when probed):** report as weak support and do not lock the segment.
+- If fewer than 3 such respondents are found, the test cannot be run. Say so instead of stretching it.
+- Also compare against salon non-rebookers: if they cite the same reason, the problem is not specific
+  to household services.
+
+**Interview mix (from D8):** include who in the household usually books, whether anyone else booked the
+same service, and the time since the last real need. Record total bookings per respondent. Collect no
+screenshots, invoices, addresses or phone numbers.
+
+**Deck pointer:** "We chose household periodic services as a provisional segment: need cycles are long,
+the household books, and the metric fits them worst. We wrote the test that could prove us wrong
+before the interviews."
