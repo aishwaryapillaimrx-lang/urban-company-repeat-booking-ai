@@ -424,3 +424,46 @@ worker 15 (2%), prospective worker 14 (2%).
 speaking in the three most mixed themes: workers are about 2% there and barely affect the rebooking
 numbers; bystanders are the larger share (39%)."
 
+
+---
+
+## D10. Role tagging extended to T03-T06, T08, T09 (2026-12-03)
+
+**Why:** D9 tagged only T01, T02 and T07 and left the rest open. This finishes the numbered themes so
+the claim "we checked who is speaking" covers every theme except the short-comment bucket (T00).
+
+**What was run:** the same script and prompt as D9 (`respondent-role-v2`, Haiku 5.5, 8 per call) on
+**1,367 rows** (171 calls). `respondent_role.py` now merges by `record_id` when it writes, because it
+used to overwrite the file. `respondent_roles.jsonl` has **2,130 rows** (T01-T09, not T00).
+
+| Theme | Customer | Bystander | Worker or applicant |
+|---|---|---|---|
+| T03 | 56% | 25% | 0 |
+| T04 | 10% | 66% | 1 |
+| T05 | 77% | 14% | 3 |
+| T06 | 70% | 22% | 1 |
+| T08 | 27% | 69% | 0 |
+| T09 | 82% | 12% | 1 |
+
+**Findings:**
+- **7 worker-type rows in 1,367** (6 workers, 1 applicant asking for a registration-fee refund). None
+  states a rebooking intent, so the D7 figures are unchanged. Across all 2,130 rows: 21 workers and
+  15 applicants.
+- The customer-experience themes (T03, T05, T06, T09) are 56-82% customers. D9 had assumed this for
+  the app-review themes without measuring it; it now holds.
+- The pest-control discussion themes are bystander-heavy (T04 66%, T08 69%), which supports the D9
+  warning that pest control's stated-intent figure must not be ranked or quoted.
+
+**Quality:** only the 7 worker-type rows were read (all plausible). The customer and bystander tags
+in the new themes were **not** spot-checked; D9's recall caveat (implied worker status is missed)
+applies here too.
+
+**Process note:** a first summary of this run said "3 worker-type rows". That was wrong: the listing
+had crashed on a `₹` character halfway through. The correct count is 7.
+
+**Decision: stop here.** D9 showed that removing every non-customer voice moves no category by more
+than 5 points, and this run found nothing that changes that. T00 (1,283 short comments) is not tagged
+and is not worth the extra calls. Role tags are still not used in `insights.json`.
+
+**Deck pointer:** "We tagged who is speaking across all numbered themes. Workers are under 2% of
+rows and none state a rebooking intent; bystanders are the large share in discussion threads."

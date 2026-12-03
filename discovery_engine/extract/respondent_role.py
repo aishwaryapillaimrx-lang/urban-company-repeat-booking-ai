@@ -124,8 +124,11 @@ def main() -> None:
     parser.add_argument("--batch-size", type=int, default=8)
     args = parser.parse_args()
     results = run(args.themes, args.batch_size)
-    write_jsonl(OUT_PATH, results)
-    print(f"[roles] wrote {len(results)} rows to {OUT_PATH}")
+    # Merge with earlier runs (new tags win) so tagging more themes never drops existing tags.
+    merged = {r["record_id"]: r for r in (read_jsonl(OUT_PATH) if OUT_PATH.exists() else [])}
+    merged.update({r["record_id"]: r for r in results})
+    write_jsonl(OUT_PATH, list(merged.values()))
+    print(f"[roles] tagged {len(results)} rows; {OUT_PATH} now has {len(merged)} rows")
 
 
 if __name__ == "__main__":
