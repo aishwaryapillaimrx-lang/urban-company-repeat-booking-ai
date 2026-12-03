@@ -129,8 +129,8 @@ skipped with a warning if the cluster sizes it was made against have changed).
 3. **Worker and ex-employee voices are mixed in** (T02 and T07; the owner flagged about 3 of 16 sampled
    in T02). The extractor has no customer-or-worker flag, so worker comments may be counted as
    customer evidence in the statistics too. A keyword check found only 8 rows, but that check is
-   known to miss Hinglish worker comments, so **the true share is unknown**. Open: tag respondent role
-   (customer / worker / other) with the LLM and exclude workers from customer-evidence counts.
+   known to miss Hinglish worker comments, so **the true share is unknown**. Tagged for T01, T02 and T07 in D9
+   (not yet for the other themes).
 
 ---
 
@@ -350,3 +350,77 @@ if the point needs evidence on a slide.
   household services poorly: the need belongs to the home, bookings may come from different
   people, and need cycles are often longer than 90 days."
 - Use it to justify why the target segment and the interview mix include both service types.
+
+---
+
+## D9. Who is speaking: respondent-role tagging for T01, T02, T07 (2026-12-01)
+
+**Why:** the extractor has no customer-versus-worker flag, and the owner's theme review found
+ex-employee and worker comments inside T02 and T07. Worker complaints (commission, pay) are not
+customer evidence about rebooking and could be counted as if they were.
+
+**What was run:** `discovery_engine/extract/respondent_role.py`, Claude Haiku 5.5, 8 comments per
+call, on the **763 rows in T01 (348), T02 (199) and T07 (216)**. Output goes to
+`data/processed/respondent_roles.jsonl`; `extractions.jsonl` is not modified. Only these three
+themes were tagged (owner's scoping choice, to limit API cost). Cost: two runs of 96 calls each.
+
+**Roles:** customer, worker (current or former UC professional/partner/employee), prospective_worker
+(asks to join), prospective_customer (asks about booking, prices, buying), bystander (no own use, no
+worker link), unclear.
+
+**Prompt v1 had a flaw, fixed in v2.** It had no role for a would-be customer, so people asking "can
+I install the Native M1?" or "what are the charges?" were tagged prospective_worker (about 12 of 26
+wrong). Adding `prospective_customer` fixed it: all 14 remaining prospective_worker rows read as real
+applicants. Rule kept in the prompt: call someone a worker only if the text itself shows they work or
+worked for UC.
+
+**Result (763 rows):** customer 373 (49%), bystander 296 (39%), prospective customer 39, unclear 26,
+worker 15 (2%), prospective worker 14 (2%).
+
+| Theme | Customer | Bystander | Worker or applicant |
+|---|---|---|---|
+| T01 | 84% | 11% | 1% + 1% |
+| T02 | 23% | 47% | 12% (10 workers, 14 applicants) |
+| T07 | 16% | 76% | 1% |
+
+**Quality (checked by reading every worker and applicant row):**
+- Worker precision is high: about 15 of 16 rows read as genuine workers.
+- Recall is imperfect: of the 4 rows the owner flagged as ex-employee comments, the tagger caught the
+  2 that say outright "I worked there" / "I am an AC expert at UC" and missed the 2 where worker status
+  is only implied (tagged bystander and unclear). Expect under-counting.
+- One duplicated comment appears twice in T01 (the "Rs 36 per job" comment); the data has some
+  duplicate rows.
+
+**Effect on the analysis:**
+- Small. Only **2 of the 29** worker-type rows state a rebooking intent, and only **6** fall in the five
+  core categories (none with stated intent). The D7 won't-rebook figures (Tier A) are essentially unaffected.
+  Negative-emotion shares are touched by at most a row or two per category.
+- **Larger finding:** 39% of rows in these themes are bystanders, and 56 of the 169 core rows inside them
+  (33%) are not customer or prospective-customer voices.
+
+**Do bystanders distort the D7 numbers? (checked 2026-12-01)**
+- Bystanders state a rebooking intent less often than customers (17% vs 30% of tagged core rows).
+  8 bystander rows state an intent.
+- Removing every tagged bystander, worker and applicant from the core rows moves the won't-rebook share
+  by 5 points or less per category: AC 75% to 77%, repairs 74% to 73%, cleaning 49% to 50%, salon 49% to
+  50%, pest control 41% to 36%, all core 58% to 58%. No ranking changes.
+- **Limit of that check:** only 169 of the 863 core rows were tagged, and they hold only 40 of the 180
+  stated-intent rows. The other themes (T03-T06, T08, T09) are untagged.
+- **Where the stated-intent rows sit:** for AC, repairs, cleaning and salon, 96-100% of them are in
+  customer-experience themes (mostly app reviews), so bystander contamination is unlikely to be large.
+  **For pest control, 23 of 27 (85%) sit in the discussion themes (T08 and T04, Reddit advice threads),
+  which are untagged and probably bystander-heavy.** Its 41% rests on weak ground.
+- **Conclusion:** the AC / repairs headline in D7 holds up. Pest control must not be ranked or quoted;
+  this independently confirms D7's earlier reason (95% Reddit, no app-store evidence). The remaining
+  gap is the untagged customer-experience themes, assumed to be mostly customers because they are
+  app-store reviews; this was not measured.
+
+**Not done / open:**
+- Other themes (T03-T06, T08, T09) and the 1,283 short comments are untagged; short "I want to join"
+  comments probably sit in T00.
+- The role tags are not yet used in `insights.json`; counts still include every role.
+
+**Deck pointer:** "Public comments include workers, would-be workers and bystanders. We tagged who is
+speaking in the three most mixed themes: workers are about 2% there and barely affect the rebooking
+numbers; bystanders are the larger share (39%)."
+
