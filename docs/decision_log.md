@@ -487,6 +487,26 @@ it does.** At least one personal service (salon) stays in the interview mix as a
 - *Ranking criteria:* headroom, evidence strength, clarity of the mechanism, fit with an MVP that books
   nothing and messages no one.
 
+| Criterion | What it asks | Evidence we have | How solid |
+|---|---|---|---|
+| Headroom | How many customers could rebook but do not? | Stated won't-rebook shares (D7); need-cycle reasoning (D8) | Weak: bookings cannot be observed, so headroom is inferred |
+| Evidence strength | Do the data point the same way, and are the samples usable? | Sample sizes and sources per category (D7) | Good for AC and cleaning; pest control unusable |
+| Mechanism clarity | Can we name a root cause that is not "bad service"? | Mostly absent from public data (reminder and timing themes 2.2%) | Interviews must supply it |
+| MVP fit | Can an AI tool help without booking or messaging anyone? | Judgement, not data | The assistant's view; challenge it |
+
+**How the reasoning went (kept so the path can be audited):**
+1. The first read of the numbers favoured **AC and repairs** (weakest stated rebooking, most negative
+   sentiment). That was set aside because the brief rules out a "bad experience" framing and D8 says
+   part of the gap could be need-cycle timing.
+2. The owner then asked for a rational method rather than a pick, so the **gates and criteria were
+   written down first** and the options scored against them.
+3. The owner asked whether to interview before choosing. Decision: **choose provisionally first**,
+   because the brief orders it that way and because "validated or challenged" needs a hypothesis
+   written beforehand. The risk is handled by the falsification test below.
+4. A draft multiple-choice question put to the owner was declined; the owner asked for the method
+   instead. The scoring in the table is therefore the assistant's, agreed in principle by the owner,
+   not scored independently.
+
 | Option | Gates | Headroom | Evidence | Mechanism | MVP fit |
 |---|---|---|---|---|---|
 | Household periodic (AC servicing, deep cleaning) | Pass | Plausible (D8) | Good | Candidate | Strong |
