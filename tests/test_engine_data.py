@@ -39,12 +39,41 @@ def test_role_tags_cover_all_numbered_themes():  # D10
     assert roles["tagged"] == 2130 and roles["total"] == 3413
 
 
-def test_search_requires_every_word_and_filters():
+def test_search_ranks_full_matches_first_and_keeps_partial_ones():
     rows = data.load_rows()
-    broad = data.search(rows, "local")
-    narrow = data.search(rows, "local technician")
-    assert 0 < len(narrow) < len(broad)
+    found, exact = data.search_ranked(rows, "refund cancel")
+    assert exact
+    terms = data._query_terms("refund cancel")
+
+    def hits(r):
+        return sum(1 for t in terms if t in data._tokens(data._text(r)))
+
+    scores = [hits(r) for r in found]
+    assert scores == sorted(scores, reverse=True)  # more matched words first
+    assert scores[0] == 2 and 1 in scores  # full matches lead; partial ones still appear
     assert all(r["source"] == "Google Play (UC)" for r in data.search(rows, sources=["Google Play (UC)"]))
+
+
+def test_search_closest_matches_when_no_comment_has_every_word():
+    rows = data.load_rows()
+    found, exact = data.search_ranked(rows, "refund zzzxqv")
+    assert not exact and len(found) > 0  # nothing has both words, but refund comments still come back
+    assert all("refund" in data._tokens(data._text(r)) for r in found[:5])
+    assert data.search_ranked(rows, "zzzxqv") == ([], False)
+
+
+def test_search_treats_simple_variants_as_the_same_word():
+    assert data.stem("refunded") == data.stem("refunds") == data.stem("refund")
+    assert data.stem("cancelled") == data.stem("cancellation") == data.stem("cancel")
+    rows = data.load_rows()
+    assert len(data.search(rows, "refunded")) == len(data.search(rows, "refunds")) > 0
+    assert len(data.search(rows, "not booking again")) > 0
+
+
+def test_search_filters_still_apply_to_ranked_results():
+    rows = data.load_rows()
+    found = data.search(rows, "refund", core_only=True)
+    assert found and all(r["category"] in data.CORE for r in found)
 
 
 def test_stated_split_matches_core_scope():

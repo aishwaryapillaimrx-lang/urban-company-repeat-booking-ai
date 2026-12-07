@@ -411,21 +411,34 @@ with tab_read:
     chips += [f"Topic: {theme_names[t]}" for t in tpick]
     chips += [f"Writer: {role_names[r]}" for r in rpick]
 
-    found = data.search(rows, query, sources, cats, tpick, intents, rpick, core_only)
-    # A fixed-seed random order: a fair mix rather than only the most confident (mostly negative) comments.
-    found = sorted(found, key=lambda r: r["record_id"])
-    random.Random(RANDOM_SEED).shuffle(found)
+    found, exact = data.search_ranked(rows, query, sources, cats, tpick, intents, rpick, core_only)
+    searching = bool(query.strip())
+    if not searching:
+        # A fixed-seed random order: a fair mix rather than only the most confident (mostly negative) comments.
+        found = sorted(found, key=lambda r: r["record_id"])
+        random.Random(RANDOM_SEED).shuffle(found)
     if chips:
-        st.markdown(f"Showing **{len(found):,}** of {len(rows):,} comments")
+        if searching:
+            st.markdown(f"Showing the **best matches first** (**{len(found):,}** comments match at least one word)")
+        else:
+            st.markdown(f"Showing **{len(found):,}** of {len(rows):,} comments")
         s1, s2 = st.columns([6, 1])
         s1.markdown(" ".join(f":blue-badge[{c}]" for c in chips))
         s2.button("Clear all", on_click=clear_filters, key="clear_all")
     else:
         st.markdown(f"Showing **all {len(rows):,}** comments")
     unchecked = len(rows) - roles["tagged"]
+    if not searching:
+        order_note = (
+            "This is a random sample: the comments are in a fixed random order, so the first page is a fair mix and the "
+            "same on every visit. "
+        )
+    elif exact:
+        order_note = "Best matches first: comments with more of your words come first, and comments with only some still appear. "
+    else:
+        order_note = "Closest matches: no comment contains every word, so these match as many of your words as possible. "
     st.caption(
-        "This is a random sample: the comments are in a fixed random order, so the first page is a fair mix and the same on "
-        "every visit. "
+        order_note +
         f"“Writer not checked” means we didn't work out who wrote the comment. We checked {roles['tagged']:,}; "
         f"the other {unchecked:,} are short comments (under 60 characters)."
     )

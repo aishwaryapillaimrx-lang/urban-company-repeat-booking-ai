@@ -138,3 +138,12 @@ def test_clip_adds_ellipsis_only_when_cut():
     assert clip("short text", 50) == "short text"
     cut = clip("word " * 40, 22)
     assert cut.endswith("…") and len(cut) <= 23
+
+
+def test_read_caption_says_closest_matches_when_no_exact_match():
+    at = _run()
+    at.text_input(key="q").set_value("refund zzzxqv").run()
+    assert not at.exception
+    assert any("Closest matches" in c.value for c in at.caption)
+    at.text_input(key="q").set_value("refund").run()
+    assert any("Best matches first" in c.value for c in at.caption)

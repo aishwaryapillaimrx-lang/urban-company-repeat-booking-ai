@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import json
 import math
+import re
 from collections import Counter
 from functools import lru_cache
 from pathlib import Path
@@ -193,7 +194,69 @@ def theme_table(rows: list[dict]) -> list[dict]:
     return out
 
 
-def search(
+_STOP = {"a", "an", "the", "to", "of", "and", "or", "is", "it", "i", "my", "me", "in", "on", "at", "for", "was", "were", "be", "am"}
+_WORD = re.compile(r"[a-z0-9]+")
+
+
+def stem(word: str) -> str:
+    """Tiny suffix-stripper so simple variants match: refund/refunded/refunds, cancel/cancelled/cancellation."""
+    w = word
+    if len(w) > 4 and w.endswith("ies"):
+        w = w[:-3] + "y"
+    elif len(w) > 3 and w.endswith("s") and not w.endswith(("ss", "us", "is")):
+        w = w[:-1]
+    for suffix in ("ation", "ing", "ed"):
+        if w.endswith(suffix) and len(w) - len(suffix) >= 3:
+            w = w[: -len(suffix)]
+            break
+    if len(w) > 3 and w.endswith("e"):
+        w = w[:-1]
+    if len(w) > 3 and w[-1] == w[-2] and w[-1] != "s":
+        w = w[:-1]
+    return w
+
+
+@lru_cache(maxsize=None)
+def _tokens(text: str) -> tuple[str, ...]:
+    return tuple(stem(t) for t in _WORD.findall(text.lower()))
+
+
+def _query_terms(query: str) -> list[str]:
+    words = _WORD.findall(query.lower())
+    kept = [w for w in words if w not in _STOP] or words  # a query of only small words still works
+    return list(dict.fromkeys(stem(w) for w in kept))
+
+
+def _text(r: dict) -> str:
+    return f"{r.get('verbatim') or ''} {r.get('stated_reason') or ''} {r.get('behaviour') or ''}"
+
+
+def _bm25_rank(candidates: list[dict], terms: list[str]) -> tuple[list[dict], bool]:
+    """Rank by how many query words match, then BM25 score. Partial matches are kept, after full ones."""
+    docs = [_tokens(_text(r)) for r in candidates]
+    n = len(docs)
+    avg = (sum(len(d) for d in docs) / n) if n else 1.0
+    avg = avg or 1.0
+    df = {t: sum(1 for d in docs if t in d) for t in terms}
+    k1, b = 1.5, 0.75
+    scored = []
+    for r, d in zip(candidates, docs):
+        counts = Counter(d)
+        matched = [t for t in terms if counts[t]]
+        if not matched:
+            continue
+        score = 0.0
+        for t in matched:
+            idf = math.log(1 + (n - df[t] + 0.5) / (df[t] + 0.5))
+            f = counts[t]
+            score += idf * f * (k1 + 1) / (f + k1 * (1 - b + b * len(d) / avg))
+        scored.append((len(matched), score, r))
+    scored.sort(key=lambda x: (-x[0], -x[1], x[2]["record_id"]))
+    exact = bool(scored) and scored[0][0] == len(terms)
+    return [r for _, _, r in scored], exact
+
+
+def search_ranked(
     rows: list[dict],
     query: str = "",
     sources: list[str] | None = None,
@@ -202,10 +265,14 @@ def search(
     intents: list[str] | None = None,
     roles: list[str] | None = None,
     core_only: bool = False,
-) -> list[dict]:
-    """`core_only` keeps only comments whose service is one of the five main services."""
-    terms = [t for t in query.lower().split() if t]
-    out = []
+) -> tuple[list[dict], bool]:
+    """Filter, then (if there is a query) rank by keyword match.
+
+    Returns (comments, exact). With a query, comments matching more of the words come first and comments
+    matching only some still appear; `exact` is False when no comment contains every word (closest matches).
+    Without a query, `exact` is True and the filtered rows come back in their original order.
+    """
+    kept = []
     for r in rows:
         if core_only and r["category"] not in CORE:
             continue
@@ -219,12 +286,16 @@ def search(
             continue
         if roles and (r["role"] or "untagged") not in roles:
             continue
-        if terms:
-            haystack = f"{r.get('verbatim') or ''} {r.get('stated_reason') or ''} {r.get('behaviour') or ''}".lower()
-            if not all(t in haystack for t in terms):
-                continue
-        out.append(r)
-    return out
+        kept.append(r)
+    terms = _query_terms(query)
+    if not terms:
+        return kept, True
+    return _bm25_rank(kept, terms)
+
+
+def search(rows: list[dict], *args, **kwargs) -> list[dict]:
+    """Same as `search_ranked`, returning only the comments. `core_only` keeps the five main services."""
+    return search_ranked(rows, *args, **kwargs)[0]
 
 
 def role_summary(rows: list[dict]) -> dict:

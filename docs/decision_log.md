@@ -575,3 +575,18 @@ No data or numbers changed. This records why the dashboard is shaped the way it 
   Long comments are cut at a word boundary with an ellipsis.
 - **Compare table shows whole-number percentages** (display only).
 - **Tests:** data tests pin the numbers; app tests check structure, wording and the above behaviour.
+- **Comment search is ranked keyword search (BM25), not "every word must match".** Reason: natural phrases
+  such as "not booking again" returned almost nothing because no single comment contained every word.
+  Now comments matching more of the words rank first, and comments matching only some still appear after
+  them. The results line reads "Showing the best matches first (N comments match at least one word)".
+  When no comment contains every word, the caption says "Closest matches" so the reader knows it is a
+  partial match.
+- **Small suffix-stripper for word variants** (refund / refunded / refunds, cancel / cancelled /
+  cancellation, booking / booked). Reason: people write the same idea in different forms, and exact-word
+  matching split the evidence. It is deliberately tiny (a few suffix rules, no dictionary).
+- **Small words are ignored** (the, to, of, my, and similar). A search made only of such words still runs.
+- **Why not embeddings:** a keyword search needs no embedding model, so it runs inside Render's 512 MB free
+  plan (the e5-large model used for themes is too large to load there). It is plain standard-library
+  Python, adds no dependency, and takes about 0.2 seconds on the first search.
+- **Unchanged:** filters, data and numbers. The old test that asserted the every-word rule was replaced
+  by tests for ranking, the no-exact-match case, word variants and filters.
