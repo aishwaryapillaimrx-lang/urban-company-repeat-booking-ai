@@ -549,3 +549,29 @@ screenshots, invoices, addresses or phone numbers.
 **Deck pointer:** "We chose household periodic services as a provisional segment: need cycles are long,
 the household books, and the metric fits them worst. We wrote the test that could prove us wrong
 before the interviews."
+
+
+## D12. Discovery-engine dashboard: how it presents the evidence (2026-12-08)
+
+No data or numbers changed. This records why the dashboard is shaped the way it is.
+
+- **Five tabs:** Summary, Opportunity areas, Compare services, Read the comments, Can we trust this?
+  Earlier tabs (metric breakdown, interviews to test, AI evidence log, how it works, answers to the brief)
+  were not deleted. They live in `retired_tabs.py` and as snapshots in `docs/deck_material/`.
+- **Confidence labels** ("fairly confident" / "we suspect" / "only interviews can answer") replace
+  technical terms. Reason: business readers should see how sure we are, not statistical vocabulary.
+  Internal words (tier, Wilson, D-numbers, T-numbers) are kept off the surface and a test guards this.
+- **Two counts (193 and 180) are both shown and labelled.** 193 = core service, any basis; 180 = the
+  comment's own text names the service. Hiding one would look like a mismatch.
+- **Funnel steps are different cuts, not strict subsets**, and are labelled that way.
+- **Opportunity areas are ordered by evidence, then "nothing went wrong", then comment count. No scores.**
+  Reason: a score would imply precision we do not have. The two opportunities that apply when nothing went
+  wrong are the least measured, and the tab says so.
+- **Local-provider numbers carry a note** explaining the three different counts (AC/repairs mentions, all
+  mentions, clear leavers).
+- **Read tab shows a fixed-seed random sample (seed 42)**, not "clearest first". Reason: confidence
+  ordering favoured clear, mostly negative comments and made the first page unrepresentative. A fixed
+  seed keeps it identical on every visit. A "Five main services only" checkbox (off by default) was added.
+  Long comments are cut at a word boundary with an ellipsis.
+- **Compare table shows whole-number percentages** (display only).
+- **Tests:** data tests pin the numbers; app tests check structure, wording and the above behaviour.
