@@ -120,7 +120,8 @@ TREE_CSS = """<style>
 .mt-leg{display:inline-block;padding:3px 10px;border-radius:8px;margin-right:10px;font-size:.85rem}
 </style>"""
 TABLE_CSS = """<style>
-table.ot{width:100%;border-collapse:collapse;table-layout:fixed;font-size:.8rem;line-height:1.35}
+.ot-wrap{overflow-x:auto}
+table.ot{width:100%;min-width:760px;border-collapse:collapse;table-layout:fixed;font-size:.8rem;line-height:1.35}
 .ot th,.ot td{vertical-align:top;padding:8px;border-bottom:1px solid rgba(128,128,128,.3);text-align:left}
 .ot th{font-size:.82rem}
 .ot td.lab{font-weight:600}
@@ -128,6 +129,7 @@ table.ot{width:100%;border-collapse:collapse;table-layout:fixed;font-size:.8rem;
 .ot tr.hl td.lab{border-left:4px solid #257de0}
 .ot small{opacity:.85}
 .chip{display:inline-block;padding:2px 9px;border-radius:8px;font-size:.78rem;font-weight:600;white-space:nowrap}
+.ot .chip{white-space:normal}
 </style>"""
 CHIP_STYLE = {
     "green": "background:rgba(46,160,67,.18);border:2px solid #2ea043",
@@ -160,7 +162,8 @@ def html_table(headers: list[str], body: list[list[str]], widths: list[int], hl_
     for i, cells in enumerate(body):
         tds = f'<td class="lab">{cells[0]}</td>' + "".join(f"<td>{c}</td>" for c in cells[1:])
         trs.append(f'<tr class="{"hl" if i in hl_rows else ""}">{tds}</tr>')
-    return f'<table class="ot"><colgroup>{cols}</colgroup><thead><tr>{head}</tr></thead><tbody>{"".join(trs)}</tbody></table>'
+    table = f'<table class="ot"><colgroup>{cols}</colgroup><thead><tr>{head}</tr></thead><tbody>{"".join(trs)}</tbody></table>'
+    return f'<div class="ot-wrap">{table}</div>'  # scrolls sideways on a phone instead of squeezing the columns
 
 
 # ---------- footer ----------

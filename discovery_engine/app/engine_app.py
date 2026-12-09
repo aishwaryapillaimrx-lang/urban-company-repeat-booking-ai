@@ -40,9 +40,15 @@ st.set_page_config(page_title="Why customers book again, or don't", layout="wide
 st.markdown(
     """
     <style>
-      .block-container {padding-top: 2rem; max-width: 1100px;}
-      h1 {font-size: 2rem !important;}
+      .block-container {padding-top: 2rem; padding-bottom: 2rem; max-width: 1400px; margin-left: auto; margin-right: auto;}
+      [data-testid="stMainBlockContainer"] > [data-testid="stVerticalBlock"] {gap: 0.8rem;}
+      h1 {font-size: 2rem !important; padding-bottom: 0.25rem;}
       [data-testid="stMetricValue"] {font-size: 1.6rem;}
+      [data-testid="stMetricDelta"] {white-space: nowrap;}
+      @media (max-width: 640px) {
+        [data-testid="stMetricDelta"] {white-space: normal;}
+        .block-container {padding-left: 1rem; padding-right: 1rem;}
+      }
     </style>
     """,
     unsafe_allow_html=True,
@@ -63,11 +69,7 @@ st.markdown(
 )
 h1, h2, h3 = st.columns(3)
 h1.metric("Comments read", f"{counts['records']:,}")
-h2.caption("Sources")  # a sentence is too long for a metric tile, so it is drawn in the same style by hand
-h2.markdown(
-    f'<div style="font-size:1.25rem;font-weight:600;line-height:1.3">{len(mix)} public sources, plus company filings</div>',
-    unsafe_allow_html=True,
-)
+h2.metric("Sources", f"{len(mix)}", "public sources, plus company filings", delta_color="off")
 h3.metric("Say whether they'd book again", f"{stated:,}", f"{stated / counts['records']:.0%} of all comments", delta_color="off")
 st.info(
     "**Treat the numbers as direction, not exact.** People who write online lean negative, "
@@ -377,9 +379,9 @@ with tab_read:
     if "q" not in st.session_state:
         st.session_state["q"] = ""
     ex = ["rebook", "local", "cockroach", "again", "refund"]
-    cols = st.columns([1] + [1] * len(ex))
+    cols = st.columns([1.2] + [1] * len(ex) + [5])  # narrow columns keep the example words close together
     cols[0].caption("Try a word:")
-    for col, word in zip(cols[1:], ex):
+    for col, word in zip(cols[1:-1], ex):
         if col.button(word, key=f"ex_{word}"):
             st.session_state["q"] = word
     query = st.text_input("Search the comments", key="q", placeholder="for example: not booking again")

@@ -590,3 +590,8 @@ No data or numbers changed. This records why the dashboard is shaped the way it 
   Python, adds no dependency, and takes about 0.2 seconds on the first search.
 - **Unchanged:** filters, data and numbers. The old test that asserted the every-word rule was replaced
   by tests for ranking, the no-exact-match case, word variants and filters.
+- **Layout tidy-up (display only):** the page is wider (content capped at 1400px, centred) with less empty
+  space at the top and slightly tighter gaps between sections. The Sources tile now shows "4" with the
+  caption "public sources, plus company filings", matching the other two tiles. The "Try a word" buttons
+  sit closer together. The Opportunity table keeps a minimum width and scrolls sideways on narrow screens
+  instead of squeezing its six columns. Checked at 1400px, 1100px and phone width. No data or numbers changed.
