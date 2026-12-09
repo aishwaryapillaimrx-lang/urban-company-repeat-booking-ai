@@ -183,7 +183,7 @@ def footer() -> None:
     st.divider()
     st.caption(
         f"Comments collected {fmt_dates(info['first'], info['last'])}  ·  "
-        "Checked by hand on 20 comments (details in the evidence log)  ·  Full evidence log: [link coming]"
+        "Checked by hand on 20 comments (details in the evidence log)  ·  Full evidence log: [open the document](https://docs.google.com/document/d/1Hcps3hU6kbLSQFWkMQdUQKlWriYpn0BI8gz-MvT5Xeg/edit?usp=sharing)"
     )
 
 

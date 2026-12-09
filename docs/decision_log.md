@@ -595,7 +595,9 @@ No data or numbers changed. This records why the dashboard is shaped the way it 
   caption "public sources, plus company filings", matching the other two tiles. The "Try a word" buttons
   sit closer together. The Opportunity table keeps a minimum width and scrolls sideways on narrow screens
   instead of squeezing its six columns. Checked at 1400px, 1100px and phone width. No data or numbers changed.
-
+- **Footer link:** the footer's "Full evidence log" now links to the shared Google document instead of
+  saying "[link coming]". Reason: the dashboard should point readers to the evidence behind the numbers.
+  The link text is "open the document" so the footer stays short. No data or numbers changed.
 
 ## D13. Hand check of the AI's reading on 20 comments (2026-12-10)
 

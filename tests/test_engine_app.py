@@ -59,7 +59,7 @@ def test_footer_is_short_and_on_every_tab():
     at = _run()
     footers = [c.value for c in at.caption if c.value.startswith("Comments collected")]
     assert len(footers) == 5
-    assert all(f.endswith("Full evidence log: [link coming]") for f in footers)
+    assert all(f.endswith("Full evidence log: [open the document](https://docs.google.com/document/d/1Hcps3hU6kbLSQFWkMQdUQKlWriYpn0BI8gz-MvT5Xeg/edit?usp=sharing)") for f in footers)
     assert all("Read by" not in f and "accuracy" not in f for f in footers)
 
 
