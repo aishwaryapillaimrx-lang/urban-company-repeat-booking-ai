@@ -181,7 +181,10 @@ def fmt_dates(first: str | None, last: str | None) -> str:
 def footer() -> None:
     info = data.collection_info()
     st.divider()
-    st.caption(f"Comments collected {fmt_dates(info['first'], info['last'])}  ·  Full evidence log: [link coming]")
+    st.caption(
+        f"Comments collected {fmt_dates(info['first'], info['last'])}  ·  "
+        "Checked by hand on 20 comments (details in the evidence log)  ·  Full evidence log: [link coming]"
+    )
 
 
 # ---------- values every tab draws on ----------

@@ -497,7 +497,13 @@ with tab_trust:
                 ("Topic names", "Owner rated 133 of 160 sample comments; merged two topics, renamed one", "Done"),
                 ("Who is writing", f"{n_t:,} comments labelled; the labelled workers were checked by hand", "Done"),
                 ("Indirect signals of rebooking", "Read every one; about 55-60% right, so used as colour only", "Done"),
-                ("AI reading accuracy", "Compare the AI's reading with about 20 comments labelled by hand", "To do"),
+                (
+                    "AI reading accuracy",
+                    "Checked by hand on 20 comments: the AI agreed with us on 19 for what the person says they'll do, "
+                    "14 for the service, and 11 of 18 for who is writing. It's a small sample, so it shows the kinds of "
+                    "mistakes, not an accuracy rate.",
+                    "Done",
+                ),
                 ("Findings against real customers", "5 to 6 interviews test whether these findings hold", "In progress"),
             ],
             columns=["Check", "What we did", "Status"],
@@ -521,7 +527,7 @@ with tab_trust:
         ("2. Read", f"{counts['llm_extracted']:,} comments", "An AI fills the same form for each comment."),
         ("3. Group", f"{themed:,} comments in {len(themes) - 1} topics", "Similar comments are grouped and named."),
         ("4. Count", f"{counts['core_own_text']:,} main-service comments", "Code, not AI, counts, and shows each number's base."),
-        ("5. Check", f"{n_t:,} writers labelled", "Bias checks now; hand labels and interviews next."),
+        ("5. Check", f"{n_t:,} writers labelled", "Bias checks and 20 hand-checked comments done; interviews next."),
     ]
     for col, (step, size, line) in zip(st.columns(5), strip):
         with col, st.container(border=True):

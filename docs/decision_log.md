@@ -595,3 +595,22 @@ No data or numbers changed. This records why the dashboard is shaped the way it 
   caption "public sources, plus company filings", matching the other two tiles. The "Try a word" buttons
   sit closer together. The Opportunity table keeps a minimum width and scrolls sideways on narrow screens
   instead of squeezing its six columns. Checked at 1400px, 1100px and phone width. No data or numbers changed.
+
+
+## D13. Hand check of the AI's reading on 20 comments (2026-12-10)
+
+I hand-labelled 20 comments before seeing the AI's labels, so my answers could not be shaped by its
+answers. Then I compared the two. The AI agreed with me on 19 of 20 for what the person says they'll do,
+on 14 of 20 for the service, and on 11 of 18 for who is writing. With 20 comments this is too small to be
+an accuracy rate. It shows the kinds of mistakes the AI makes, not how often it makes them, and the
+dashboard says so.
+
+My first pass treated a bad service experience as "will not use again". That goes against the engine's own
+definition (D7): a rebooking signal needs the person to say what they will do next, not just that
+something went wrong. I corrected my labels to follow D7. Both versions are kept in the workbook
+(`evidence_log/golden_set_labels.xlsx`) so the correction can be seen, not hidden.
+
+The AI's two main mistakes: it sometimes named a service from the surrounding thread instead of the
+comment itself, and it sometimes credited intent that was about a different provider. Both are reasons to treat service splits and the stated-intent
+share as direction, not exact. No existing numbers changed. The "Can we trust this?" tab and the footer
+now say the 20-comment check is done.

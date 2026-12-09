@@ -147,3 +147,12 @@ def test_read_caption_says_closest_matches_when_no_exact_match():
     assert any("Closest matches" in c.value for c in at.caption)
     at.text_input(key="q").set_value("refund").run()
     assert any("Best matches first" in c.value for c in at.caption)
+
+
+def test_hand_check_is_marked_done_and_in_the_footer():
+    at = _run()
+    row = [d for d in at.table if "AI reading accuracy" in d.value.index][0].value.loc["AI reading accuracy"]
+    assert row["Status"] == "Done" and "19 for what the person says they'll do" in row["What we did"]
+    assert "11 of 18 for who is writing" in row["What we did"]
+    footers = [c.value for c in at.caption if c.value.startswith("Comments collected")]
+    assert len(footers) == 5 and all("Checked by hand on 20 comments (details in the evidence log)" in f for f in footers)
