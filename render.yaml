@@ -3,22 +3,10 @@ services:
     name: uc-discovery-engine
     runtime: python
     plan: free
-    buildCommand: pip install -r requirements.txt
+    buildCommand: pip install -r requirements-engine.txt
     startCommand: streamlit run discovery_engine/app/engine_app.py --server.port $PORT --server.address 0.0.0.0
     envVars:
       - key: PYTHON_VERSION
         value: 3.11.9
 
-  - type: web
-    name: uc-repeat-booking-mvp
-    runtime: python
-    plan: free
-    buildCommand: pip install -r requirements.txt
-    startCommand: streamlit run mvp/app/mvp_app.py --server.port $PORT --server.address 0.0.0.0
-    envVars:
-      - key: PYTHON_VERSION
-        value: 3.11.9
-      - key: GROQ_API_KEY
-        sync: false
-      - key: REASONING_MODEL
-        value: openai/gpt-oss-120b
+  # Re-add the uc-repeat-booking-mvp service once the MVP is built (it is only a stub for now).

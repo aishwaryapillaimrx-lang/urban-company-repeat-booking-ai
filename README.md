@@ -50,6 +50,8 @@ mvp/          MVP shell (deferred)
 
 ## Deploying to Render (free plan, 512 MB)
 
-`render.yaml` declares two services. The engine (`uc-discovery-engine`) sets only `PYTHON_VERSION` and
-needs no secrets, because it uses plain keyword search rather than an LLM or embeddings. Free services
-sleep after inactivity, so the first visit can take about a minute.
+`render.yaml` creates one service, the engine (`uc-discovery-engine`). It installs only
+`requirements-engine.txt` (streamlit, pandas, altair), sets only `PYTHON_VERSION`, and needs no secrets,
+because it uses plain keyword search rather than an LLM or embeddings. The MVP service will be re-added
+once the MVP is built. Free services sleep after inactivity, so the first visit can take about a minute.
+See D15 in the decision log.

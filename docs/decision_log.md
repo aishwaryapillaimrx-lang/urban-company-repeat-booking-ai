@@ -646,3 +646,27 @@ much, and that the 90-day window undercounts long-cycle services such as AC.
 
 **Not decided yet:** the MVP. Candidate direction is a need-timing advisor (decides whether to nudge, when and
 why). It tests the quality of the AI's judgement, not whether people rebook more.
+
+
+## D15. Deployment choices for the discovery engine (2026-12-11)
+
+**Free tier, no secrets.** The engine runs on Render's free plan (512 MB). At runtime it only reads files
+committed under `discovery_engine/data/`. It uses no LLM and no API key, so `render.yaml` sets only
+`PYTHON_VERSION`. The old Groq and model variables were left over from the extraction pipeline, which
+runs offline and has already written its output to the repo.
+
+**Keyword search at runtime.** The comment search is ranked keyword search (D12), not embeddings. The
+embedding model used for the topics is too large to load on 512 MB, and the topics are already computed
+and committed. Peak memory in a clean test (fresh install, tracked files only, all five tabs and three
+searches) was about 199 MB on Windows with Python 3.14. The real figure on Render (Linux, Python 3.11)
+may differ, so check the Render dashboard after the first deploy.
+
+**Separate engine requirements.** `requirements-engine.txt` lists only streamlit, pandas and altair.
+`requirements.txt` stays for the rest of the project and still carries the LLM client and embedding
+packages, which the engine never loads. Reason: smaller, faster build and no unused packages on the server.
+
+**MVP service removed for now.** The MVP is only a stub, so the `uc-repeat-booking-mvp` block was taken
+out of `render.yaml`; a Blueprint now creates only the engine. A comment marks where to re-add it.
+
+**Known limits.** Free services sleep when idle, so the first visit can take about a minute. Memory grows a
+little with each open session. No data or numbers changed.

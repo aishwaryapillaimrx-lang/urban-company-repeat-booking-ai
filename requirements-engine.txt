@@ -1,0 +1,7 @@
+# Runtime dependencies for the discovery engine only (discovery_engine/app/engine_app.py).
+# Used by the uc-discovery-engine service on Render. No LLM client, no embeddings, no scrapers:
+# search is plain keyword ranking and every number is read from committed files.
+# numpy is installed automatically as a dependency of pandas.
+streamlit>=1.50,<2
+pandas>=2.0
+altair>=5.0
