@@ -117,7 +117,7 @@ with tab_sum:
             st.markdown("**What 7 interviews added**")
             st.markdown(
                 "- Most people who didn't rebook said price or a cheaper local provider, not a bad experience (3 of 7).\n"
-                "- Forgetting to schedule came up unprompted once; a reminder was asked for by two others.\n"
+                "- Forgetting to schedule came up unprompted once (and that person asked for a reminder). One other person also asked for a reminder; another asked to repeat the last order.\n"
                 "- Four of seven booked around an occasion (guests, festival, moving).\n"
                 "- Our test of whether households don't know when the need returns could not be run: only 2 qualifying people."
             )

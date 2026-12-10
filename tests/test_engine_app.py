@@ -165,4 +165,7 @@ def test_summary_third_column_reports_the_interviews():
     assert "**What 7 interviews added**" in summary and "Only interviews can answer" not in summary
     assert "3 of 7" in summary and "Four of seven booked around an occasion" in summary
     assert "only 2 qualifying people" in summary
+    assert "Forgetting to schedule came up unprompted once (and that person asked for a reminder)." in summary
+    assert "One other person also asked for a reminder; another asked to repeat the last order." in summary
+    assert "a reminder was asked for by two others" not in summary
     assert "7 interviews: a small sample. See the problem definition and decision log (D14)." in summary
