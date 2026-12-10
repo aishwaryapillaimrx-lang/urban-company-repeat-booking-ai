@@ -41,7 +41,9 @@ def test_start_here_box_sits_at_the_top_of_summary():
 
 def test_no_internal_jargon_on_the_surface():
     at = _run()
-    hits = [(m.group(0), t[:60]) for t in _all_text(at) for m in FORBIDDEN.finditer(t)]
+    # One deliberate pointer to the decision log is allowed: the interviews caption names D14.
+    allowed = "See the problem definition and decision log (D14)."
+    hits = [(m.group(0), t[:60]) for t in _all_text(at) for m in FORBIDDEN.finditer(t.replace(allowed, ""))]
     assert hits == []
 
 
@@ -156,3 +158,11 @@ def test_hand_check_is_marked_done_and_in_the_footer():
     assert "11 of 18 for who is writing" in row["What we did"]
     footers = [c.value for c in at.caption if c.value.startswith("Comments collected")]
     assert len(footers) == 5 and all("Checked by hand on 20 comments (details in the evidence log)" in f for f in footers)
+
+
+def test_summary_third_column_reports_the_interviews():
+    summary = " ".join(m.value for m in _run().tabs[0].markdown) + " " + " ".join(c.value for c in _run().tabs[0].caption)
+    assert "**What 7 interviews added**" in summary and "Only interviews can answer" not in summary
+    assert "3 of 7" in summary and "Four of seven booked around an occasion" in summary
+    assert "only 2 qualifying people" in summary
+    assert "7 interviews: a small sample. See the problem definition and decision log (D14)." in summary

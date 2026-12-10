@@ -85,7 +85,7 @@ with tab_sum:
     with st.container(border=True):
         st.markdown("**Start here. Three things to try:**")
         st.markdown(
-            "1. Read the three columns below: what we're fairly sure of, what we suspect, and what only interviews can answer.\n"
+            "1. Read the three columns below: what we're fairly sure of, what we suspect, and what 7 interviews added.\n"
             "2. Open **Compare services** and switch the source filter to see how the picture changes.\n"
             "3. Open **Read the comments** and search a word, for example “refund”."
         )
@@ -114,12 +114,14 @@ with tab_sum:
             )
     with c3:
         with st.container(border=True):
-            st.markdown("**Only interviews can answer**")
+            st.markdown("**What 7 interviews added**")
             st.markdown(
-                "- How and when a household decides it needs a service.\n"
-                "- Who books, and how they first found Urban Company.\n"
-                "- Why customers who had no problem didn't book again."
+                "- Most people who didn't rebook said price or a cheaper local provider, not a bad experience (3 of 7).\n"
+                "- Forgetting to schedule came up unprompted once; a reminder was asked for by two others.\n"
+                "- Four of seven booked around an occasion (guests, festival, moving).\n"
+                "- Our test of whether households don't know when the need returns could not be run: only 2 qualifying people."
             )
+            st.caption("7 interviews: a small sample. See the problem definition and decision log (D14).")
 
     st.markdown("### How the numbers narrow")
     fsteps = data.funnel(rows)

@@ -647,6 +647,9 @@ much, and that the 90-day window undercounts long-cycle services such as AC.
 **Not decided yet:** the MVP. Candidate direction is a need-timing advisor (decides whether to nudge, when and
 why). It tests the quality of the AI's judgement, not whether people rebook more.
 
+**On the dashboard (2026-12-11):** the third Summary column was renamed from "Only interviews can answer"
+to "What 7 interviews added" and now reports the four findings above in plain words, with a line saying
+it is a small sample and pointing here. No other numbers changed.
 
 ## D15. Deployment choices for the discovery engine (2026-12-11)
 
