@@ -8,16 +8,6 @@ services:
     envVars:
       - key: PYTHON_VERSION
         value: 3.11.9
-      - key: GROQ_API_KEY
-        sync: false
-      - key: GROQ_BASE_URL
-        value: https://api.groq.com/openai/v1
-      - key: EXTRACTION_MODEL
-        value: openai/gpt-oss-20b
-      - key: REASONING_MODEL
-        value: openai/gpt-oss-120b
-      - key: EMBEDDING_MODEL
-        value: sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2
 
   - type: web
     name: uc-repeat-booking-mvp

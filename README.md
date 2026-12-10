@@ -1,66 +1,55 @@
 # urban-company-repeat-booking-ai
 
-AI discovery engine and MVP that finds why Urban Company customers don't book again within
-90 days, using public reviews, forums and social conversations.
+A discovery engine that looks into why Urban Company customers do or don't book another service within
+90 days. It reads public comments and shows what the evidence supports, how strong it is, and what only
+interviews can answer.
 
-Plan: `implementation.md`. Source of truth: `problem_statement.md`.
+Source of truth: `problem_statement.md`. Every choice and its reason is in
+[`docs/decision_log.md`](docs/decision_log.md).
 
-## Current status (Phases 0-4)
+## Current state
 
-- Phase 0: repo scaffold, `config.py`, provider-aware LLM client + cache, `.env.example`, `render.yaml`
-- Phase 1: shared `SourceRecord` schema, seed snapshot loader, theme pre-tagging
-- Phase 2: fixed extraction schema + LLM structured-output extractor -> `data/processed/extractions.jsonl`
-- Phase 3: multilingual embeddings + clustering -> `data/embeddings/`, `data/clusters/theme_map.json`
-- Phase 4: code-based quantification + bias labels -> `data/processed/insights.json`, `bias_report.json`
+- **Evidence:** 3,413 public comments from 4 public sources (Google Play, App Store, Reddit and
+  YouTube comments), plus company filings. Each comment was read by an AI model into a fixed set of fields;
+  all counting is done in code, not by the AI.
+- **The engine** (`discovery_engine/app/engine_app.py`) is a Streamlit app with five tabs: Summary,
+  Opportunity areas, Compare services, Read the comments (ranked keyword search), and Can we trust this?
+- **Checks so far:** bias checks on the source mix, 20 comments checked by hand against the AI's reading
+  (a small sample that shows the kinds of mistakes, not an accuracy rate), and written interview
+  answers coded in `research/`. See D13 and D14 in the decision log.
+- **Not built yet:** the MVP in `mvp/` is only a shell.
 
-The committed seed is now **real public data**: 1,343 unique reviews (1,293 Google Play +
-50 App Store), all extracted with Claude Haiku 5.5. `fixture_share` is 0.0. Read
-`discovery_engine/data/sources_manifest.md` for source permissions and the App Store
-50-review cap. Phases 5-10 (MVP screens, RAG answers, golden set, deployment polish) remain.
-
-## Quickstart (Python 3.11)
+## Run the engine locally (Python 3.11 or newer)
 
 ```powershell
 python -m venv .venv
 .\.venv\Scripts\Activate.ps1
-pip install -r requirements-prep.txt   # local prep; Render only needs requirements.txt
-Copy-Item .env.example .env            # then set CLAUDE_API_KEY / SERPAPI_KEY
-python -m discovery_engine.pipeline all --offline
+pip install -r requirements.txt
+streamlit run discovery_engine/app/engine_app.py
+python -m pytest -q tests
 ```
 
-Run with the configured LLM provider (defaults to Claude when `LLM_PROVIDER=anthropic`):
-
-```powershell
-python -m discovery_engine.pipeline all
-```
-
-Useful flags: `--embed-backend sentence-transformers|fastembed|hash`, `--no-llm-labels`
-(LLM cluster naming is on by default). Set `LLM_PROVIDER=groq` to use the Groq fallback.
-Individual stages: `seed`, `extract`, `embed`, `cluster`, `quantify`, `bias`.
+The app needs no API key and no embedding model. It reads only the committed files under
+`discovery_engine/data/`. Rebuilding that data from scratch (the pipeline in `discovery_engine/`) needs
+`requirements-prep.txt` and a private `.env` with API keys. That file is never committed; see
+`.env.example` for the names.
 
 ## Layout
 
 ```
 discovery_engine/
-  config.py            paths, models, limits
-  llm/                 provider clients (Claude/Groq) + hash-keyed cache
-  ingest/              SourceRecord, snapshot loader, theme pre-tags, connector stubs
-  extract/             pydantic schema + extractor (LLM, heuristic fallback)
-  cluster/             embeddings (sentence-transformers/fastembed/hash) + clustering
-  quantify/            code-based shares, cross-tabs, base rates
-  bias/                source mix, loud-complainer skew, silent-leaver proxies
-  app/                 Streamlit engine shell
-  data/                committed seed, processed, embeddings, clusters, manifest
-mvp/                   Streamlit MVP shell (form deferred until discovery)
+  app/        the Streamlit engine (data layer, shared UI helpers, tabs)
+  ingest/ extract/ cluster/ quantify/ bias/   the pipeline that produced the data
+  data/       committed data the app reads
+docs/         decision log, problem definition, deck material
+research/     screener, interview guide, coded interview answers
+evidence_log/ hand-check workbook and source-access records
+tests/        data and app tests
+mvp/          MVP shell (deferred)
 ```
 
-## Notes for Render
+## Deploying to Render (free plan, 512 MB)
 
-- Two free web services are declared in `render.yaml`: `uc-discovery-engine` and
-  `uc-repeat-booking-mvp`. Free instances sleep after inactivity (~50s cold start).
-- Runtime installs only `requirements.txt` (no torch/scrapers). `fastembed` lazy-loads the
-  ONNX multilingual MiniLM model on first query; corpus artefacts are committed.
-  (e5-small is not in fastembed's supported list, so the default is
-  `sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2`.)
-- `CLAUDE_API_KEY` (or `GROQ_API_KEY` when `LLM_PROVIDER=groq`) is a Render env var,
-  never committed.
+`render.yaml` declares two services. The engine (`uc-discovery-engine`) sets only `PYTHON_VERSION` and
+needs no secrets, because it uses plain keyword search rather than an LLM or embeddings. Free services
+sleep after inactivity, so the first visit can take about a minute.
