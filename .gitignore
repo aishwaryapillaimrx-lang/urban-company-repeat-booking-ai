@@ -235,3 +235,6 @@ __marimo__/
 # Local backups and run logs
 *.bak
 /logs/
+
+# Raw interview form exports (timestamps); commit only the coded file
+research/*(Responses)*.xlsx

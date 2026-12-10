@@ -616,3 +616,33 @@ The AI's two main mistakes: it sometimes named a service from the surrounding th
 comment itself, and it sometimes credited intent that was about a different provider. Both are reasons to treat service splits and the stated-intent
 share as direction, not exact. No existing numbers changed. The "Can we trust this?" tab and the footer
 now say the 20-comment check is done.
+
+
+## D14. Interviews done; D11 test could not be run; problem definition drafted (2026-12-10)
+
+Seven people filled in the two written forms (3 rebookers, 4 non-rebookers; salon, cleaning, pest control and
+repairs). The coded answers are in `research/interview_coded_responses.xlsx`. The raw form exports are not
+committed (they carry timestamps).
+
+**D11 test: not run.** The rule written before the interviews needed at least 3 household-periodic
+non-rebookers (AC or deep cleaning). I have 2 (004 and 007). Counting 006 (pest control, which D11 does not
+name) would make 3, and the result would still only be "mixed": 007 raised forgetting unprompted, 004 raised
+who-to-call only when asked and gave cost as the reason, 006 raised neither. The hypothesis stays a
+hypothesis. I did not stretch the rule to get an answer.
+
+**What the interviews did show.** Six of seven rated the booking 4 or 5, so a bad experience is not the
+reason (consistent with D7). Cost or a cheaper local provider came up for three (001, 002, 004). Repairs and
+plumbing went to local providers (consistent with the engine's AC and repairs figures). Only one person (007)
+said, unprompted, that they forgot to schedule the service. Four of seven booked around an occasion.
+
+**Corrections to the data.** Two forms contradicted themselves and were corrected with the participants: 006
+and 002 did not make a second booking. A participant coded "Pri" was recoded 005. 006's interval since the last
+booking is unconfirmed. Part 1 of the form asked "how do you decide it is time", so Part 1 answers on timing
+are partly probed, not fully unprompted.
+
+**Problem definition.** Drafted in `docs/problem_definition.md`. It is framed as: nobody owns the "time again"
+moment for household periodic services. It says plainly that price and local alternatives matter at least as
+much, and that the 90-day window undercounts long-cycle services such as AC.
+
+**Not decided yet:** the MVP. Candidate direction is a need-timing advisor (decides whether to nudge, when and
+why). It tests the quality of the AI's judgement, not whether people rebook more.
