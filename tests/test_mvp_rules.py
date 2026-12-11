@@ -790,3 +790,12 @@ def test_invalid_json_twice_still_shows_the_friendly_error(tmp_path):
     assert len(caller.calls) == 2 and r.status == "bad_output" and r.message == "Something went wrong, please try again."
     r2, _ = _go(_flaky([{"off_topic": False}, {"off_topic": False}]), tmp_path)  # no "needs" list at all: a failure too
     assert r2.status == "bad_output"
+
+
+# ---------------------------------------------------------------- ROUND 4, FIX 3: the extraction rules (D40)
+def test_the_instruction_tells_the_model_to_list_every_need_separately():
+    text = advisor.build_system_prompt(TODAY, REAL).lower()
+    for phrase in ("every separate service, repair or occasion", "one entry each", "do not merge two services into one entry",
+                   "do not leave a service out because another one is more urgent",
+                   "an occasion (guests, a festival, a party, a visit) is always its own entry, in addition to any services"):
+        assert phrase in text, phrase

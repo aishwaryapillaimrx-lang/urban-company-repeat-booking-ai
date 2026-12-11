@@ -1244,3 +1244,18 @@ the model omitted it or my check removed it.
 `evidence_not_in_note`; the numbers reach every CSV row of that run, and no note or evidence text is in the diagnostics.
 
 **Not done.** Needs removed by other rules (habit cards, merging duplicates) are not counted as dropped by the check.
+
+
+## D40. Extraction instruction: one entry per need, never merged or skipped
+
+**What.** One short rule was added to the model's instruction, and nothing else in it was changed: list every separate
+service, repair or occasion the person mentions, one entry each; do not merge two services into one entry; do not leave a
+service out because another is more urgent; an occasion (guests, festival, party, visit) is always its own entry in addition
+to any services.
+
+**Why.** Eval runs showed needs missing in some runs of the same note. With D39 I can tell whether the model or my check
+removed them; this rule addresses the model side.
+
+**Test.** The instruction text contains each of these rules.
+
+**Not done.** A prompt cannot guarantee the model obeys; only the real eval sets can show whether omissions went down.
