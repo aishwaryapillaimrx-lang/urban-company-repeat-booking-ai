@@ -636,3 +636,15 @@ _VAGUE = re.compile(
 def is_vague_request(text: str) -> bool:
     """Help wanted with no service named ("someone to help organise the house", "need help with a few things")."""
     return bool(_VAGUE.search(text or ""))
+
+
+# ---------------------------------------------------------------- home words, for the off-topic guard (D43)
+# The one place for the list. A note with any of these is about the home, so it is never shown as off topic.
+HOME_WORDS_LATIN = ("home", "house", "flat", "apartment", "room", "kitchen", "bathroom", "service", "services", "clean", "cleaning",
+                    "repair", "plan", "planning", "maintenance", "maintain", "ghar", "makan", "kamra", "safai", "marammat")
+HOME_WORDS_DEVANAGARI = ("घर", "मकान", "फ्लैट", "कमरा", "सर्विस", "सफाई", "मरम्मत", "प्लान", "योजना")
+_HOME_LATIN = re.compile(r"\b(?:" + "|".join(HOME_WORDS_LATIN) + r")\b", re.I)
+
+
+def has_home_words(note: str) -> bool:
+    return bool(_HOME_LATIN.search(note or "")) or any(w in (note or "") for w in HOME_WORDS_DEVANAGARI)

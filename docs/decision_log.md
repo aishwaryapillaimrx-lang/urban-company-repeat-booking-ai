@@ -1298,3 +1298,21 @@ each run and adds a `model` column as the last CSV column. The request log gets 
 and the CSV carry the name.
 
 **Not done.** The name is not validated: a wrong name shows up as the model call failing.
+
+
+## D43. A general planning question is not off topic
+
+**What.** The instruction now says off topic is only for notes with nothing to do with the home or home services (weather, news,
+chit-chat, general knowledge); a general question about planning, scheduling or maintaining the home ("should I plan
+anything?") is not off topic and gets an empty needs list. As a code guard, if the model marks a note off topic but the note
+contains a home word (a short list in `rules.py`, English, Hinglish and Hindi: home, house, flat, service, clean, repair, plan,
+ghar, makan, घर, सर्विस, सफाई and similar), the answer is treated as a valid empty one: the same single question card as in D38.
+
+**Why.** "Everything is fine, should I plan anything?" is a reasonable home question; refusing it with "I can only help with
+home-service timing" is wrong and unfriendly.
+
+**Test.** Planning questions in three languages give the ask card whether the model says off topic, off topic with no list, or
+empty; weather, news and chit-chat in three languages still give the polite message; the list is short and in one place.
+
+**Not done.** A chit-chat note that happens to contain a home word ("it is raining at home") now gets the ask card, not the polite
+refusal. I judged that the cheaper mistake.

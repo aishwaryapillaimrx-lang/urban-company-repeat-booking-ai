@@ -762,7 +762,8 @@ def test_a_failed_pair_is_given_back_to_the_cap_and_an_off_topic_answer_is_not_r
     advisor.make_plan("Sofa ki safai", today=TODAY, caller=caller, limiter=limiter, log_dir=tmp_path, cycles=REAL)
     assert limiter.take(TODAY)  # the cap was not used up by the failed run
     off = _flaky([{"off_topic": True, "needs": []}])
-    r, _ = _go(off, tmp_path)
+    r = advisor.make_plan("What is the capital of France?", today=TODAY, caller=off,
+                          limiter=advisor.DailyLimit(tmp_path / "cap3.json", 100), log_dir=tmp_path, cycles=REAL)
     assert r.status == "off_topic" and len(off.calls) == 1
 
 
@@ -854,3 +855,35 @@ def test_a_vague_request_asks_what_kind_of_help_even_with_a_deadline(tmp_path):
     named = run("Organising help is needed for the wardrobe by 20 December.", [raw("Organising help", "one_off", do_by="2026-12-20",
                 evidence="Organising help is needed for the wardrobe")], tmp_path, cycles=REAL)
     assert named.needs[0].decision == "nudge_now"
+
+
+# ---------------------------------------------------------------- ROUND 5, ITEM 2: a general planning question is not off topic (D43)
+def test_a_general_planning_question_gets_the_ask_card_even_if_the_model_says_off_topic(tmp_path):
+    cases = [
+        ("Everything is fine at home, should I plan anything?", "Which home services are you thinking about, and when were they last done?"),
+        ("What home services should I be thinking about?", "Which home services are you thinking about, and when were they last done?"),
+        ("Ghar mein sab theek hai, kya mujhe kuch plan karna chahiye?", "Aap kin home services ke baare mein soch rahe hain, aur woh aakhri baar kab hui thi?"),
+        ("मेरे घर के लिए मुझे कौन सी सर्विस के बारे में सोचना चाहिए?", "आप किन होम सर्विस के बारे में सोच रहे हैं, और वे आखिरी बार कब हुई थीं?"),
+    ]
+    for note, question in cases:
+        for answer in ({"off_topic": True, "needs": []}, {"off_topic": True}, {"off_topic": False, "needs": []}):
+            r = run(note, [], tmp_path, cycles=REAL, extra=answer)
+            assert r.status == "ok" and len(r.needs) == 1, (note, answer)
+            assert r.needs[0].decision == "ask_followup" and r.needs[0].followup_question == question, note
+
+
+def test_weather_news_and_chit_chat_in_three_languages_are_still_off_topic(tmp_path):
+    notes = ["What a lovely sunny day, isn't it?", "What is the latest news about the election?", "Tell me a joke about cats.",
+             "Aaj mausam bahut accha hai!", "Aaj ki taaza khabar kya hai?", "Kaise ho, kya haal hai?",
+             "आज मौसम बहुत अच्छा है।", "आज की ताज़ा खबर क्या है?", "नमस्ते, आप कैसे हैं?"]
+    for note in notes:
+        r = run(note, [], tmp_path, cycles=REAL, extra={"off_topic": True})
+        assert r.status == "off_topic" and r.needs == [] and r.message.startswith("I can only help with home-service timing"), note
+
+
+def test_the_home_word_list_lives_in_one_place_and_is_short():
+    from mvp.logic import rules
+    assert len(rules.HOME_WORDS_LATIN) + len(rules.HOME_WORDS_DEVANAGARI) < 40
+    assert rules.has_home_words("my flat") and rules.has_home_words("मेरा घर") and not rules.has_home_words("the weather is nice")
+    prompt = advisor.build_system_prompt(TODAY, REAL)
+    assert "A general question about planning, scheduling or maintaining the home" in prompt

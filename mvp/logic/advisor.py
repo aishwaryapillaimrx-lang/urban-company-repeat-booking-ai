@@ -153,7 +153,7 @@ Rules you must follow:
 2. For a "repair" or "reactive" need, set already_arranged to true ONLY if the note says someone is already booked or coming to deal with it, and set urgent to true only for emergency wording. The app decides the rest; do not write that a repair is "already happening" or "already booked" unless the note says so.
 3. You never book anything, never contact anyone, and never take any action. You only advise.
 4. Never repeat phone numbers, emails, addresses or names from the note.
-5. If the note has no home-service needs, set off_topic to true and return no needs.
+5. off_topic is only for a note that has nothing to do with the home or home services (weather, news, chit-chat, general knowledge): set off_topic to true and return no needs. A general question about planning, scheduling or maintaining the home ("should I plan anything?") is not off topic: return an empty needs list and leave off_topic false.
 6. Link services to occasions. If the note names an occasion with a date (guests, a festival, a move) and also names repeating services, say which of those services are worth doing before the occasion: set before_occasion to true, occasion_name to the occasion's name, and do_by to a date on or before the occasion date, using only the occasion's date. This needs no typical interval, so do not use or invent one. Only link a service that really matters for that occasion; leave the rest unlinked.
 7. The app, not you, works out reminder dates and whether a reminder is "now" or "later": it uses the service history you report and the known typical ranges. Do not judge "now" or "later" from your own sense of urgency. Report the service history as accurately as the note allows.
    Do not end with only questions. If you ask a question, also give the best-effort plan and state the assumption plainly (assumed_decision, assumption). Ask a question only if the possible answers would lead to a different decision or a noticeably different date (more than about a month apart); otherwise decide and state the assumption. A rough last-service date ("in September") is not worth a question.
@@ -457,8 +457,12 @@ def parse_plan(
             tidy = [rules.tidy_service(_clean(s, 60)) for s in raw_extras[:6] if isinstance(s, str)]
             need.suggested_services = [t for t in tidy if t]
         parsed.append((need, extra))
+    # If the model says off topic but the note has home words, the note is a valid empty answer, not off topic.
+    off_topic = bool(raw.get("off_topic")) and not rules.has_home_words(note)
     given = raw.get("needs")
-    if not raw.get("off_topic") and (not isinstance(given, list) or (given and not parsed)):
+    if given is None and raw.get("off_topic"):
+        given = []
+    if not off_topic and (not isinstance(given, list) or (given and not parsed)):
         # A failure: the "needs" list is missing, or it has entries but none is usable. make_plan retries once.
         # A valid, empty list is not a failure: it becomes one question below.
         raise ValueError("invalid structure")
@@ -487,13 +491,13 @@ def parse_plan(
         needs.append(_forgetful_card())
     if vague:
         needs.append(_help_kind_card())
-    if not needs and not raw.get("off_topic"):
+    if not needs and not off_topic:
         needs.append(_which_service_card() if given else _nothing_to_schedule_card(note))  # never an empty plan, and never "off topic" unless the model said so
     for n in needs:
         n.confidence = _confidence(n)
     # One fixed order, so the same note gives the same cards run to run: services, repairs, one-offs, then occasions.
     needs.sort(key=lambda n: (_TYPE_RANK.get(n.type, 5), n.need.lower()))
-    if raw.get("off_topic") and not situation:
+    if off_topic and not situation:
         return True, []
     return False, needs
 

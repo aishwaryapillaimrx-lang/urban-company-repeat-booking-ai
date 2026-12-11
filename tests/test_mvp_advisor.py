@@ -141,7 +141,7 @@ def test_empty_long_off_topic_and_errors_give_plain_messages(tmp_path):
     assert r.status == "too_long" and "800" in r.message
     assert caller.calls == []  # none of those reached the AI
 
-    r = plan("what is the capital of France", fake([], off_topic=True), tmp_path)
+    r = plan("what is the capital of France", fake([], off_topic=True), tmp_path, named=False)
     assert r.status == "off_topic" and "home-service" in r.message
 
     def broken(note, today, cycles):
