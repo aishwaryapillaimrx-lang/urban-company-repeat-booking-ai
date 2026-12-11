@@ -774,8 +774,13 @@ def _apply_rules(need: Need, x: dict, occasions: list[Need], today: date, cycles
     # The 90-day window line is only for repeating needs with enough dates.
     need.window_note = window_note(need.last_service_date, need.next_need_date) if need.type == "cycle" else ""
 
-    # The reason may not contradict the badge: no other date or month, and "overdue" only for "now".
-    need.reason = _consistent_reason(need, today)
+    # A date the code computed gets a reason the code writes (last service, range, season), so it always matches the
+    # badge and is the same on every run. Other reasons may not contradict the badge: no other date or month, and
+    # "overdue" only for "now".
+    if need.basis and need.decision in ("nudge_now", "nudge_later") and need.due_on is not None:
+        need.reason, need.reason_locked = _basis_reason(need, today), True
+    else:
+        need.reason = _consistent_reason(need, today)
 
 
 def _apply_one_off(need: Need, x: dict, occasions: list[Need], today: date) -> None:
