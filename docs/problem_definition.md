@@ -59,7 +59,7 @@ So forgetting is one reason for some people, not the main reason for all. With 7
 
 ## Candidate direction for the MVP (to decide, not decided)
 
-The interviews point to a tool that owns the "time again" moment for household periodic services: after a booking, it says when the need is likely to return, and helps the user act on it. Of the four candidate families, the **next-need planner** fits best, and a light **service record** (what was done, when, by whom) supports it. The who-to-call helper and the after-service note stay as alternatives. The MVP cannot book, message Urban Company or professionals, act on accounts, or scrape, so it has to work as an advisor the user acts on.
+The interviews point to a tool that owns the "time again" moment for household periodic services: after a booking, it says when the need is likely to return, and helps the person act on it. Of the four candidate families, the **next-need planner** fits best, and a light **service record** (what was done, when, by whom) supports it. The who-to-call helper and the after-service note stay as alternatives. The MVP cannot book, message Urban Company or professionals, act on accounts, or scrape, so it has to work as an advisor the user acts on.
 
 ## Limits
 
