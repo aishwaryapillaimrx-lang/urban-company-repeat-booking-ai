@@ -472,3 +472,45 @@ def names_a_fault(text: str) -> bool:
 
 def is_habit(text: str) -> bool:
     return bool(HABIT.search(text or ""))
+
+
+# ---------------------------------------------------------------- dates with no year (D35)
+_MONTH_FORMS = {
+    1: "january|jan|janvari|जनवरी", 2: "february|feb|farvari|फरवरी|फ़रवरी", 3: "march|mar|मार्च", 4: "april|apr|aprail|अप्रैल",
+    5: "may|मई", 6: "june|jun|जून", 7: "july|jul|julai|जुलाई", 8: "august|aug|agast|अगस्त",
+    9: "september|sept|sep|sitambar|सितंबर|सितम्बर", 10: "october|oct|aktubar|अक्टूबर", 11: "november|nov|navambar|नवंबर|नवम्बर",
+    12: "december|dec|disambar|दिसंबर|दिसम्बर",
+}
+_MONTH_LOOKUP = {form: m for m, forms in _MONTH_FORMS.items() for form in forms.split("|")}
+_MONTH_ALT = "|".join(sorted(_MONTH_LOOKUP, key=len, reverse=True))
+_DAY_FIRST = re.compile(rf"(?<!\d)(\d{{1,2}})(?:st|nd|rd|th)?\s*(?:of\s+)?({_MONTH_ALT})\.?(?![a-zA-Z])(?!\s*,?\s*\d{{4}})", re.I)
+_MONTH_FIRST = re.compile(rf"(?<![a-zA-Z])({_MONTH_ALT})\.?\s+(\d{{1,2}})(?:st|nd|rd|th)?(?!\d)(?!\s*,?\s*\d{{4}})", re.I)
+
+
+def yearless_dates(text: str) -> set[tuple[int, int]]:
+    """(month, day) for each date the text states with a day and a month but no year: "5 Dec", "5th December",
+    "December 5", "5 दिसंबर"."""
+    found = set()
+    for m in _DAY_FIRST.finditer(text or ""):
+        found.add((_MONTH_LOOKUP[m.group(2).lower()], int(m.group(1))))
+    for m in _MONTH_FIRST.finditer(text or ""):
+        found.add((_MONTH_LOOKUP[m.group(1).lower()], int(m.group(2))))
+    return {(mo, d) for mo, d in found if 1 <= d <= 31}
+
+
+def pick_year(month: int, day: int, today, future: bool):
+    """A date with no year. In the past sense (when something was last done): the most recent one on or before today.
+    In the future sense (an event to come): the next one on or after today. None if no such date exists."""
+    from datetime import date as _date
+    step = 1 if future else -1
+    year = today.year
+    for _ in range(12):
+        try:
+            d = _date(year, month, day)
+        except ValueError:
+            year += step
+            continue
+        if (future and d >= today) or (not future and d <= today):
+            return d
+        year += step
+    return None

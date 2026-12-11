@@ -551,3 +551,74 @@ def test_a_repair_type_does_not_make_a_card_urgent_without_emergency_wording(tmp
     note = "The wardrobe door is stuck."
     n = run(note, [raw("Stuck wardrobe door", "reactive", evidence="wardrobe door is stuck")], tmp_path, cycles=REAL).needs[0]
     assert n.decision == "nudge_now" and not n.urgent and n.reason == "Book it soon."
+
+
+# ---------------------------------------------------------------- PROBLEM C: dates with no year (D35)
+def _bath(note, last, today, **kw):
+    return run(note, [raw("Bathroom deep clean", service_key="bathroom_deep_clean", last_service_date=last,
+                          evidence=note.rstrip("."), **kw)], tmp_path_holder[0], today=today, cycles=REAL).needs[0]
+
+
+tmp_path_holder = [None]
+
+
+def test_a_last_done_day_and_month_picks_the_most_recent_date_on_or_before_today(tmp_path):
+    tmp_path_holder[0] = tmp_path
+    # today is in late December: "28 Dec" and "5 Dec" are this year; "20 Jan" is last January
+    cases = [
+        ("Bathroom deep clean was done on 5 Dec", date(2026, 12, 28), "2027-12-05", date(2026, 12, 5)),
+        ("Bathroom ki safai 20 January ko hui thi", date(2026, 12, 28), "2027-01-20", date(2026, 1, 20)),
+        ("बाथरूम की सफाई 5 दिसंबर को हुई थी", date(2026, 12, 28), "2027-12-05", date(2026, 12, 5)),
+        # today is in early January: "28 Dec" was last year, not 11 months ahead
+        ("Bathroom deep clean was done on 28 December", date(2027, 1, 3), "2027-12-28", date(2026, 12, 28)),
+        ("Bathroom deep clean done December 30th", date(2027, 1, 3), "2027-12-30", date(2026, 12, 30)),
+        ("Bathroom deep clean done on 3 Jan", date(2027, 1, 3), "2028-01-03", date(2027, 1, 3)),  # today counts
+    ]
+    for note, today, model_date, expected in cases:
+        n = _bath(note, model_date, today)
+        assert n.basis and n.basis["lo"] == expected, note
+        assert n.due_on is not None and n.due_on >= expected, note
+
+
+def test_a_future_event_day_and_month_picks_the_next_date_on_or_after_today(tmp_path):
+    for note, today, model_date, expected in [
+        ("We have a New Year party on 5 Jan", date(2026, 12, 28), "2026-01-05", date(2027, 1, 5)),
+        ("New Year party ki date 5 January hai", date(2027, 1, 3), "2026-01-05", date(2027, 1, 5)),
+        ("हमारी पार्टी 2 जनवरी को है", date(2027, 1, 3), "2027-01-02", date(2028, 1, 2)),
+        ("Guests arrive on 28 Dec", date(2026, 12, 28), "2025-12-28", date(2026, 12, 28)),
+    ]:
+        r = run(note, [raw("Party", "occasion", decision="nudge_later", next_need_date=model_date, date_from_note=True,
+                           evidence=note)], tmp_path, today=today, cycles=REAL)
+        assert r.needs[0].next_need_date == expected, note
+
+
+def test_a_last_done_date_in_the_future_or_over_three_years_old_is_asked_about(tmp_path):
+    for note, last in (("Bathroom deep clean was done on 1 March 2027", "2027-03-01"),
+                       ("Bathroom deep clean was done on 1 January 2022", "2022-01-01")):
+        n = run(note, [raw("Bathroom deep clean", service_key="bathroom_deep_clean", last_service_date=last, evidence=note)],
+                tmp_path, today=date(2026, 12, 11), cycles=REAL).needs[0]
+        assert n.decision == "ask_followup" and n.followup_question.startswith("When was it last done?"), note
+        assert n.due_on is None and "Assuming" in n.assumption
+    # the same check protects an own cycle
+    note = "Bathroom is cleaned every month, last on 1 March 2027."
+    n = run(note, [raw("Bathroom deep clean", service_key="bathroom_deep_clean", last_service_date="2027-03-01", evidence=note[:40],
+                       own_cycle_phrase="every month")], tmp_path, today=date(2026, 12, 11), cycles=REAL).needs[0]
+    assert n.decision == "ask_followup" and "doesn't look right" in n.followup_question and n.due_on is None
+
+
+def test_a_due_date_is_never_earlier_than_the_last_done_date(tmp_path):
+    n = advisor.Need(need="x", type="cycle", decision="nudge_now", reason="", confidence="low")
+    advisor._set_plan(n, date(2026, 11, 1), date(2026, 12, 11), floor=date(2026, 12, 1))
+    assert n.due_on == date(2026, 12, 1)
+
+
+def test_last_summer_and_last_winter_never_land_after_today(tmp_path):
+    for today in (date(2026, 12, 28), date(2027, 1, 3), date(2027, 3, 1), date(2026, 7, 1)):
+        for phrase in ("last summer", "last winter"):
+            note = f"Bathroom deep clean was done {phrase}"
+            n = run(note, [raw("Bathroom deep clean", service_key="bathroom_deep_clean", time_phrase=phrase, evidence=note)],
+                    tmp_path, today=today, cycles=REAL).needs[0]
+            assert n.decision != "ask_followup" or "doesn't look right" not in (n.followup_question or ""), (today, phrase)
+            if n.basis:
+                assert n.basis["hi"] <= today and (today - n.basis["lo"]).days <= 365 * 3, (today, phrase)
+                assert n.due_on >= n.basis["lo"]

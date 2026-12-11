@@ -444,6 +444,8 @@ def parse_plan(
     stats = stats if stats is not None else {}
     parsed = _keep_evidenced(parsed, note, cycles, stats)  # a need with no evidence in the note is dropped
     parsed, forgetful = _drop_habits(parsed, stats)  # habits and feelings are not repairs
+    for need, extra in parsed:
+        _fix_years(need, extra, note, today)
     for need, extra in parsed:  # relative time words are resolved first, so dates are final before linking
         _apply_time_ref(need, extra, refs or [], cycles.get(need.service_key) if need.service_key else None, today)
     occasions = [n for n, _ in parsed if n.type == "occasion" and n.next_need_date and n.next_need_date >= today]
@@ -551,6 +553,34 @@ def _keep_evidenced(parsed: list, note: str, cycles: dict, stats: dict) -> list:
         seen.add(ident)
         result.append((need, x))
     return result
+
+
+def _fix_years(need: Need, x: dict, note: str, today: date) -> None:
+    """A date the note gives as day and month only ("5 Dec", "20 दिसंबर") has no year, and the model may guess a wrong
+    one. When the model's date has the same day and month, the year is chosen here: a last-done date is the most recent
+    such date on or before today, a date for something still to come is the next one on or after today."""
+    seen = rules.yearless_dates(note)
+    if not seen:
+        return
+
+    def fix(d: date | None, future: bool) -> date | None:
+        if d is not None and (d.month, d.day) in seen:
+            return rules.pick_year(d.month, d.day, today, future) or d
+        return d
+
+    need.last_service_date = fix(need.last_service_date, False)
+    x["last_early"], x["last_late"] = fix(x["last_early"], False), fix(x["last_late"], False)
+    need.next_need_date, need.nudge_date = fix(need.next_need_date, True), fix(need.nudge_date, True)
+    x["do_by"], x["defer_until"] = fix(x["do_by"], True), fix(x["defer_until"], True)
+
+
+MAX_LAST_DONE_DAYS = 3 * 365
+
+
+def _last_done_is_odd(need: Need, x: dict, today: date) -> bool:
+    """A last-done date in the future, or more than three years back, is not believed: it is asked about instead."""
+    dates = [d for d in (need.last_service_date, x["last_early"], x["last_late"]) if d is not None]
+    return any(d > today or (today - d).days > MAX_LAST_DONE_DAYS for d in dates)
 
 
 def _drop_habits(parsed: list, stats: dict) -> tuple[list, bool]:
@@ -962,6 +992,13 @@ def _apply_rules(need: Need, x: dict, occasions: list[Need], today: date, cycles
         x["answer_changes_plan"], x["assumed_decision"], x["assumed_date"] = True, "nudge_now", None
         x["assumption"] = "Assuming it was done a while ago, so it is due now."
 
+    if need.type == "cycle" and _last_done_is_odd(need, x, today):
+        need.last_service_date, x["last_early"], x["last_late"], need.time_note = None, None, None, None
+        need.decision = "ask_followup"
+        need.followup_question = "When was it last done? The date in your note doesn't look right."
+        x["answer_changes_plan"], x["assumed_decision"], x["assumed_date"] = True, "nudge_now", None
+        x["assumption"] = "Assuming it was done a while ago, so it is due now."
+
     # Cross-need link: a repeating service worth doing before an occasion named in the same note.
     # The date comes from the occasion, so no typical range is needed (and none is invented).
     linked = False
@@ -1159,8 +1196,10 @@ def clamp_to_bounds(due: date, bounds: tuple[date, date] | None) -> date:
     return min(max(due, earliest), latest)
 
 
-def _set_plan(need: Need, due: date, today: date, bounds: tuple[date, date] | None = None) -> None:
+def _set_plan(need: Need, due: date, today: date, bounds: tuple[date, date] | None = None, floor: date | None = None) -> None:
     due = clamp_to_bounds(due, bounds)  # a "later" date may never fall outside the service's own range
+    if floor is not None and due < floor:
+        due = floor  # a service can never be due before it was last done
     need.due_on = due
     need.decision = badge_for(due, today)
     need.nudge_date = due if need.decision == "nudge_later" else None
@@ -1206,7 +1245,7 @@ def _plan_from_range(need: Need, x: dict, entry: dict, today: date) -> None:
         if not x["assumption"]:
             x["assumed_decision"], x["assumed_date"], x["assumption"] = badge_for(due_mid, today), due_mid, note
         return
-    _set_plan(need, due_mid, today, cycle_bounds(entry, mid))
+    _set_plan(need, due_mid, today, cycle_bounds(entry, mid), floor=mid)
     need.basis = {"lo": lo, "hi": hi, "entry": entry}
     if (asked or lo != hi) and not need.time_note:  # the history was rough, so say what the plan assumes
         need.assumed, need.assumption = True, note

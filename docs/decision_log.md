@@ -1148,3 +1148,24 @@ concrete fault plus emergency wording (or the model's urgent flag); the type "br
 question; real faults still give repair and urgent cards; a stuck door is "Book it soon", not urgent.
 
 **Not done.** The fault word lists are not complete in Hinglish and Hindi; the model's evidence decides what gets checked.
+
+
+## D35. Dates with no year, and dates that cannot be right
+
+**What.** When the note gives a day and a month only ("5 Dec", "20 January ko", "5 दिसंबर") and the model's date has that
+same day and month, the code chooses the year. For when something was last done it is the most recent such date on or
+before today. For something still to come (an occasion, a deadline, a wait-until date) it is the next such date on or
+after today. So in late December "5 Dec" is this year, and in early January "28 Dec" is last year, not eleven months ahead.
+- A last-done date after today, or more than three years before today, is not believed. The card asks "When was it last
+  done? The date in your note doesn't look right." with the assumption that it is due now. The same check applies to a
+  person's own stated cycle.
+- A due date can never be earlier than the last-done date.
+
+**Why.** The model often guesses a year, and one wrong year turns an overdue service into one due next year, or the
+reverse. The year is arithmetic, so the code does it.
+
+**Test.** Today in late December and early January, in English, Hinglish and Hindi; future and over-old last-done dates;
+an own cycle with a future date; a floor on the due date; "last summer" and "last winter" from four different todays.
+
+**Not done.** A date with a month only ("in March") still uses the earlier time-word rules (D14), and a yearless date
+whose day and month the model got wrong is left as the model gave it.
