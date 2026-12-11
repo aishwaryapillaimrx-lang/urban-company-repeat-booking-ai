@@ -21,6 +21,7 @@ from pathlib import Path
 from mvp.logic.timewords import TimeRef, resolve_time_phrases, resolved_block
 
 MODEL = "claude-haiku-5-5"
+TEMPERATURE = 0
 MAX_INPUT_CHARS = 800
 MAX_NEEDS = 8
 WINDOW_DAYS = 90
@@ -50,7 +51,11 @@ MESSAGES = {
     "no_key": "The AI part isn't set up on this server yet (no API key found), so I can't make a plan right now.",
     "error": "Something went wrong while making your plan. Please try again in a minute.",
     "bad_output": "The AI's answer wasn't in a form I could use. Please try again.",
+    "timeout": "That took too long, so I stopped. Please try again.",
 }
+UPDATE_FAILED = "I couldn't update the plan, please try again."
+FAILED_STATUSES = ("error", "timeout", "bad_output", "no_key")
+CALL_TIMEOUT_SECONDS = 25.0
 
 
 # ---------------------------------------------------------------- personal details
@@ -143,7 +148,9 @@ Rules you must follow:
 9. Every occasion in the note (guests, a festival, a move) gets its own card of type "occasion". Never fold an occasion into another need's reason.
 10. Do not put dates or month names in a reason unless they are the reminder date. Never call something overdue unless the decision is nudge_now.
 11. A one-off want is never given a cycle or a typical interval. If the note ties it to an occasion or a deadline date, set before_occasion, occasion_name and do_by as in rule 6 (or next_need_date with date_from_note true for a stated date); otherwise leave them empty. The app decides the rest.
-12. Report your answer only by calling the report_needs tool."""
+12. On an occasion's card, "suggested_services" may list up to three useful services that the note did NOT mention (for example a deep clean before guests). Never list a service the note already mentions. Otherwise leave it empty.
+13. Follow-up answers can change a plan. If an answer says a need can wait ("not this week", "after the guests"), set defer_until to the date it should wait until (for "after the guests", the day after the occasion) and give the need a later decision. If an answer says it cannot wait, keep the plan.
+14. Report your answer only by calling the report_needs tool."""
 
 
 TOOL = {
@@ -180,6 +187,8 @@ TOOL = {
                         "before_occasion": {"type": "boolean"},
                         "occasion_name": {"type": ["string", "null"]},
                         "do_by": {"type": ["string", "null"]},
+                        "suggested_services": {"type": "array", "items": {"type": "string"}, "maxItems": 3},
+                        "defer_until": {"type": ["string", "null"]},
                     },
                     "required": ["need", "type", "decision", "reason", "confidence"],
                 },
@@ -206,8 +215,11 @@ def call_model(note: str, today: date, cycles: dict) -> dict:
     try:
         from anthropic import Anthropic
 
-        client = Anthropic(api_key=key, timeout=30.0, max_retries=1)
-        response = client.messages.create(
+        import anthropic
+
+        # One attempt, a hard time limit: a slow call ends in a visible message, never a silent hang.
+        client = Anthropic(api_key=key, timeout=CALL_TIMEOUT_SECONDS, max_retries=0)
+        args = dict(
             model=MODEL,
             max_tokens=1500,
             system=build_system_prompt(today, cycles),
@@ -215,12 +227,20 @@ def call_model(note: str, today: date, cycles: dict) -> dict:
             tool_choice={"type": "tool", "name": TOOL["name"]},
             messages=[{"role": "user", "content": note}],
         )
+        try:
+            response = client.messages.create(temperature=TEMPERATURE, **args)  # as steady as the setting allows
+        except anthropic.BadRequestError as exc:
+            if "temperature" not in str(exc).lower():
+                raise
+            response = client.messages.create(**args)  # this model does not accept a temperature setting
         for block in response.content:
             if getattr(block, "type", "") == "tool_use":
                 return dict(block.input)
     except ModelError:
         raise
     except Exception as exc:  # network, rate limit, bad key, server error: one plain message
+        if exc.__class__.__name__ in ("APITimeoutError", "TimeoutError", "ReadTimeout"):
+            raise ModelError("timeout") from exc
         raise ModelError("error") from exc
     raise ModelError("bad_output")
 
@@ -253,6 +273,10 @@ class Need:
     occasion: str | None = None
     occasion_date: date | None = None
     do_by: date | None = None
+    # Services the note did not mention, offered on an occasion's card; and a "can this wait?" question on a linked need.
+    suggested_services: list = field(default_factory=list)
+    can_wait_question: str | None = None
+    deferred: bool = False
     # How a relative time word in the note was read, for example 'Assuming "last summer" means summer 2026.'
     time_note: str | None = None
     # The reminder date behind the badge (kept even when the badge is "now").
@@ -285,7 +309,9 @@ def _clean(value, limit: int = 300) -> str:
     return text[:limit]
 
 
-def parse_plan(raw, today: date, cycles: dict, refs: list[TimeRef] | None = None) -> tuple[bool, list[Need]]:
+def parse_plan(
+    raw, today: date, cycles: dict, refs: list[TimeRef] | None = None, answers: list | None = None
+) -> tuple[bool, list[Need]]:
     """Turn the AI's JSON (a dict or a JSON string) into needs, then apply the code-side rules.
 
     Returns (off_topic, needs). Raises ValueError if the answer is not usable.
@@ -322,6 +348,7 @@ def parse_plan(raw, today: date, cycles: dict, refs: list[TimeRef] | None = None
             "before_occasion": bool(item.get("before_occasion")),
             "occasion_name": _clean(item.get("occasion_name"), 120) or None,
             "do_by": _date(item.get("do_by")),
+            "defer_until": _date(item.get("defer_until")),
             "time_phrase": _clean(item.get("time_phrase"), 80).lower(),
             "last_early": _date(item.get("last_service_earliest")),
             "last_late": _date(item.get("last_service_latest")),
@@ -330,6 +357,9 @@ def parse_plan(raw, today: date, cycles: dict, refs: list[TimeRef] | None = None
             "assumed_date": _date(item.get("assumed_date")),
             "assumption": _clean(item.get("assumption")),
         }
+        raw_extras = item.get("suggested_services")
+        if need.type == "occasion" and isinstance(raw_extras, list):
+            need.suggested_services = [_clean(s, 60) for s in raw_extras[:3] if isinstance(s, str) and _clean(s, 60)]
         parsed.append((need, extra))
     for need, extra in parsed:  # relative time words are resolved first, so dates are final before linking
         _apply_time_ref(need, extra, refs or [], cycles.get(need.service_key) if need.service_key else None, today)
@@ -338,6 +368,8 @@ def parse_plan(raw, today: date, cycles: dict, refs: list[TimeRef] | None = None
     for need, extra in parsed:
         _apply_rules(need, extra, occasions, today, cycles)
         needs.append(need)
+    for (need, extra) in parsed:
+        _apply_wait_answers(need, extra, answers or [], occasions, today)
     return bool(raw.get("off_topic")), needs
 
 
@@ -529,13 +561,80 @@ def _lower_first(text: str) -> str:
     return text if first.isupper() and len(first) > 1 else first[:1].lower() + first[1:] + (" " + rest if rest else "")
 
 
+def _words(text: str) -> set[str]:
+    return {w.rstrip("s") for w in re.findall(r"[a-z]+", text.lower()) if len(w) > 2}
+
+
+def _in_plan(service: str, needs: list[Need]) -> bool:
+    """True if a suggested service is already a need in the plan (same name, or the same key words)."""
+    mine = _words(service)
+    for n in needs:
+        theirs = _words(n.need)
+        if service.lower() in n.need.lower() or n.need.lower() in service.lower() or (mine and mine <= theirs):
+            return True
+    return False
+
+
 def occasion_questions(occasion: Need, needs: list[Need]) -> list[str]:
-    """Short questions on an occasion's own card: 'Do you want any [service] before [occasion]?'"""
+    """Questions on an occasion's own card, only about services the note did NOT mention.
+
+    A service that is already a need in the plan is never asked about: it has its own card.
+    """
     return [
-        f"Do you want any {_lower_first(n.need)} before {_lower_first(occasion.need)}?"
-        for n in needs
-        if n.occasion == occasion.need and n is not occasion
+        f"Do you want any {_lower_first(s)} before {_lower_first(occasion.need)}?"
+        for s in occasion.suggested_services
+        if not _in_plan(s, needs)
     ]
+
+
+def _wait_question(need: Need, occ_name: str) -> str:
+    return f"Can {_lower_first(need.need)} wait until after {_lower_first(occ_name)}?"
+
+
+_NEXT_WEEK = re.compile(r"\bnot (?:this|the) week\b|\bnext week\b", re.I)
+_NO = re.compile(r"^\s*(?:no|nope|nahi|nahin|not before|can'?t|cannot|don'?t)\b", re.I)
+_AFTER = re.compile(r"\bafter\b|\bcan wait\b|^\s*(?:yes|yeah|yep|haan|ok|okay|sure)\b", re.I)
+
+
+def wait_date(answer: str, occasion_date: date | None, ai_date: date | None, today: date) -> date | None:
+    """The date a need is put off until, from the person's answer to 'Can this wait until after ...?'.
+
+    "not this week" gives next Monday; "after the guests" (or a plain yes) gives the day after the occasion;
+    a plain no gives nothing. Anything else uses the date the AI worked out. The date must be in the future.
+    """
+    text = (answer or "").strip()
+    found = None
+    if _NEXT_WEEK.search(text):
+        found = today + timedelta(days=7 - today.weekday())  # the coming Monday
+    elif _NO.search(text):
+        return None
+    elif _AFTER.search(text) and occasion_date is not None:
+        found = occasion_date + timedelta(days=1)
+    else:
+        found = ai_date
+    return found if found and today < found <= today + timedelta(days=400) else None
+
+
+def _apply_wait_answers(need: Need, x: dict, answers: list, occasions: list[Need], today: date) -> None:
+    """Put a need off when the person answered 'Can <it> wait until after <occasion>?' with a yes or a time."""
+    if need.type in ("reactive", "occasion"):
+        return
+    mine = need.need.lower()
+    for question, answer in answers:
+        q = (question or "").lower()
+        if not (q.startswith("can ") and "wait until after" in q and (mine in q or _lower_first(need.need).lower() in q)):
+            continue
+        tail = q.split("wait until after", 1)[1].strip(" ?")
+        occ = next((o for o in occasions if tail and (tail in o.need.lower() or o.need.lower() in tail)), None)
+        occ_date = occ.next_need_date if occ else need.occasion_date
+        when = wait_date(answer, occ_date, x.get("defer_until"), today)
+        if when is None:
+            continue
+        need.decision, need.nudge_date, need.due_on, need.deferred = "nudge_later", when, when, True
+        need.occasion = need.occasion_date = need.do_by = need.can_wait_question = None
+        need.followup_question, need.window_note = None, ""
+        need.reason = f"You said this can wait, so the reminder is set for {format_date(when)}."
+        return
 
 
 def _pick_occasion(name: str | None, occasions: list[Need]) -> Need | None:
@@ -580,6 +679,10 @@ def _apply_rules(need: Need, x: dict, occasions: list[Need], today: date, cycles
             if not keep_date:
                 need.decision, need.nudge_date = "nudge_now", None
             need.followup_question = None  # the plan does not depend on a cycle, so there is nothing to ask
+            last = need.last_service_date or x["last_late"]
+            own_due = _due_date(entry, last, today) if entry and last else None
+            if own_due is None or own_due > today:  # if it is overdue anyway, waiting is not an option worth asking
+                need.can_wait_question = _wait_question(need, occ.need)
 
     # Rule: never invent a service cycle. Without an entry in services_cycles.json, no date may be guessed.
     if need.type == "cycle":
@@ -634,6 +737,7 @@ def _apply_one_off(need: Need, x: dict, occasions: list[Need], today: date) -> N
         by = x["do_by"]
         need.do_by = by if by and today <= by <= occ.next_need_date else occ.next_need_date
         need.decision = "nudge_now"
+        need.can_wait_question = _wait_question(need, occ.need)
         need.reason = f"You want this done before {_lower_first(occ.need)} on {format_date(occ.next_need_date)}, so book soon."
     elif stated is not None or (x["do_by"] and x["do_by"] >= today):
         by = stated or x["do_by"]
@@ -813,6 +917,20 @@ class DailyLimit:
             self.path.write_text(json.dumps({"date": today.isoformat(), "count": count + 1}), encoding="utf-8")
             return True
 
+    def give_back(self, today: date) -> None:
+        """Undo one count, for a call that failed or timed out: a failed call does not use up the day's cap."""
+        with self._lock:
+            try:
+                state = json.loads(self.path.read_text(encoding="utf-8"))
+            except (OSError, ValueError):
+                return
+            if state.get("date") == today.isoformat() and state.get("count", 0) > 0:
+                state["count"] -= 1
+                try:
+                    self.path.write_text(json.dumps(state), encoding="utf-8")
+                except OSError:
+                    pass
+
 
 def log_request(
     log_dir: Path, status: str, input_length: int, needs: list[Need], removed: bool, answers_used: int = 0
@@ -883,7 +1001,8 @@ def make_plan(
     def finish(status: str, needs: list[Need] | None = None, removed: bool = False) -> Result:
         needs = needs or []
         log_request(log_dir, status, length, needs, removed, used)
-        return Result(status, MESSAGES.get(status, ""), needs, removed, used)
+        message = UPDATE_FAILED if used and status in FAILED_STATUSES else MESSAGES.get(status, "")
+        return Result(status, message, needs, removed, used)
 
     if not raw_note.strip():
         return finish("empty")
@@ -900,12 +1019,15 @@ def make_plan(
     try:
         raw = caller(for_model, today, cycles)
     except ModelError as exc:
+        limiter.give_back(today)  # a failed call is not counted against the daily cap
         return finish(exc.kind if exc.kind in MESSAGES else "error", removed=removed)
     except Exception:
+        limiter.give_back(today)
         return finish("error", removed=removed)
     try:
-        off_topic, needs = parse_plan(raw, today, cycles, refs)
+        off_topic, needs = parse_plan(raw, today, cycles, refs, answers=list(answers or []))
     except (ValueError, TypeError):
+        limiter.give_back(today)
         return finish("bad_output", removed=removed)
     if off_topic or not needs:
         return finish("off_topic", removed=removed)

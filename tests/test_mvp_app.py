@@ -115,7 +115,8 @@ def test_page_shows_the_occasion_link_and_hides_the_window_line_when_unknown(tmp
     assert "aim to have it done by **5 Jun 2030**" in page
     assert "repair that is already happening, not something to schedule" in page
     assert not any("Window check" in c.value for c in at.caption)  # no repeating need has enough dates
-    assert "Do you want any sofa deep clean before guests visiting?" in page  # the occasion card's own question
+    assert "Do you want any sofa deep clean before guests visiting?" not in page  # it is already in the plan
+    assert "Can sofa deep clean wait until after guests visiting?" in page  # the question sits on the sofa's card
     assert len(at.text_input) == 1  # ...with somewhere to answer it
 
 
@@ -156,7 +157,7 @@ def test_page_shows_how_a_time_word_was_read_and_keeps_the_occasion_as_its_own_c
     assert 'Assuming "last summer" means summer ' in page and 'Assuming "in two weeks" means ' in page
     assert "Time words resolved by the app" in sent[0]  # the AI was given the resolved meanings
     assert "**Guests visiting**" in page and "**Sofa deep clean**" in page and "**AC service**" in page  # separate cards
-    assert "Do you want any sofa deep clean before guests visiting?" in page
+    assert "Do you want any sofa deep clean before guests visiting?" not in page
 
 
 # ---------------------------------------------------------------- friendly messages, never an error page
@@ -190,3 +191,57 @@ def test_an_api_failure_shows_a_friendly_message_without_details(tmp_path, monke
     # and the log line has no error text either
     log = (tmp_path / "requests.jsonl").read_text(encoding="utf-8")
     assert "sk-ant" not in log and '"status": "error"' in log
+
+
+# ---------------------------------------------------------------- updating the plan
+def _guests_and_door():
+    from datetime import date, timedelta
+
+    guests_day = date.today() + timedelta(days=40)  # a real, near date, so the answer can move the card
+    return [
+        _need(need="Guests visiting", type="occasion", decision="nudge_later", nudge_date=(guests_day - timedelta(days=5)).isoformat(),
+              next_need_date=guests_day.isoformat(), date_from_note=True, reason="They arrive soon."),
+        _need(need="Fix cabinet door", type="one_off", decision="skip", before_occasion=True, occasion_name="Guests visiting"),
+    ]
+
+
+def test_update_shows_one_line_note_and_the_answer_moves_that_card(tmp_path, monkeypatch):
+    sent = _fake_ai(monkeypatch, tmp_path, [{"off_topic": False, "needs": _guests_and_door()}])
+    at = _run()
+    at.button[0].click().run()
+    page = " ".join(m.value for m in at.markdown)
+    assert "Remind you now" in page and "Can fix cabinet door wait until after guests visiting?" in page
+    at.text_input[0].set_value("after the guests").run()
+    _buttons(at, "Update my plan")[0].click().run()
+    assert not at.exception and len(sent) == 2
+    assert "after the guests" in sent[1] and "Follow-up answers" in sent[1]  # the answer reached the prompt
+    assert any(s.value == "Updated using your answers." for s in at.success)
+    page = " ".join(m.value for m in at.markdown)
+    from datetime import date, timedelta
+
+    assert f"Remind you later: {advisor.format_date(date.today() + timedelta(days=41))}" in page
+    assert "You said this can wait" in page
+
+
+def test_a_failed_update_keeps_the_plan_shows_a_message_and_is_not_counted(tmp_path, monkeypatch):
+    monkeypatch.setattr(advisor, "LOG_DIR", tmp_path)
+    limiter = advisor.DailyLimit(tmp_path / "count.json", 50)
+    monkeypatch.setattr(advisor, "_default_limit", limiter)
+    calls = []
+
+    def flaky(note, today, cycles):
+        calls.append(note)
+        if len(calls) == 1:
+            return {"off_topic": False, "needs": _guests_and_door()}
+        raise advisor.ModelError("timeout")
+
+    monkeypatch.setattr(advisor, "call_model", flaky)
+    at = _run()
+    at.button[0].click().run()
+    at.text_input[0].set_value("not this week").run()
+    _buttons(at, "Update my plan")[0].click().run()
+    assert not at.exception and not at.error
+    assert any(w.value == "I couldn't update the plan, please try again." for w in at.warning)
+    assert any("Fix cabinet door" in m.value for m in at.markdown)  # the earlier plan is still on the page
+    count = __import__("json").loads((tmp_path / "count.json").read_text())["count"]
+    assert count == 1  # the failed update did not use up a request

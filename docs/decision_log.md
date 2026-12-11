@@ -832,3 +832,33 @@ deadline-driven plan matches how I actually use a reminder: before the occasion,
 **Tests.** Hinglish note with guests: cabinet door, organising help and sofa all "Remind you now"; the tap still
 "Nothing to schedule"; no-deadline and stated-date cases; no cycle on one-offs. 87 tests pass.
 
+## D22. Fewer pointless questions, an update that cannot hang silently, and steadier answers
+
+**Questions.** I stopped the occasion card asking "Do you want any X before <occasion>?" about a service that is
+already in my plan, because that need already has its own card, so the question felt like the app had not read my
+note. The occasion card now asks only about services the note did not mention (up to three, offered by the AI).
+A need that is linked to an occasion gets its own question on its own card: "Can <need> wait until after
+<occasion>?". It is not asked when the need is already overdue by its own cycle, because then waiting is not a real
+option and the answer would change nothing.
+
+**Answers change the card.** "not this week" moves the need to next Monday. "after the guests" (or a plain yes)
+moves it to the day after the occasion. A plain "no" changes nothing. The code works out these dates itself, and
+falls back to the date the AI gives for other wording. A put-off need always shows "Remind you later" with its date,
+even when the date is within 14 days, because "Remind you now" next to "not this week" would contradict what I said.
+This is the one exception to the 14-day rule from D18. After a good update the page says "Updated using your answers."
+
+**Why the update could show the spinner and then nothing.** I could not reproduce this with a real key, so this is
+my best explanation, not a confirmed one. (1) The model call allowed 30 seconds and one retry, so a slow call could
+sit for over a minute. (2) Streamlit stops the running script when another box or button is touched, so typing in
+a box or clicking again while a call was running threw the finished result away. (3) A failed update replaced the
+plan with an error, so the page looked emptied. Fixes: one attempt with a 25-second limit; the buttons and boxes are
+switched off while a call runs; a failed or timed-out update keeps the earlier plan and says "I couldn't update the
+plan, please try again."; and a failed call is given back to the daily cap, so failures do not use it up.
+
+**Consistency.** Plan and update calls now ask for temperature 0. If the model refuses that setting, the call is
+repeated once without it. `python -m mvp.tools.consistency "<note>" -n 10` runs one note N times and reports how often
+each need got the same decision, so I can measure it instead of guessing. It makes real calls and uses its own counter.
+
+**Not checked.** Whether the real model accepts temperature 0, and the switched-off buttons in a real browser, since
+the tests use a fake AI and Streamlit's test runner. I should try both once on the deployed app.
+

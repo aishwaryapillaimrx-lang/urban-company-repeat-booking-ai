@@ -33,8 +33,12 @@ TYPE_LABELS = {
 }
 
 ss = st.session_state
-for key, default in (("result", None), ("base_note", ""), ("answers", []), ("question_keys", []), ("do_update", False)):
+for key, default in (
+    ("result", None), ("base_note", ""), ("answers", []), ("question_keys", []), ("pending", None), ("notice", None),
+    ("note_box", advisor.EXAMPLE_NOTE),
+):
     ss.setdefault(key, default)
+BUSY = ss["pending"] is not None  # while a call runs, the buttons and boxes are switched off so clicks cannot stack up
 
 
 def nice_date(d: date) -> str:  # "1 Feb 2027", the same format everywhere
@@ -46,8 +50,12 @@ def decision_text(decision: str, when: date | None) -> str:
     return f"{label}: {nice_date(when)}" if decision == "nudge_later" and when else label
 
 
+def request_plan() -> None:
+    ss["pending"] = "plan"
+
+
 def request_update() -> None:
-    ss["do_update"] = True
+    ss["pending"] = "update"
 
 
 def show_card(need: advisor.Need, index: int, needs: list[advisor.Need]) -> None:
@@ -71,15 +79,21 @@ def show_card(need: advisor.Need, index: int, needs: list[advisor.Need]) -> None
                 st.markdown(f"*{question}*")
                 box = f"occ_{index}_{j}"
                 st.text_input("Your answer", key=box, max_chars=advisor.MAX_ANSWER_CHARS, label_visibility="collapsed",
-                              placeholder="Type your answer here")
+                              placeholder="Type your answer here", disabled=BUSY)
                 ss["question_keys"].append((box, question))
+        if need.can_wait_question:  # asked on the need's own card, because the answer would change its decision
+            st.markdown(f"*{need.can_wait_question}*")
+            box = f"wait_{index}_{abs(hash(need.can_wait_question)) % 10**8}"
+            st.text_input("Your answer", key=box, max_chars=advisor.MAX_ANSWER_CHARS, label_visibility="collapsed",
+                          placeholder='For example: "not this week" or "after the guests"', disabled=BUSY)
+            ss["question_keys"].append((box, need.can_wait_question))
         if need.decision == "ask_followup" and need.followup_question:
             st.markdown(f"*{need.followup_question}*")
             # Every question has somewhere to answer.
             box = f"ans_{index}_{abs(hash(need.followup_question)) % 10**8}"
             st.text_input(
                 "Your answer", key=box, max_chars=advisor.MAX_ANSWER_CHARS, label_visibility="collapsed",
-                placeholder="Type your answer here",
+                placeholder="Type your answer here", disabled=BUSY,
             )
             ss["question_keys"].append((box, need.followup_question))
             if need.assumed and need.assumption:
@@ -103,33 +117,20 @@ st.markdown(
 
 note = st.text_area(
     "Your note",
-    value=advisor.EXAMPLE_NOTE,
+    key="note_box",
     max_chars=advisor.MAX_INPUT_CHARS,
     height=140,
     help=f"Up to {advisor.MAX_INPUT_CHARS} characters. English, Hindi or Hinglish is fine.",
+    disabled=BUSY,
 )
 st.caption("Please don't type phone numbers, emails or addresses. If you do, they're removed before the AI sees the note, and the note itself is never stored.")
-
-update_message = ""
-if st.button("Make my plan", type="primary"):
-    ss["do_update"] = False
-    ss["answers"], ss["base_note"] = [], note
-    with st.spinner("Reading your note…"):
-        ss["result"] = advisor.make_plan(note)
-elif ss["do_update"]:
-    ss["do_update"] = False
-    given = {q: ss.get(k, "").strip() for k, q in ss["question_keys"] if ss.get(k, "").strip()}
-    if not given:
-        update_message = "Type an answer in at least one box first."
-    else:
-        merged = dict(ss["answers"])
-        merged.update(given)
-        ss["answers"] = list(merged.items())[-advisor.MAX_ANSWERS:]
-        with st.spinner("Updating your plan…"):
-            ss["result"] = advisor.make_plan(ss["base_note"], answers=ss["answers"])
+st.button("Make my plan", type="primary", on_click=request_plan, disabled=BUSY)
 
 result = ss["result"]
 ss["question_keys"] = []
+notice, ss["notice"] = ss["notice"], None
+if notice:
+    {"warning": st.warning, "success": st.success}[notice[0]](notice[1])
 if result is not None:
     if result.status != "ok":
         st.warning(result.message)
@@ -145,7 +146,29 @@ if result is not None:
         for i, need in enumerate(result.needs):
             show_card(need, i, result.needs)
         if ss["question_keys"]:
-            if update_message:
-                st.warning(update_message)
-            st.button("Update my plan", on_click=request_update)
+            st.button("Update my plan", on_click=request_update, disabled=BUSY)
         st.caption("This is the AI's judgement, not a fact. Check it against what you know about your home.")
+
+# The call itself runs last, after the page is drawn with everything switched off, then the page is redrawn.
+if BUSY:
+    kind, ss["pending"] = ss["pending"], None
+    if kind == "plan":
+        ss["answers"], ss["base_note"] = [], note
+        with st.spinner("Reading your note…"):
+            ss["result"] = advisor.make_plan(note)
+    else:
+        given = {q: ss.get(k, "").strip() for k, q in ss["question_keys"] if ss.get(k, "").strip()}
+        if not given:
+            ss["notice"] = ("warning", "Type an answer in at least one box first.")
+        else:
+            merged = dict(ss["answers"])
+            merged.update(given)
+            answers = list(merged.items())[-advisor.MAX_ANSWERS:]
+            with st.spinner("Updating your plan…"):
+                updated = advisor.make_plan(ss["base_note"], answers=answers)
+            if updated.status == "ok":
+                ss["answers"], ss["result"] = answers, updated
+                ss["notice"] = ("success", "Updated using your answers.")
+            else:  # keep the plan that is already on the page, and say plainly that the update did not happen
+                ss["notice"] = ("warning", updated.message if updated.status in ("limit", "no_key") else advisor.UPDATE_FAILED)
+    st.rerun()

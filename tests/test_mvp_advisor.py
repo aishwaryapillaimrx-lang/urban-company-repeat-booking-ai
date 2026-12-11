@@ -179,6 +179,7 @@ def test_prompt_states_the_hard_rules():
 ALLOWED_IMPORTS = {
     "__future__", "ast", "dataclasses", "datetime", "json", "os", "pathlib", "re", "sys", "threading", "typing",
     "streamlit", "anthropic", "mvp",
+    "argparse", "tempfile", "collections",  # the consistency script: counting and a temporary folder, nothing else
 }
 FORBIDDEN_WORDS = ("send", "email", "smtp", "sms", "whatsapp", "twilio", "webhook", "book", "dial", "notify")
 
@@ -533,7 +534,7 @@ def test_guests_in_two_weeks_gets_its_own_card_with_a_question_about_services(tm
     assert occasion[0].next_need_date == date(2026, 12, 25)  # two weeks from 11 Dec, worked out in code
     assert occasion[0].time_note == 'Assuming "in two weeks" means 25 Dec 2026.'
     assert "sofa" not in occasion[0].reason.lower()
-    assert advisor.occasion_questions(occasion[0], r.needs) == ["Do you want any sofa deep clean before guests visiting?"]
+    assert advisor.occasion_questions(occasion[0], r.needs) == []  # the sofa is in the plan: no question about it
     service = [n for n in r.needs if n.type == "cycle"][0]
     assert service.occasion == "Guests visiting" and service.need == "Sofa deep clean"  # still its own card too
 
@@ -711,3 +712,112 @@ def test_one_off_with_a_stated_date_is_remind_now_and_the_tap_case_still_skips(t
 def test_one_off_is_not_in_the_cycle_file_and_the_prompt_defines_it():
     assert "one_off" in advisor.TYPES and "one_off" in advisor.build_system_prompt(TODAY, {})
     assert "one_off" not in (ROOT / "mvp" / "services_cycles.json").read_text(encoding="utf-8")
+
+
+# ---------------------------------------------------------------- questions, failures, answers, consistency
+def guests_card(**kw):
+    return need(need="Guests visiting", type="occasion", decision="nudge_later", nudge_date="2026-12-14",
+                next_need_date="2026-12-22", last_service_date=None, date_from_note=True, reason="Guests arrive.", **kw)
+
+
+def test_occasion_asks_only_about_services_the_note_did_not_mention(tmp_path):
+    guests = guests_card(suggested_services=["Sofa deep clean", "Bathroom cleaning", "Fresh paint", "Carpet cleaning"])
+    sofa = sofa_need(before_occasion=True, occasion_name="Guests visiting", do_by="2026-12-20")
+    r = plan2([guests, sofa], tmp_path, note="Guests on 22 Dec. Sofa clean.")
+    occ = [n for n in r.needs if n.type == "occasion"][0]
+    qs = advisor.occasion_questions(occ, r.needs)
+    assert not any("sofa" in q.lower() for q in qs)  # already in the plan, so never asked
+    assert qs == ["Do you want any bathroom cleaning before guests visiting?",
+                  "Do you want any fresh paint before guests visiting?"]  # only the first three suggestions count
+
+
+def test_need_specific_question_sits_on_the_need_and_not_when_it_is_overdue_anyway(tmp_path):
+    sofa = sofa_need(before_occasion=True, occasion_name="Guests visiting", do_by="2026-12-20", last_service_date="2026-09-15")
+    old = sofa_need(need="Sofa deep clean", before_occasion=True, occasion_name="Guests visiting", last_service_date="2025-01-01")
+    r1 = plan2([guests_card(), sofa], tmp_path)
+    assert [n for n in r1.needs if n.type == "cycle"][0].can_wait_question == "Can sofa deep clean wait until after guests visiting?"
+    r2 = plan2([guests_card(), old], tmp_path)
+    assert [n for n in r2.needs if n.type == "cycle"][0].can_wait_question is None  # overdue: waiting would not help
+    assert [n for n in r1.needs if n.type == "occasion"][0].can_wait_question is None
+
+
+def deferred(answer, tmp_path, name="Fix cabinet door"):
+    raws = [guests_card(), one_off(name, before_occasion=True, occasion_name="Guests visiting")]
+    q = f"Can {name[0].lower() + name[1:]} wait until after guests visiting?"
+    limiter = advisor.DailyLimit(tmp_path / "c.json", 50)
+    sent = []
+
+    def caller(note, today, cycles):
+        sent.append(note)
+        return {"off_topic": False, "needs": raws}
+
+    r = advisor.make_plan("Guests 22 Dec. Cabinet door.", today=TODAY2, caller=caller, limiter=limiter, log_dir=tmp_path,
+                          cycles={}, answers=[(q, answer)])
+    return r, sent
+
+
+def test_answers_reach_the_prompt_and_change_the_decision_and_date_on_that_card(tmp_path):
+    r, sent = deferred("after the guests", tmp_path)
+    assert "Follow-up answers" in sent[0] and "after the guests" in sent[0] and "wait until after guests visiting" in sent[0]
+    n = [x for x in r.needs if x.need == "Fix cabinet door"][0]
+    assert n.decision == "nudge_later" and n.nudge_date == date(2026, 12, 23)  # the day after the guests
+    assert n.reason == "You said this can wait, so the reminder is set for 23 Dec 2026."
+    assert n.occasion is None and n.can_wait_question is None
+    r, _ = deferred("not this week", tmp_path)
+    n = [x for x in r.needs if x.need == "Fix cabinet door"][0]
+    assert n.decision == "nudge_later" and n.nudge_date == date(2026, 12, 14)  # Friday 11 Dec -> Monday 14 Dec
+    r, _ = deferred("No, it has to be done before", tmp_path)
+    n = [x for x in r.needs if x.need == "Fix cabinet door"][0]
+    assert n.decision == "nudge_now" and n.occasion == "Guests visiting"  # a no changes nothing
+
+
+def test_a_failed_or_timed_out_call_is_not_counted_and_says_so(tmp_path):
+    limiter = advisor.DailyLimit(tmp_path / "c.json", 2)
+
+    def timeout(note, today, cycles):
+        raise advisor.ModelError("timeout")
+
+    def other(note, today, cycles):
+        raise RuntimeError("boom")
+
+    for caller in (timeout, other, timeout, other):  # more failures than the cap: none of them used it up
+        r = advisor.make_plan("a note", today=TODAY2, caller=caller, limiter=limiter, log_dir=tmp_path, cycles={})
+        assert r.status in ("timeout", "error")
+    assert limiter.take(TODAY2) and limiter.take(TODAY2) and not limiter.take(TODAY2)
+    r = advisor.make_plan("a note", today=TODAY2, caller=timeout, limiter=advisor.DailyLimit(tmp_path / "d.json", 5),
+                          log_dir=tmp_path, cycles={}, answers=[("Q?", "a")])
+    assert r.message == "I couldn't update the plan, please try again."
+
+
+def test_the_real_call_has_a_time_limit_one_attempt_and_temperature_zero(monkeypatch):
+    seen = {}
+
+    class Messages:
+        def create(self, **kw):
+            seen["create"] = kw
+            raise TimeoutError("slow")
+
+    class Client:
+        def __init__(self, **kw):
+            seen["client"] = kw
+            self.messages = Messages()
+
+    import anthropic
+    monkeypatch.setattr(anthropic, "Anthropic", Client)
+    monkeypatch.setenv("CLAUDE_API_KEY", "test-key")
+    try:
+        advisor.call_model("note", TODAY2, {})
+        raise AssertionError("should have raised")
+    except advisor.ModelError as exc:
+        assert exc.kind == "timeout"
+    assert seen["client"]["timeout"] <= 30 and seen["client"]["max_retries"] == 0
+    assert seen["create"]["temperature"] == 0
+
+
+def test_consistency_summary_reports_how_often_each_decision_repeats():
+    from mvp.tools.consistency import summarise
+
+    runs = [{"Sofa": "nudge_now", "Tap": "skip"}, {"Sofa": "nudge_now", "Tap": "skip"}, {"Sofa": "nudge_later"}]
+    rows = {r["need"]: r for r in summarise(runs)}
+    assert rows["Sofa"]["same_pct"] == 67 and rows["Sofa"]["top"] == "nudge_now" and rows["Sofa"]["seen"] == 3
+    assert rows["Tap"]["same_pct"] == 100 and rows["Tap"]["seen"] == 2
