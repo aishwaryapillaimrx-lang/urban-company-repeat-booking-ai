@@ -442,3 +442,33 @@ def add_missing_evidence(note: str, raw):
             if isinstance(x, dict) and "evidence" not in x:
                 x["evidence"] = guess_evidence(note, str(x.get("need") or ""))
     return raw
+
+
+# ---------------------------------------------------------------- repairs need a concrete fault; habits are not repairs (D34)
+# A concrete fault or object that is broken, in English, Hinglish (Latin letters) and Hindi (Devanagari). Plain word
+# starts are used for the Devanagari words, because \b does not work reliably around Devanagari vowel signs.
+FAULT = re.compile(
+    r"\b(?:broke\w*|broken|leak\w*|drip\w*|noisy|noise|rattl\w*|squeak\w*|stuck|jam\w*|clog\w*|block(?:ed|age)|flicker\w*|spark\w*"
+    r"|not\s+working|stopped\s+working|doesn'?t\s+work|won'?t\s+(?:start|turn|open|close)|dead|hinge|loose|cracked?|crack\w*|burst|short[\s-]?circuit\w*"
+    r"|smell\w*|burning|smok\w*|overflow\w*|seep\w*|damp|fix\w*|repair\w*|replace\w*|tap|faucet|pipe|drain|fan|switch|socket|plug|lock|door|window"
+    r"|geyser|fridge|washing\s+machine|chimney|light|bulb|wire|wiring|toota|tooti|tut\s+gaya|tapak\w*|aawaz|awaaz|khadkhad\w*|atka\w*|atak\w*"
+    r"|kharab|kaam\s+nahi|band\s+ho|chal\s+nahi|jam\s+ho\w*|chingari|marammat|theek\s+karna|badalna|nal|pankha|darwaza|khidki)\b"
+    r"|टूट|लीक|टपक|खराब|आवाज|अटक|जाम|काम\s+नहीं|बंद|चिंगारी|मरम्मत|ठीक\s+कर|बदल|नल|पंखा|दरवाज|खिड़की|बिजली|पाइप|नाली",
+    re.I,
+)
+# A habit, a feeling or a worry: not a thing that is broken.
+HABIT = re.compile(
+    r"\b(?:never\s+(?:remember|get\s+around|have\s+time)\w*|always\s+(?:forget|late|miss|delay|put)\w*|keep\s+forgetting|forget\w*|forgot\w*"
+    r"|(?:always|usually|often)\s+late|too\s+late|last\s+minute|worr(?:y|ied|ies)|stress\w*|anxious|nervous|overwhelm\w*|lazy|procrastinat\w*"
+    r"|bhool\w*|bhul\w*|yaad\s+nahi|yaad\s+nahin|hamesha\s+late|chinta|tension|ghabra\w*|taal\w*)\b"
+    r"|भूल|याद\s+नहीं|चिंता|हमेशा\s+देर|टाल|घबरा|परेशान",
+    re.I,
+)
+
+
+def names_a_fault(text: str) -> bool:
+    return bool(FAULT.search(text or "") or URGENT.search(text or ""))
+
+
+def is_habit(text: str) -> bool:
+    return bool(HABIT.search(text or ""))

@@ -443,6 +443,7 @@ def parse_plan(
         parsed.append((need, extra))
     stats = stats if stats is not None else {}
     parsed = _keep_evidenced(parsed, note, cycles, stats)  # a need with no evidence in the note is dropped
+    parsed, forgetful = _drop_habits(parsed, stats)  # habits and feelings are not repairs
     for need, extra in parsed:  # relative time words are resolved first, so dates are final before linking
         _apply_time_ref(need, extra, refs or [], cycles.get(need.service_key) if need.service_key else None, today)
     occasions = [n for n, _ in parsed if n.type == "occasion" and n.next_need_date and n.next_need_date >= today]
@@ -454,6 +455,8 @@ def parse_plan(
         _apply_wait_answers(need, extra, answers or [], occasions, today)
     _finish_occasions(needs, cycles, note)
     situation = _situation_card(needs, note)
+    if forgetful:
+        needs.append(_forgetful_card())
     if not needs and not raw.get("off_topic"):
         needs.append(_which_service_card())  # never an empty plan, and never "off topic" unless the model said so
     for n in needs:
@@ -548,6 +551,33 @@ def _keep_evidenced(parsed: list, note: str, cycles: dict, stats: dict) -> list:
         seen.add(ident)
         result.append((need, x))
     return result
+
+
+def _drop_habits(parsed: list, stats: dict) -> tuple[list, bool]:
+    """A repair, a breakdown or an urgent card needs a concrete fault or object in its evidence (broken, leaking,
+    noisy, stuck, not working...). A habit or a feeling ("I never remember to book things", "I am always late") is not a
+    fault: it makes no repair card. Returns the cards that stay and whether a "what do you forget" question is needed."""
+    kept, forgetful = [], False
+    for need, x in parsed:
+        quoted = f"{x['evidence']} {need.need}"
+        if need.type in ("repair", "reactive", "one_off") and not rules.names_a_fault(x["evidence"]):
+            if rules.is_habit(quoted) or need.type != "one_off":
+                if rules.is_habit(quoted):
+                    forgetful = True
+                    stats["habit_not_a_fault"] = stats.get("habit_not_a_fault", 0) + 1
+                    continue
+                need.type = "one_off"  # no concrete fault is named, so it is not a repair
+        kept.append((need, x))
+    return kept, forgetful
+
+
+def _forgetful_card() -> Need:
+    return Need(
+        need="Services you forget to book", type="unclear", decision="ask_followup", reason_locked=True, confidence="low",
+        reason="You said you often forget or put off booking.",
+        followup_question="Which services do you most often forget to book?",
+        assumed=True, assumed_decision="skip", assumption="Assuming nothing is due until you tell me which ones.",
+    )
 
 
 def _which_service_card() -> Need:
@@ -1028,7 +1058,9 @@ def _apply_one_off(need: Need, x: dict, occasions: list[Need], today: date) -> N
         if x["already_arranged"] and rules.arranged_in_note(x["note"]):
             need.decision, need.reason, need.urgent = "skip", REPAIR_ARRANGED_REASON, False
             return
-        need.urgent = need.type == "reactive" or x["urgent"] or rules.is_urgent(need.need)
+        # Urgent only for a concrete fault with emergency wording, never for the type alone.
+        fault = rules.names_a_fault(x["evidence"]) or rules.names_a_fault(need.need)
+        need.urgent = fault and (x["urgent"] or rules.is_urgent(need.need) or rules.is_urgent(x["evidence"]))
         if need.urgent:
             need.decision, need.reason = "nudge_now", REPAIR_URGENT_REASON
             return

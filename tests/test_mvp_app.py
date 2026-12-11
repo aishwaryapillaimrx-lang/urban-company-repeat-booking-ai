@@ -104,7 +104,8 @@ def test_page_shows_the_occasion_link_and_hides_the_window_line_when_unknown(tmp
               next_need_date="2030-06-10", date_from_note=True, reason="They arrive on the 10th."),
         _need(need="Sofa deep clean", before_occasion=True, occasion_name="Guests visiting", do_by="2030-06-05",
               reason="Do it before they arrive."),
-        _need(need="Dripping tap", type="reactive", decision="nudge_now", reason="Fix it."),
+        _need(need="Dripping tap", type="reactive", decision="nudge_now", reason="Fix it.", urgent=True,
+              evidence="the tap is dripping"),
     ]
     _fake_ai(monkeypatch, tmp_path, [{"off_topic": False, "needs": needs}])
     at = _run()

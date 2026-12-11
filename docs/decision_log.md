@@ -1131,3 +1131,20 @@ give identical plans. Unclear "done sometime" notes give the question in all thr
 
 **Not done.** The model can still quote wrongly on purpose to pass the check, and a mocked test cannot show how often it
 quotes badly. The real model has not been run.
+
+
+## D34. Habits and feelings are not repairs
+
+**What.** A card can be a repair, a breakdown or urgent only if its evidence names a concrete fault or object (broken,
+leaking, noisy, stuck, not working, a tap, a door...), in English, Hinglish or Hindi. A habit or a feeling ("I never
+remember to book things", "I am always late booking", "main hamesha bhool jaati hoon", "चिंता रहती है") makes no repair card.
+Instead there is one question card: "Which services do you most often forget to book?", with the assumption that nothing
+is due until I say which. A repair-typed card with no fault and no habit wording becomes a plain one-off. Urgent needs a
+concrete fault plus emergency wording (or the model's urgent flag); the type "breakdown" alone no longer means urgent.
+
+**Why.** Turning "I worry about being late" into an urgent repair is a false alarm that makes the advisor look unreliable.
+
+**Test.** Habit notes in all three languages, as repair, breakdown or one-off, give only the question; two habits give one
+question; real faults still give repair and urgent cards; a stuck door is "Book it soon", not urgent.
+
+**Not done.** The fault word lists are not complete in Hinglish and Hindi; the model's evidence decides what gets checked.

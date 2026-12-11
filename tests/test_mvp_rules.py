@@ -501,3 +501,53 @@ def test_off_topic_is_only_shown_when_the_model_says_so(tmp_path):
     # nothing matches the note, but the model did not call it off topic: one question, not the polite refusal
     r = run("Kuch kaam hai ghar mein", [raw("Sofa deep clean", service_key="sofa_deep_clean", evidence="sofa ki safai")], tmp_path, cycles=REAL)
     assert r.status == "ok" and r.needs[0].decision == "ask_followup" and "Which" in r.needs[0].followup_question
+
+
+# ---------------------------------------------------------------- PROBLEM B: habits and feelings are not repairs (D34)
+HABIT_NOTES = [
+    ("I never remember to book things for the house.", "never remember to book things"),
+    ("I am always late booking anything, it worries me.", "always late booking anything"),
+    ("Ghar ke kaam book karna mujhe hamesha yaad nahi rehta, bahut tension hai.", "book karna mujhe hamesha yaad nahi rehta"),
+    ("मैं घर की सर्विस बुक करना हमेशा भूल जाती हूँ, चिंता रहती है।", "बुक करना हमेशा भूल जाती हूँ"),
+]
+
+
+def test_a_habit_or_a_feeling_never_becomes_a_repair_or_urgent_card_in_any_language(tmp_path):
+    for note, ev in HABIT_NOTES:
+        for typ in ("repair", "reactive", "one_off"):
+            r = run(note, [raw("Urgent repair", typ, urgent=True, evidence=ev)], tmp_path, cycles=REAL)
+            assert r.status == "ok" and len(r.needs) == 1, (note, typ)
+            n = r.needs[0]
+            assert n.type == "unclear" and n.decision == "ask_followup" and not n.urgent, (note, typ)
+            assert n.followup_question == "Which services do you most often forget to book?"
+            assert n.assumption == "Assuming nothing is due until you tell me which ones."
+
+
+def test_two_habit_needs_give_one_question_and_real_cards_stay(tmp_path):
+    note = "I never remember to book anything. The tap in the kitchen is leaking."
+    needs = [raw("Forgetful booking", "repair", evidence="never remember to book anything"),
+             raw("Late booking", "one_off", evidence="never remember to book"),
+             raw("Leaking kitchen tap", "repair", evidence="tap in the kitchen is leaking")]
+    r = run(note, needs, tmp_path, cycles=REAL)
+    assert sorted(n.type for n in r.needs) == ["repair", "unclear"]
+    assert [n for n in r.needs if n.type == "repair"][0].decision == "nudge_now"
+
+
+def test_real_faults_still_become_repair_and_urgent_cards_in_all_three_languages(tmp_path):
+    cases = [
+        ("Water is leaking from the ceiling badly.", "water is leaking from the ceiling badly", "Ceiling leak", True),
+        ("Kitchen ka nal tapak raha hai, bahut aawaz bhi.", "nal tapak raha hai", "Dripping tap", False),
+        ("बाथरूम का दरवाज़ा टूट गया है।", "बाथरूम का दरवाज़ा टूट गया है", "Broken bathroom door", False),
+        ("The fan is rattling loudly.", "fan is rattling loudly", "Rattling fan", False),
+        ("Sparking socket in the study.", "Sparking socket in the study", "Sparking socket", True),
+    ]
+    for note, ev, name, urgent in cases:
+        n = run(note, [raw(name, "repair", evidence=ev)], tmp_path, cycles=REAL).needs[0]
+        assert n.type == "repair" and n.decision == "nudge_now" and bool(n.urgent) == urgent, note
+        assert n.reason == ("This looks urgent, so book it now." if urgent else "Book it soon."), note
+
+
+def test_a_repair_type_does_not_make_a_card_urgent_without_emergency_wording(tmp_path):
+    note = "The wardrobe door is stuck."
+    n = run(note, [raw("Stuck wardrobe door", "reactive", evidence="wardrobe door is stuck")], tmp_path, cycles=REAL).needs[0]
+    assert n.decision == "nudge_now" and not n.urgent and n.reason == "Book it soon."

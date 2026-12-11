@@ -70,8 +70,9 @@ def test_window_note_inside_and_unknown():
 
 
 def test_an_urgent_breakdown_is_now_with_the_urgent_flag_and_never_called_already_happening(tmp_path):
-    bad = need(need="Dripping tap", type="reactive", decision="skip", nudge_date=None, reason="Already happening!")
-    r = plan("the tap is dripping", fake([bad]), tmp_path)
+    bad = need(need="Dripping tap", type="reactive", decision="skip", nudge_date=None, reason="Already happening!", urgent=True,
+               evidence="the tap is leaking water everywhere")
+    r = plan("the tap is leaking water everywhere", fake([bad]), tmp_path)
     n = r.needs[0]
     assert r.status == "ok" and n.decision == "nudge_now" and n.urgent
     assert "already happening" not in n.reason and "adds nothing" not in n.reason and n.window_note == ""
@@ -684,7 +685,7 @@ def test_hinglish_note_one_offs_and_sofa_with_a_deadline_are_remind_now(tmp_path
             service("Sofa deep clean"),
             one_off("Fix cabinet door", before_occasion=True, occasion_name="Guests visiting", do_by="2026-12-20"),
             one_off("Organising help", before_occasion=True, occasion_name="Guests visiting"),
-            need(need="Leaking tap", type="reactive", decision="nudge_now", nudge_date=None, reason="Fix it")]
+            need(need="Leaking tap", type="reactive", decision="nudge_now", nudge_date=None, reason="Fix it", urgent=True)]
     r = plan(HINGLISH, fake(raws), tmp_path)
     by = {n.need: n for n in r.needs}
     for name in ("Fix cabinet door", "Organising help"):
