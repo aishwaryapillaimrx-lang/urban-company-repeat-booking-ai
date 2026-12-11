@@ -112,12 +112,31 @@ def show_card(need: advisor.Need, index: int, needs: list[advisor.Need]) -> None
             st.caption(need.window_note)
 
 
+SUBTITLE = "A concept for Urban Company. An independent prototype, not affiliated with or endorsed by Urban Company."
+# Invented notes that only fill the note box. Choosing one makes no model call; the note goes through the same
+# 800-character limit, personal-detail removal and daily cap as any typed note when "Make my plan" is pressed.
+EXAMPLES = (
+    ("English", "Sofa deep clean in September, AC serviced last summer, guests coming in two weeks, the tap is dripping."),
+    ("Hinglish", "Bathroom ki cleaning pichle mahine karwayi thi. Mehmaan agle hafte aa rahe hain aur geyser se awaaz aa rahi hai."),
+    ("Hindi", "सोफे की सफाई अक्टूबर में हुई थी, अगले हफ्ते मेहमान आ रहे हैं।"),
+    ("Missing detail", "I think the water purifier needs looking at, not sure when it was last done."),
+)
+
+
+def use_example(text: str) -> None:
+    ss["note_box"] = text[: advisor.MAX_INPUT_CHARS]
+
+
 st.title("Home-service timing advisor")
-st.caption(advisor.DISCLAIMER)
+st.caption(SUBTITLE)
 st.markdown(
     "Type what home services you've had and what's coming up. For each one, I'll say whether a reminder would "
     "help, and when. **I only advise: I never book anything and never contact anyone.**"
 )
+
+st.caption("Try an example (invented)")
+for column, (label, text) in zip(st.columns(4), EXAMPLES):
+    column.button(label, key=f"example_{label}", on_click=use_example, args=(text,), disabled=BUSY, use_container_width=True)
 
 note = st.text_area(
     "Your note",

@@ -18,9 +18,10 @@ def test_page_has_note_box_button_and_the_independence_line():
     at = _run()
     assert not at.exception
     assert at.text_area[0].value.startswith("Sofa deep clean")  # a short example note
-    assert [b.label for b in at.button] == ["Make my plan"]
+    assert [b.label for b in at.button] == ["English", "Hinglish", "Hindi", "Missing detail", "Make my plan"]
     texts = " ".join(c.value for c in at.caption) + " ".join(m.value for m in at.markdown)
-    assert "An independent prototype, not affiliated with Urban Company" in texts
+    assert "A concept for Urban Company. An independent prototype, not affiliated with or endorsed by Urban Company." in texts
+    assert at.title[0].value == "Home-service timing advisor"
     assert "never book anything and never contact anyone" in texts
     assert not at.text_input  # no login or email field
 
@@ -32,10 +33,10 @@ def test_empty_note_and_missing_key_show_plain_messages(tmp_path, monkeypatch):
     monkeypatch.setattr(advisor, "_default_limit", advisor.DailyLimit(tmp_path / "count.json", 50))
     at = _run()
     at.text_area[0].set_value("   ").run()
-    at.button[0].click().run()
+    _buttons(at, "Make my plan")[0].click().run()
     assert not at.exception and any("short note" in w.value for w in at.warning)
     at.text_area[0].set_value("Sofa deep clean next month").run()
-    at.button[0].click().run()
+    _buttons(at, "Make my plan")[0].click().run()
     assert not at.exception and any("API key" in w.value for w in at.warning)
 
 
@@ -74,7 +75,7 @@ def test_every_question_has_an_answer_box_and_update_reruns_the_plan(tmp_path, m
     done = _need(decision="nudge_now", reason="Serviced in June, so check it now.")
     sent = _fake_ai(monkeypatch, tmp_path, [{"off_topic": False, "needs": [ask]}, {"off_topic": False, "needs": [done]}])
     at = _run()
-    at.button[0].click().run()
+    _buttons(at, "Make my plan")[0].click().run()
     assert not at.exception
     assert len(at.text_input) == 1 and len(_buttons(at, "Update my plan")) == 1  # a box under the question
     page = " ".join(m.value for m in at.markdown)
@@ -92,7 +93,7 @@ def test_update_with_no_answer_asks_for_one_and_does_not_call_the_ai(tmp_path, m
     ask = _need(decision="ask_followup", followup_question="Which room?", assumed_decision="skip", assumption="Assuming the hall.")
     sent = _fake_ai(monkeypatch, tmp_path, [{"off_topic": False, "needs": [ask]}])
     at = _run()
-    at.button[0].click().run()
+    _buttons(at, "Make my plan")[0].click().run()
     _buttons(at, "Update my plan")[0].click().run()
     assert not at.exception and len(sent) == 1
     assert any("Type an answer in at least one box first." in w.value for w in at.warning)
@@ -109,7 +110,7 @@ def test_page_shows_the_occasion_link_and_hides_the_window_line_when_unknown(tmp
     ]
     _fake_ai(monkeypatch, tmp_path, [{"off_topic": False, "needs": needs}])
     at = _run()
-    at.button[0].click().run()
+    _buttons(at, "Make my plan")[0].click().run()
     assert not at.exception
     page = " ".join(m.value for m in at.markdown)
     assert "Before Guests visiting (10 Jun 2030):** Sofa deep clean (by 5 Jun 2030)" in page
@@ -135,7 +136,7 @@ def test_later_cards_show_a_human_date_and_no_iso_dates_appear(tmp_path, monkeyp
     _fake_ai(monkeypatch, tmp_path, [{"off_topic": False, "needs": needs}])
     at = _run()
     at.text_area[0].set_value(f"Sofa deep clean in {last:%B} and pest control please.").run()
-    at.button[0].click().run()
+    _buttons(at, "Make my plan")[0].click().run()
     assert not at.exception
     page = " ".join(m.value for m in at.markdown) + " " + " ".join(c.value for c in at.caption)
     assert f"Remind you later: {advisor.format_date(last + timedelta(days=180))}" in page  # last + 180 days, computed
@@ -155,7 +156,7 @@ def test_page_shows_how_a_time_word_was_read_and_keeps_the_occasion_as_its_own_c
     sent = _fake_ai(monkeypatch, tmp_path, [{"off_topic": False, "needs": needs}])
     at = _run()
     at.text_area[0].set_value("AC serviced last summer. Guests in two weeks. Sofa deep clean.").run()
-    at.button[0].click().run()
+    _buttons(at, "Make my plan")[0].click().run()
     assert not at.exception
     page = " ".join(m.value for m in at.markdown) + " " + " ".join(c.value for c in at.caption)
     assert 'Assuming "last summer" means summer ' in page and 'Assuming "in two weeks" means ' in page
@@ -169,9 +170,9 @@ def test_reaching_the_daily_cap_shows_a_friendly_message(tmp_path, monkeypatch):
     sent = _fake_ai(monkeypatch, tmp_path, [{"off_topic": False, "needs": [_need()]}])
     monkeypatch.setattr(advisor, "_default_limit", advisor.DailyLimit(tmp_path / "count.json", 1))  # cap of one a day
     at = _run()
-    at.button[0].click().run()
+    _buttons(at, "Make my plan")[0].click().run()
     assert not at.exception and not at.warning  # the first request works
-    at.button[0].click().run()
+    _buttons(at, "Make my plan")[0].click().run()
     assert not at.exception and len(sent) == 1  # the second never reached the AI
     messages = [w.value for w in at.warning]
     assert messages == ["This prototype has reached its limit for today. Please try again tomorrow."]
@@ -187,7 +188,7 @@ def test_an_api_failure_shows_a_friendly_message_without_details(tmp_path, monke
 
     monkeypatch.setattr(advisor, "call_model", broken)
     at = _run()
-    at.button[0].click().run()
+    _buttons(at, "Make my plan")[0].click().run()
     assert not at.exception and not at.error
     shown = " ".join(w.value for w in at.warning) + " ".join(m.value for m in at.markdown)
     assert "Something went wrong while making your plan. Please try again in a minute." in shown
@@ -216,7 +217,7 @@ def test_update_shows_one_line_note_and_the_answer_moves_that_card(tmp_path, mon
     sent = _fake_ai(monkeypatch, tmp_path, [{"off_topic": False, "needs": _guests_and_door()}])
     at = _run()
     at.text_area[0].set_value(DOOR_NOTE).run()
-    at.button[0].click().run()
+    _buttons(at, "Make my plan")[0].click().run()
     page = " ".join(m.value for m in at.markdown)
     assert "Remind you now" in page and "Can fix cabinet door wait until after the guests visit?" in page
     at.text_input[0].set_value("after the guests").run()
@@ -246,7 +247,7 @@ def test_a_failed_update_keeps_the_plan_shows_a_message_and_is_not_counted(tmp_p
     monkeypatch.setattr(advisor, "call_model", flaky)
     at = _run()
     at.text_area[0].set_value(DOOR_NOTE).run()
-    at.button[0].click().run()
+    _buttons(at, "Make my plan")[0].click().run()
     at.text_input[0].set_value("not this week").run()
     _buttons(at, "Update my plan")[0].click().run()
     assert not at.exception and not at.error
@@ -266,10 +267,48 @@ def test_the_occasion_card_shows_skip_covered_and_its_related_needs_below_the_se
     _fake_ai(monkeypatch, tmp_path, [{"off_topic": False, "needs": needs}])
     at = _run()
     at.text_area[0].set_value("Relatives are visiting. The sofa needs a deep clean.").run()
-    at.button[0].click().run()
+    _buttons(at, "Make my plan")[0].click().run()
     assert not at.exception
     page = " ".join(m.value for m in at.markdown)
     assert page.index("**Sofa deep clean**") < page.index("**Relatives visiting**")  # services first, the occasion after
     assert ":gray-badge[Skip - covered by the services above]" in page
     assert "Related needs, each with its own card above: Sofa deep clean." in page
     assert "Do you want a bathroom deep clean before the relatives visit?" in page and "bathroom_deep_clean" not in page
+
+
+# ---------------------------------------------------------------- example notes (D52)
+EXAMPLE_TEXTS = {
+    "English": "Sofa deep clean in September, AC serviced last summer, guests coming in two weeks, the tap is dripping.",
+    "Hinglish": "Bathroom ki cleaning pichle mahine karwayi thi. Mehmaan agle hafte aa rahe hain aur geyser se awaaz aa rahi hai.",
+    "Hindi": "सोफे की सफाई अक्टूबर में हुई थी, अगले हफ्ते मेहमान आ रहे हैं।",
+    "Missing detail": "I think the water purifier needs looking at, not sure when it was last done.",
+}
+
+
+def test_the_page_shows_the_example_row_and_the_four_invented_examples():
+    at = _run()
+    assert any("Try an example (invented)" in c.value for c in at.caption)
+    assert [b.label for b in at.button][:4] == list(EXAMPLE_TEXTS)  # short labels with visible text
+    assert at.text_area[0].max_chars == advisor.MAX_INPUT_CHARS  # the 800-character limit is the same box
+    assert any("don't type phone numbers" in c.value for c in at.caption)  # the privacy sentence stays
+    assert all(len(t) < advisor.MAX_INPUT_CHARS for t in EXAMPLE_TEXTS.values())
+
+
+def test_an_example_fills_the_box_and_makes_no_model_call(tmp_path, monkeypatch):
+    sent = _fake_ai(monkeypatch, tmp_path, [{"off_topic": True, "needs": []}])
+    at = _run()
+    for label, text in EXAMPLE_TEXTS.items():
+        _buttons(at, label)[0].click().run()
+        assert not at.exception and at.text_area[0].value == text, label
+        assert sent == [] and at.session_state["result"] is None  # nothing was sent, no plan was made
+        assert not [m for m in at.markdown if "Your plan" in m.value]
+
+
+def test_a_chosen_example_still_goes_through_the_normal_plan_path_and_the_daily_cap(tmp_path, monkeypatch):
+    sent = _fake_ai(monkeypatch, tmp_path, [{"off_topic": False, "needs": []}])
+    monkeypatch.setattr(advisor, "_default_limit", advisor.DailyLimit(tmp_path / "cap.json", 0))  # a cap of zero
+    at = _run()
+    _buttons(at, "Hindi")[0].click().run()
+    _buttons(at, "Make my plan")[0].click().run()
+    assert sent == []  # the cap stopped it: choosing an example does not bypass it
+    assert any("limit" in w.value.lower() for w in at.warning)

@@ -1467,3 +1467,24 @@ notes in all three languages ask and say the date is unknown; "just done" surviv
 
 **Not done.** A festival or season word names a time but not which year; the model's date is kept as given, then the usual checks
 (not in the future, not older than three years) apply.
+
+
+## D52. A clearer subtitle and four invented example notes
+
+**What.** The page title stays "Home-service timing advisor". The line under it now reads "A concept for Urban Company. An independent
+prototype, not affiliated with or endorsed by Urban Company." and nothing else on the page uses Urban Company's name, logo, colour or
+font. "I only advise: I never book anything and never contact anyone." is unchanged. A row "Try an example (invented)" has four buttons
+labelled English, Hinglish, Hindi and Missing detail; each only fills the note box with an invented note and makes no model call.
+The note box, the character counter, the privacy sentence and the "Make my plan" path are unchanged, so an example is limited to 800
+characters, has personal details removed and counts against the daily cap exactly like a typed note. The buttons are Streamlit's
+standard buttons: text labels (not colour alone), the theme's own contrast, and they stack on a narrow phone screen. They are switched
+off while a plan is being made.
+
+**Why.** Visitors do not know what to type, and a non-English or incomplete example shows what the advisor does with mixed language
+and missing details. The clearer subtitle states the independence more plainly.
+
+**Test.** The page shows the new subtitle, the row and the four labels; each example fills the box with the exact text and makes no
+model call and no plan; a chosen example still stops at a daily cap of zero when "Make my plan" is pressed. Existing app tests now find
+"Make my plan" by its label, because the example buttons come before it.
+
+**Not done.** I did not check the page on a real phone; the layout relies on Streamlit stacking its columns on narrow screens.
