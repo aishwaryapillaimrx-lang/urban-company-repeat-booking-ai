@@ -1170,3 +1170,42 @@ def test_every_model_is_given_room_for_a_long_answer_and_a_cut_off_answer_is_rep
     limiter = advisor.DailyLimit(tmp_path / "c.json", 100)
     r = advisor.make_plan("Sofa deep clean please", today=TODAY2, caller=None, limiter=limiter, log_dir=tmp_path, cycles={})
     assert r.status == "bad_output" and "stop_reason=max_tokens" in r.error
+
+
+# ---------------------------------------------------------------- one retry for a cut-off answer or a text-only answer (D48)
+GOOD_TOOL_INPUT = {"off_topic": False, "needs": [{
+    "need": "Sofa deep clean", "type": "one_off", "decision": "skip", "reason": "x", "confidence": "medium",
+    "evidence": "Sofa deep clean please"}]}
+
+
+def test_an_answer_cut_off_at_max_tokens_is_asked_again_once_with_a_higher_limit(monkeypatch, tmp_path):
+    calls = _scripted_client(monkeypatch, [_resp("max_tokens", tool_input={"needs": "cut"}), _resp("tool_use", tool_input=GOOD_TOOL_INPUT)])
+    monkeypatch.setenv("MVP_MODEL", "claude-sonnet-5-5")
+    limiter = advisor.DailyLimit(tmp_path / "c.json", 100)
+    r = advisor.make_plan("Sofa deep clean please", today=TODAY2, caller=None, limiter=limiter, log_dir=tmp_path, cycles={})
+    assert r.status == "ok" and [n.need for n in r.needs] == ["Sofa deep clean"]
+    assert [c["max_tokens"] for c in calls] == [4096, 8192]
+    assert _last_log(tmp_path)["model_retries"] == ["max_tokens"]
+    # cut off twice: one retry only, then the explained failure
+    calls = _scripted_client(monkeypatch, [_resp("max_tokens", tool_input={"needs": "cut"})])
+    r = advisor.make_plan("Sofa deep clean please", today=TODAY2, caller=None, limiter=advisor.DailyLimit(tmp_path / "d.json", 100),
+                          log_dir=tmp_path, cycles={})
+    assert r.status == "bad_output" and len(calls) == 4  # two model calls per attempt, two attempts (D37), never more
+    assert "stop_reason=max_tokens" in r.error
+
+
+def test_a_text_only_answer_is_asked_again_once_telling_it_to_use_only_the_tool(monkeypatch, tmp_path):
+    calls = _scripted_client(monkeypatch, [_resp("end_turn", text="Here is my answer in words"),
+                                           _resp("tool_use", tool_input=GOOD_TOOL_INPUT)])
+    monkeypatch.setenv("MVP_MODEL", "claude-sonnet-5-5")
+    limiter = advisor.DailyLimit(tmp_path / "c.json", 100)
+    r = advisor.make_plan("Sofa deep clean please", today=TODAY2, caller=None, limiter=limiter, log_dir=tmp_path, cycles={})
+    assert r.status == "ok" and len(calls) == 2
+    assert "Answer only by calling the report_needs tool" not in calls[0]["system"]
+    assert "Answer only by calling the report_needs tool. Do not reply in plain text." in calls[1]["system"]
+    assert _last_log(tmp_path)["model_retries"] == ["no_tool_call"]
+    # text twice: the explained failure, no third call inside one attempt
+    calls = _scripted_client(monkeypatch, [_resp("end_turn", text="prose")])
+    r = advisor.make_plan("Sofa deep clean please", today=TODAY2, caller=None, limiter=advisor.DailyLimit(tmp_path / "d.json", 100),
+                          log_dir=tmp_path, cycles={})
+    assert r.status == "bad_output" and r.error == "stop_reason=end_turn tool_call=no json_parsed=no"

@@ -1392,3 +1392,20 @@ nothing unless the model uses it.
 **Test.** Every model is sent 4096; an answer that stops at the limit is reported with the class `max_tokens`.
 
 **Not done.** A note that needs even more still fails; D48 retries once with a higher limit.
+
+
+## D48. One retry when the answer was cut off or came back as plain text
+
+**What.** If the model's answer stopped at the token limit (`stop_reason` `max_tokens`), the call is repeated once with a higher
+limit (8192). If it answered in plain text with no tool call, which can happen when the tool choice is "auto" (Sonnet 5.5 and
+similar models, D45), the call is repeated once with an added instruction to answer only by calling the tool. Each repeat is
+logged as `model_retries` with the class name only, and the failure after it keeps the D46 reason class. These repeats are inside
+the one model call, so they use no extra daily-cap count, and they come on top of the structural retry of D37.
+
+**Why.** Both are known ways a capable model returns nothing usable, and both usually succeed on a second try.
+
+**Test.** A cut-off answer followed by a good one gives a plan, with the second request at 8192; a text-only answer followed by a
+good one gives a plan, with the tool-only instruction on the second request only; two bad answers in a row end in the explained
+failure with no further calls.
+
+**Not done.** A note that needs more than 8192 tokens still fails.

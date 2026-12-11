@@ -37,6 +37,8 @@ MAX_TOKENS = 4096
 _DROPPED_PARAMS: dict = {}  # model name -> request parameters that model refused, learned while running
 # Words in a 400 message that name a refused parameter, and the parameter to drop.
 _PARAM_WORDS = {"temperature": ("temperature",), "tool_choice": ("tool_choice", "tool choice", "forced tool")}
+MAX_TOKENS_RETRY = 8192  # used once when an answer was cut off at MAX_TOKENS
+TOOL_ONLY_NOTE = " Answer only by calling the report_needs tool. Do not reply in plain text."
 TOOL_CHOICE_AUTO_NOTE = " Always give your answer by calling the report_needs tool, exactly once."
 # From the API docs: these models reject a non-default temperature and a forced tool_choice (type "tool" or "any"),
 # so they are not sent. Claude Haiku 5.5 is not listed, so its request is unchanged.
@@ -73,6 +75,18 @@ def response_info() -> str:
     """'stop_reason=max_tokens tool_call=yes json_parsed=yes' for the last answer in this thread, or ''."""
     info = getattr(_local, "info", None)
     return " ".join(f"{k}={v}" for k, v in info.items()) if info else ""
+
+
+def _model_retries() -> list:
+    if not hasattr(_local, "retries"):
+        _local.retries = []
+    return _local.retries
+
+
+def take_model_retries() -> list:
+    """The reasons this thread's last call(s) were repeated (class names only), then forgotten."""
+    out, _local.retries = list(_model_retries()), []
+    return out
 
 
 def take_param_drops() -> list:
@@ -351,36 +365,55 @@ def _call_once(note: str, today: date, cycles: dict) -> dict:
         client = Anthropic(api_key=key, timeout=CALL_TIMEOUT_SECONDS, max_retries=0)
         model = model_name()
         dropped = set(_DROPPED_PARAMS.get(model, set())) | _unsupported_by_docs(model)
-        response = None
-        for _attempt in range(3):  # each unsupported parameter is dropped once, then the call is retried
-            args = dict(
-                model=model,
-                max_tokens=MAX_TOKENS,
-                system=build_system_prompt(today, cycles) + (TOOL_CHOICE_AUTO_NOTE if "tool_choice" in dropped else ""),
-                tools=[TOOL],
-                tool_choice={"type": "auto"} if "tool_choice" in dropped else {"type": "tool", "name": TOOL["name"]},
-                messages=[{"role": "user", "content": note}],
-            )
-            extra = {} if "temperature" in dropped else {"extra_body": {"temperature": TEMPERATURE}}
-            try:
-                # The SDK has no temperature argument, so it is sent in the request body.
-                response = client.messages.create(**extra, **args)
-                break
-            except anthropic.BadRequestError as exc:
-                said = api_message(exc).lower() + " " + str(exc).lower()
-                new_drop = next((name for name, words in _PARAM_WORDS.items()
-                                 if name not in dropped and any(w in said for w in words)), None)
-                if new_drop is None:
-                    raise  # a 400 about anything else is not retried
-                dropped.add(new_drop)
-                _DROPPED_PARAMS.setdefault(model, set()).add(new_drop)  # remembered, so later calls skip it
-                _param_drops().append(new_drop)
-        if response is None:
+        def ask_model(max_tokens: int, tool_only: bool):
+            """One request. A parameter the model refuses is dropped once and the request repeated."""
+            for _attempt in range(3):
+                system = build_system_prompt(today, cycles)
+                if "tool_choice" in dropped:
+                    system += TOOL_CHOICE_AUTO_NOTE
+                if tool_only:
+                    system += TOOL_ONLY_NOTE
+                args = dict(
+                    model=model,
+                    max_tokens=max_tokens,
+                    system=system,
+                    tools=[TOOL],
+                    tool_choice={"type": "auto"} if "tool_choice" in dropped else {"type": "tool", "name": TOOL["name"]},
+                    messages=[{"role": "user", "content": note}],
+                )
+                extra = {} if "temperature" in dropped else {"extra_body": {"temperature": TEMPERATURE}}
+                try:
+                    # The SDK has no temperature argument, so it is sent in the request body.
+                    return client.messages.create(**extra, **args)
+                except anthropic.BadRequestError as exc:
+                    said = api_message(exc).lower() + " " + str(exc).lower()
+                    new_drop = next((name for name, words in _PARAM_WORDS.items()
+                                     if name not in dropped and any(w in said for w in words)), None)
+                    if new_drop is None:
+                        raise  # a 400 about anything else is not retried
+                    dropped.add(new_drop)
+                    _DROPPED_PARAMS.setdefault(model, set()).add(new_drop)  # remembered, so later calls skip it
+                    _param_drops().append(new_drop)
             raise ModelError("error", "BadRequestError 400")
+
+        def tool_input(resp):
+            return next((dict(b.input) for b in resp.content if getattr(b, "type", "") == "tool_use"), None)
+
+        response = ask_model(MAX_TOKENS, False)
         _remember_response(response)
-        for block in response.content:
-            if getattr(block, "type", "") == "tool_use":
-                return dict(block.input)
+        if getattr(response, "stop_reason", None) == "max_tokens":
+            # Cut off: the JSON is probably incomplete. Once more, with more room.
+            _model_retries().append("max_tokens")
+            response = ask_model(MAX_TOKENS_RETRY, False)
+            _remember_response(response)
+        elif tool_input(response) is None:
+            # Answered in text with no tool call (possible when the tool choice is "auto"): once more, tool only.
+            _model_retries().append("no_tool_call")
+            response = ask_model(MAX_TOKENS, True)
+            _remember_response(response)
+        found = tool_input(response)
+        if found is not None:
+            return found
     except ModelError:
         raise
     except Exception as exc:  # network, rate limit, bad key, server error: one plain message
@@ -1592,6 +1625,7 @@ class DailyLimit:
 def log_request(
     log_dir: Path, status: str, input_length: int, needs: list[Need], removed: bool, answers_used: int = 0,
     error: str = "", dropped: dict | None = None, retried: dict | None = None, param_dropped: list | None = None,
+    model_retries: list | None = None,
 ) -> None:
     """One line per request. Never the note text, the answers, or the AI's wording."""
     line = {
@@ -1608,6 +1642,8 @@ def log_request(
     }
     if error:  # a failed call: the error class and HTTP status only, such as "RateLimitError 429"
         line["error"] = error[:200]
+    if model_retries:  # the call was repeated once because the answer was cut off or had no tool call: the class only
+        line["model_retries"] = [str(x)[:30] for x in model_retries]
     if param_dropped:  # a refused request parameter was left out and the call retried: the parameter names only
         line["param_dropped"] = [str(x)[:30] for x in param_dropped]
     if retried and retried.get("n"):  # the answer had an invalid structure once: how often, and the error class only
@@ -1672,7 +1708,7 @@ def make_plan(
 
     def finish(status: str, needs: list[Need] | None = None, removed: bool = False, error: str = "") -> Result:
         needs = needs or []
-        log_request(log_dir, status, length, needs, removed, used, error, dropped, retried, take_param_drops())
+        log_request(log_dir, status, length, needs, removed, used, error, dropped, retried, take_param_drops(), take_model_retries())
         message = UPDATE_FAILED if used and status in FAILED_STATUSES else MESSAGES.get(status, "")
         n_in, n_kept = counts.get("from_model", 0), counts.get("kept_by_check", 0)
         diag = {"needs_from_model": n_in, "needs_kept": n_kept, "needs_dropped_by_check": max(0, n_in - n_kept),
