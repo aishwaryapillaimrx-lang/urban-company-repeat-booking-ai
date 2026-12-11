@@ -1,11 +1,67 @@
-# Decision log — discovery engine (deck prep)
+# Decision log
 
 Rule: update this file **before every commit** that changes a model, parameter, threshold or
-theme. Each entry says what we chose, what else we considered, the evidence, the cost, and
+theme. Each entry says what I chose, what else I considered, the evidence, the cost, and
 a deck pointer. Facts are from files in this repo; anything not measured is marked
 *(not measured)* or *(for me to confirm)*.
 
-Last updated: 2026-12-01.
+Last updated: 2026-12-12.
+
+| # | Title | Area |
+|---|---|---|
+| D1 | Embedding model: MiniLM → `intfloat/multilingual-e5-large` | engine |
+| D2 | Number of themes: k = 10 (was 18 in the deck, 12 in the earlier sweep) | engine |
+| D3 | Themes found (k = 10) and how to use them | engine |
+| D4 | Why short comments sit in a separate bucket (T00), and why it does not hurt the analysis | engine |
+| D5 | Order of work and what is not yet done | engine |
+| D6 | Scope of the core segment: Native products excluded (my decision, 2026-11-29) | research |
+| D7 | Definition of a "successful repeat booking" in the evidence (my decision, 2026-11-29: include proxies) | research |
+| D8 | Fit of the brief's metric by service type (my observation, 2026-12-01) | research |
+| D9 | Who is speaking: respondent-role tagging for T01, T02, T07 (2026-12-01) | engine |
+| D10 | Role tagging extended to T03-T06, T08, T09 (2026-12-03) | engine |
+| D11 | Provisional target segment: household periodic services (2026-12-03) | research |
+| D12 | Discovery-engine dashboard: how it presents the evidence (2026-12-08) | engine |
+| D13 | Hand check of the AI's reading on 20 comments (2026-12-10) | engine |
+| D14 | Interviews done; D11 test could not be run; problem definition drafted (2026-12-10) | research |
+| D15 | Deployment choices for the discovery engine (2026-12-11) | engine |
+| D16 | MVP stage 1: need-timing advisor, built text-only (2026-12-11) | MVP |
+| D17 | Advisor: making the plan more useful without breaking the rules (2026-12-11) | MVP |
+| D18 | Advisor: reminder dates and badges are computed, not taken from the AI (2026-12-11) | MVP |
+| D19 | Advisor: time words resolved in code, reasons checked against the badge, occasions kept separate (2026-12-11) | MVP |
+| D20 | Deploying the advisor as a second Render service (2026-12-11) | MVP |
+| D21 | One-off wants are their own category in the advisor | MVP |
+| D22 | Fewer pointless questions, an update that cannot hang silently, and steadier answers | MVP |
+| D23 | Telling failures apart: a safe log line, three messages, and one retry | MVP |
+| D24 | An evaluation runner, so I can score the advisor on my own scenarios | MVP |
+| D25 | Fix: every live model call was failing because of the temperature setting | MVP |
+| D26 | Keep the before-fix evaluation results, and make the runner safe to rerun | MVP |
+| D27 | Repairs: "Book it soon", and never "already happening" unless the note says so | MVP |
+| D28 | A seasonal reminder date must stay inside the service's own cycle range | MVP |
+| D29 | Household factors shorten the cycle | MVP |
+| D30 | My own stated cycle beats the table | MVP |
+| D31 | Occasion cards, and needs the note never named | MVP |
+| D32 | The same note gives the same cards, and a new home gets a question | MVP |
+| D33 | A need is kept if the note really contains the words it quotes, in any language | MVP |
+| D34 | Habits and feelings are not repairs | MVP |
+| D35 | Dates with no year, and dates that cannot be right | MVP |
+| D36 | Occasion wording from a short label, an undated occasion asks when, and priorities beat a skipped one-off | MVP |
+| D37 | One automatic retry when the model's answer is unusable | MVP |
+| D38 | An empty but valid answer asks a question; only a real failure retries | MVP |
+| D39 | Diagnostics: did the model leave a need out, or did the check drop it? | MVP |
+| D40 | Extraction instruction: one entry per need, never merged or skipped | MVP |
+| D41 | Occasion words inside a service name, known-date festivals, and vague requests | MVP |
+| D42 | The model name is set by an environment variable | MVP |
+| D43 | A general planning question is not off topic | MVP |
+| D44 | A need the check kept is never lost to a later rule | MVP |
+| D45 | Why every call on claude-sonnet-5-5 returned BadRequestError 400 | MVP |
+| D46 | An unusable model answer now says why, by class only | MVP |
+| D47 | More room for the model's answer | MVP |
+| D48 | One retry when the answer was cut off or came back as plain text | MVP |
+| D49 | A last-done date the note never gives is unknown, so ask | MVP |
+| D50 | A service done recently, inside its cycle, is "later", not "now" for an occasion | MVP |
+| D51 | D49 rejected real dates; the list of what counts as a time is wider | MVP |
+| D52 | A clearer subtitle and four invented example notes | MVP |
+| D53 | Repo cleanup: folders, requirements, docs voice, comments | repo |
 
 ---
 
@@ -28,8 +84,8 @@ already adds it.
 
 **Evidence that it helped (limited):** on the same 2,130 clustered rows at k=10, seed
 stability (ARI) rose from 0.745 to 0.794. Silhouette fell from 0.0996 to 0.0814, but
-silhouette is **not comparable across different embedding spaces**, so we do not read it as
-worse. We did **not** run a head-to-head quality check (e.g. hand-judging neighbours).
+silhouette is **not comparable across different embedding spaces**, so I do not read it as
+worse. I did **not** run a head-to-head quality check (e.g. hand-judging neighbours).
 Say "stability improved"; do **not** say "better themes" without that check.
 
 **Cost / risk to state honestly:**
@@ -113,11 +169,11 @@ skipped with a warning if the cluster sizes it was made against have changed).
 - **T05 relabelled "No-show professionals"** (my note: city mentions do not belong in this theme).
   Rows are not moved: my notes flag about 4 positive reviews and a product complaint among
   the 16 sampled, so the theme is impure. Fit was 6 of 16 sampled quotes.
-- **Use-types** (customer experience / discussion / Native / InstaHelp) are Claude's proposals I
+- **Use-types** (customer experience / discussion / Native / InstaHelp) are proposals from the AI model that I
   did not object to. The 'Final use' column in the workbook is still empty.
 - **T04 and T08 confirmed as Discussion / off-topic by me (2026-12-01).** Their quotes were only
   partly rated (4 and 1 of 16), so this rests on my notes ("not related to UC", "doesn't add
-  value to our data") and my confirmation, not on a full rating.
+  value to my data") and my confirmation, not on a full rating.
 
 **What the review found (use in the deck):**
 1. **Core vs edge quality:** the 8 comments closest to a cluster's centre fit its label far better
@@ -192,11 +248,11 @@ and its main complaints (warranty, spare parts, filter replacement) are the thin
 already tells us not to count (redos, warranty claims).
 
 **What it costs:** Native is a visible part of the data (145 rows with a category from the
-comment's own words; lowest stated-rebook "yes" at 4%), so we lose some evidence about
+comment's own words; lowest stated-rebook "yes" at 4%), so I lose some evidence about
 Urban Company's product side. Report Native separately as context if useful.
 
 **Deck pointer:** scope slide: "Core = 5 service categories. InstaHelp excluded per the brief;
-Native products excluded as a product line, by our choice."
+Native products excluded as a product line, by my choice."
 
 **Open (step 3):** definition of a successful repeat booking when 87% of rows have unclear
 intent; and whether the segment axis is service category (proposed default).
@@ -206,8 +262,8 @@ intent; and whether the segment axis is service category (proposed default).
 ## D7. Definition of a "successful repeat booking" in the evidence (my decision, 2026-11-29: include proxies)
 
 **The gap:** the brief's metric is behavioural (a customer completes another booking within 90
-days of an anchor booking). We only have public text, so we **cannot observe bookings**. Anything
-we compute is a *proxy*. Never present it as the metric itself.
+days of an anchor booking). I only have public text, so I **cannot observe bookings**. Anything
+I compute is a *proxy*. Never present it as the metric itself.
 
 **Definition (code: `discovery_engine/quantify/repeat_signal.py`).** Every row gets a signal and a
 tier, and tiers are always reported separately:
@@ -227,13 +283,13 @@ with a 95% Wilson interval, **always shown beside coverage** (share of rows with
 Secondary: negative-emotion share over all rows (many more rows, but a mood, not an intent).
 The headline is quoted on **Tier A alone**; **A + B is the sensitivity check** (below).
 
-**Proxies we tested and dropped (and why):**
+**Proxies I tested and dropped (and why):**
 | Proxy | Why dropped |
 |---|---|
 | Long customer tenure (`tenure` = 3-12m / 12m+) as "repeat" | Spot-check: most matches were not about Urban Company tenure (an AC "purchased 8 years ago") or were complaints ("not the first problematic experience"). |
 | `switching_local` theme tag as "lapse" | It marks talk about local alternatives, often favourable to UC ("definitely better than random local guys"), not stopping use of the platform. |
 | Generic "multiple times" / "1st time" wording | Matched app bugs, DIY product attempts, and first-time users. Rules now require a verb of using/booking/calling before the count. |
-| Praise or high star rating as "will rebook" | Sentiment is not intent; would be our guess, not data. |
+| Praise or high star rating as "will rebook" | Sentiment is not intent; would be my guess, not data. |
 
 **Quality of the proxies that remain (measured):** on core rows, Tier B adds only **11 rows**
 (10 repeat, 1 lapse) on top of 180 Tier-A rows. Reading every one: about **6 correct, 4 wrong, 1
@@ -281,8 +337,8 @@ signal; the conclusion rests on Tier A either way.** That robustness is itself w
 - Limitations: "The brief's metric is behavioural; this is a text-based proxy covering the ~21% of
   comments that state an intent."
 
-**Decision: we do not link comments written by the same person into a customer history.**
-The data carries a hashed author ID. We deliberately do not use it to treat two comments by one
+**Decision: I do not link comments written by the same person into a customer history.**
+The data carries a hashed author ID. I deliberately do not use it to treat two comments by one
 author as "booked again within 90 days". Reasons:
 - A comment is not a booking. Two posts by the same person in one thread are a conversation, and
   the dates are comment dates, not booking dates.
@@ -291,11 +347,11 @@ author as "booked again within 90 days". Reasons:
   review for each booking. 156 of the 164 fall inside 90 days only because they sit in the same thread.
 - Author IDs are hashed per platform, so the same person on Reddit and Google Play looks like two people.
 - The author field is kept for internal traceability only (`ingest/records.py`); following
-  individuals through it would go against how we said we handle the data.
+  individuals through it would go against how I said I handle the data.
 
 So every comment is used as a single piece of evidence. Actual repeat behaviour (total bookings,
 booked again within 90 days or not) comes from the 5 to 6 interviews (Part 3), not from public
-comments. **Deck pointer:** limitations line: "We do not build per-person histories from public
+comments. **Deck pointer:** limitations line: "I do not build per-person histories from public
 comments; repeat behaviour is taken from interviews."
 
 ---
@@ -311,11 +367,11 @@ metric fits.
 
 **What the brief says and does not say:**
 - `problem_statement.md` counts "every customer" once and never defines customer as account, phone
-  number or household. We do **not** know how Urban Company counts it internally. Do not claim either way.
+  number or household. I do **not** know how Urban Company counts it internally. Do not claim either way.
 - Part 2 of the brief itself asks whether the metric behaves differently by "service category, city
   or household type", so raising this is within the brief.
 
-**Fit by service type (our reading, not a measured result):**
+**Fit by service type (my reading, not a measured result):**
 
 | Service type | Unit that has the need | Fit of a per-customer 90-day metric |
 |---|---|---|
@@ -330,18 +386,18 @@ metric fits.
    counts. This inflates the metric relative to satisfaction with one service and rewards general
    app loyalty.
 
-**Effect on how we read our own results (D7):**
+**Effect on how I read my own results (D7):**
 - AC/appliance and repairs came out weakest on stated rebooking. Part of that could be need-cycle
-  timing and household booking patterns, not only dissatisfaction. Our measure is stated intent,
+  timing and household booking patterns, not only dissatisfaction. My measure is stated intent,
   not 90-day behaviour, so it is less exposed, but the deck should say so.
-- Pest control cannot be ranked from our data anyway (95% Reddit, see D7).
+- Pest control cannot be ranked from my data anyway (95% Reddit, see D7).
 
 **Implications for the interviews (Part 3):** ask who in the household usually books, whether
 anyone else has booked the same service, and how long since the last real need, in addition to
 total bookings and whether they rebooked within 90 days. Cover at least one personal service and
 one household service so the contrast can be shown.
 
-**Not checked:** whether our comments show household or multiple-booker behaviour. The extractor
+**Not checked:** whether my comments show household or multiple-booker behaviour. The extractor
 has no household field. A keyword pass (family, landlord/tenant, "my wife booked") could test this
 if the point needs evidence on a slide.
 
@@ -420,7 +476,7 @@ worker 15 (2%), prospective worker 14 (2%).
   comments probably sit in T00.
 - The role tags are not yet used in `insights.json`; counts still include every role.
 
-**Deck pointer:** "Public comments include workers, would-be workers and bystanders. We tagged who is
+**Deck pointer:** "Public comments include workers, would-be workers and bystanders. I tagged who is
 speaking in the three most mixed themes: workers are about 2% there and barely affect the rebooking
 numbers; bystanders are the larger share (39%)."
 
@@ -430,7 +486,7 @@ numbers; bystanders are the larger share (39%)."
 ## D10. Role tagging extended to T03-T06, T08, T09 (2026-12-03)
 
 **Why:** D9 tagged only T01, T02 and T07 and left the rest open. This finishes the numbered themes so
-the claim "we checked who is speaking" covers every theme except the short-comment bucket (T00).
+the claim "I checked who is speaking" covers every theme except the short-comment bucket (T00).
 
 **What was run:** the same script and prompt as D9 (`respondent-role-v2`, Haiku 5.5, 8 per call) on
 **1,367 rows** (171 calls). `respondent_role.py` now merges by `record_id` when it writes, because it
@@ -465,7 +521,7 @@ had crashed on a `₹` character halfway through. The correct count is 7.
 than 5 points, and this run found nothing that changes that. T00 (1,283 short comments) is not tagged
 and is not worth the extra calls. Role tags are still not used in `insights.json`.
 
-**Deck pointer:** "We tagged who is speaking across all numbered themes. Workers are under 2% of
+**Deck pointer:** "I tagged who is speaking across all numbered themes. Workers are under 2% of
 rows and none state a rebooking intent; bystanders are the large share in discussion threads."
 
 ---
@@ -487,12 +543,12 @@ it does.** At least one personal service (salon) stays in the interview mix as a
 - *Ranking criteria:* headroom, evidence strength, clarity of the mechanism, fit with an MVP that books
   nothing and messages no one.
 
-| Criterion | What it asks | Evidence we have | How solid |
+| Criterion | What it asks | Evidence I have | How solid |
 |---|---|---|---|
 | Headroom | How many customers could rebook but do not? | Stated won't-rebook shares (D7); need-cycle reasoning (D8) | Weak: bookings cannot be observed, so headroom is inferred |
 | Evidence strength | Do the data point the same way, and are the samples usable? | Sample sizes and sources per category (D7) | Good for AC and cleaning; pest control unusable |
-| Mechanism clarity | Can we name a root cause that is not "bad service"? | Mostly absent from public data (reminder and timing themes 2.2%) | Interviews must supply it |
-| MVP fit | Can an AI tool help without booking or messaging anyone? | Judgement, not data | The assistant's view; challenge it |
+| Mechanism clarity | Can I name a root cause that is not "bad service"? | Mostly absent from public data (reminder and timing themes 2.2%) | Interviews must supply it |
+| MVP fit | Can an AI tool help without booking or messaging anyone? | Judgement, not data | A first-pass view; challenge it |
 
 **How the reasoning went (kept so the path can be audited):**
 1. The first read of the numbers favoured **AC and repairs** (weakest stated rebooking, most negative
@@ -504,7 +560,7 @@ it does.** At least one personal service (salon) stays in the interview mix as a
    because the brief orders it that way and because "validated or challenged" needs a hypothesis
    written beforehand. The risk is handled by the falsification test below.
 4. A draft multiple-choice question put to me was declined; I asked for the method
-   instead. The scoring in the table is therefore the assistant's, agreed in principle by me,
+   instead. The scoring in the table is therefore a first-pass scoring, agreed in principle by me,
    not scored independently.
 
 | Option | Gates | Headroom | Evidence | Mechanism | MVP fit |
@@ -519,12 +575,12 @@ complaint-heavy app reviews, and the brief says not to frame the problem as a ba
 result is **not** used as the reason for the choice.
 
 **Limits of the evidence (state these):**
-- **Headroom is inferred, not measured.** We cannot observe bookings (D7). It rests on the need-cycle and
+- **Headroom is inferred, not measured.** I cannot observe bookings (D7). It rests on the need-cycle and
   household-booker reasoning in D8.
 - The mechanism ("does not know when or who") is **not found in the public data**: reminder and
   timing themes are only 2.2% of rows and switching to local providers 5.3%. Silent non-rebookers leave
   little trace. The interviews have to supply this.
-- MVP fit and mechanism clarity are the assistant's judgements, not measurements.
+- MVP fit and mechanism clarity are judgements, not measurements.
 - The data cannot tell us how large each category is in Urban Company's customer base.
 - Pest control cannot be ranked (D7, D9).
 
@@ -546,8 +602,8 @@ confirm them before the first interview):**
 same service, and the time since the last real need. Record total bookings per respondent. Collect no
 screenshots, invoices, addresses or phone numbers.
 
-**Deck pointer:** "We chose household periodic services as a provisional segment: need cycles are long,
-the household books, and the metric fits them worst. We wrote the test that could prove us wrong
+**Deck pointer:** "I chose household periodic services as a provisional segment: need cycles are long,
+the household books, and the metric fits them worst. I wrote the test that could prove us wrong
 before the interviews."
 
 
@@ -559,13 +615,13 @@ No data or numbers changed. This records why the dashboard is shaped the way it 
   Earlier tabs (metric breakdown, interviews to test, AI evidence log, how it works, answers to the brief)
   were not deleted. They live in `retired_tabs.py` and as snapshots in `docs/deck_material/`.
 - **Confidence labels** ("fairly confident" / "we suspect" / "only interviews can answer") replace
-  technical terms. Reason: business readers should see how sure we are, not statistical vocabulary.
+  technical terms. Reason: business readers should see how sure I am, not statistical vocabulary.
   Internal words (tier, Wilson, D-numbers, T-numbers) are kept off the surface and a test guards this.
 - **Two counts (193 and 180) are both shown and labelled.** 193 = core service, any basis; 180 = the
   comment's own text names the service. Hiding one would look like a mismatch.
 - **Funnel steps are different cuts, not strict subsets**, and are labelled that way.
 - **Opportunity areas are ordered by evidence, then "nothing went wrong", then comment count. No scores.**
-  Reason: a score would imply precision we do not have. The two opportunities that apply when nothing went
+  Reason: a score would imply precision I do not have. The two opportunities that apply when nothing went
   wrong are the least measured, and the tab says so.
 - **Local-provider numbers carry a note** explaining the three different counts (AC/repairs mentions, all
   mentions, clear leavers).
@@ -939,7 +995,7 @@ after, I kept the current results as `results_baseline_2026-12-11.csv` (my main 
 `results_holdout_before_fixes_2026-12-11.csv` (the holdout set), and committed the two input files with them. The
 runner now takes `--input` and `--output` (the old `--inputs` and `--out` still work) and refuses to overwrite an
 existing output file unless `--force` is given. `results.csv` is now git-ignored as the scratch file, as are Excel lock
-files (`~$*`). Dated or labelled `results_*.csv` files stay tracked.
+files (`~$*`). Dated or labelled `results_*.csv` files stay tracked (now in `mvp/eval/runs/`).
 
 **Why.** The scratch `results.csv` gets overwritten on every run, so without a copy the before picture would be gone
 the first time I reran it. Refusing to overwrite by default stops me losing a labelled result by accident.
@@ -1488,3 +1544,17 @@ model call and no plan; a chosen example still stops at a daily cap of zero when
 "Make my plan" by its label, because the example buttons come before it.
 
 **Not done.** I did not check the page on a real phone; the layout relies on Streamlit stacking its columns on narrow screens.
+
+---
+
+## D53. Repo cleanup: folders, requirements, docs voice, comments (2026-12-12)
+
+**What.** Dated and round results moved to `mvp/eval/runs/` with a README that lists every run and score. The duplicate `holdout_results.csv` was deleted after an identical hash check. `deck/deck.md` became `docs/deck_notes.md`, and `implementation.md` became `docs/engine_build_plan.md` with a note that it is historical. `requirements.txt` now lists everything needed to run the engine, the MVP and the tests; Render still installs only `requirements-engine.txt` and `requirements-mvp.txt`. The README was rewritten, `docs/mvp_plan.md` now marks each feature built or not built, and the docs were put in one voice. Comments in the code were cut to the ones that explain why.
+
+**Why.** A reader should find the results, the plan and the run commands without asking me. The README states only what I checked.
+
+**Kept on purpose.** `mvp/tools/consistency.py` stays because a test and D26 still use it.
+
+**Test change.** One test now clears `CLAUDE_API_KEY` first. It passed only when that variable was unset, and a clean install that loads `.env` set it.
+
+**Not changed.** No behaviour, no numbers, no dates in earlier entries.
