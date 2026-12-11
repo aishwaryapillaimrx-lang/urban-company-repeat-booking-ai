@@ -603,7 +603,7 @@ same service, and the time since the last real need. Record total bookings per r
 screenshots, invoices, addresses or phone numbers.
 
 **Deck pointer:** "I chose household periodic services as a provisional segment: need cycles are long,
-the household books, and the metric fits them worst. I wrote the test that could prove us wrong
+the household books, and the metric fits them worst. I wrote the test that could prove me wrong
 before the interviews."
 
 
