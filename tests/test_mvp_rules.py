@@ -361,3 +361,79 @@ def test_occasion_questions_use_friendly_names_never_ids_and_skip_services_alrea
     occ2 = [n for n in run(note2, [raw("Relatives visiting", "occasion", next_need_date="2026-12-20", date_from_note=True,
                                        suggested_services=["kitchen_deep_clean", "bathroom_deep_clean"])], tmp_path, cycles=REAL).needs][0]
     assert advisor.occasion_questions(occ2, [occ2]) == ["Do you want a bathroom deep clean before the relatives visit?"]
+
+
+# ---------------------------------------------------------------- FIX 6: the same note gives the same cards, and new situations
+def test_two_equivalent_model_outputs_give_identical_plans(tmp_path):
+    import dataclasses
+
+    note = ("Our couch was cleaned on 15 September 2026. The ceiling fan is rattling. The AC was serviced on 1 May 2026. "
+            "Guests arrive on 20 December and the study window is jammed.")
+    a = [
+        raw("Guests visiting", "occasion", decision="nudge_later", nudge_date="2026-12-15", next_need_date="2026-12-20",
+            date_from_note=True, confidence="high", reason="They arrive soon."),
+        raw("Sofa deep clean", service_key="sofa_deep_clean", last_service_date="2026-09-15", confidence="high",
+            reason="Due in March.", decision="nudge_later", nudge_date="2027-03-14"),
+        raw("Rattling ceiling fan", "repair", reason="Needs fixing.", confidence="medium"),
+        raw("AC servicing", service_key="ac_servicing", last_service_date="2026-05-01", reason="Before summer.", confidence="low"),
+        raw("Jammed study window", "repair", before_occasion=True, occasion_name="Guests visiting", confidence="high"),
+    ]
+    b = [  # the same facts, worded and ordered differently by the model, dates spelt differently
+        raw("Jammed study window.", "repair", before_occasion=True, occasion_name="guests visiting", confidence="low",
+            reason="Stuck window."),
+        raw("couch deep cleaning", service_key="Sofa-Deep-Clean", last_service_date="15 September 2026", confidence="low",
+            reason="Probably soon.", decision="nudge_now"),
+        raw("AC   servicing", service_key="AC_SERVICING", last_service_date="2026/05/01", reason="Whenever.", confidence="high",
+            decision="nudge_later", nudge_date="2027-02-01"),
+        raw("Rattling ceiling fan", "repair", reason="Fan problem.", confidence="high", decision="skip"),
+        raw("Guests visiting", "occasion", decision="nudge_now", nudge_date=None, next_need_date="20/12/2026", date_from_note=True,
+            confidence="low", reason="Guests."),
+    ]
+    plan_a = run(note, a, tmp_path, cycles=REAL)
+    plan_b = run(note, b, tmp_path, cycles=REAL)
+    assert plan_a.status == plan_b.status == "ok"
+    assert [dataclasses.asdict(n) for n in plan_a.needs] == [dataclasses.asdict(n) for n in plan_b.needs]
+    assert [n.need for n in plan_a.needs] == ["AC servicing", "Sofa deep clean", "Jammed study window", "Rattling ceiling fan", "Guests visiting"]
+
+
+def test_dates_are_read_from_several_spellings_and_bad_ones_are_ignored():
+    for text in ("2027-03-01", "2027/03/01", "01/03/2027", "01-03-2027", "1 March 2027", "1 Mar 2027", "March 1, 2027", "2027-03-01T10:00:00"):
+        assert advisor._date(text) == date(2027, 3, 1), text
+    assert advisor._date("soon") is None and advisor._date(None) is None and advisor._date("31/02/2027") is None
+
+
+def test_confidence_comes_from_how_the_plan_was_made_not_from_the_model(tmp_path):
+    exact = run("sofa cleaned on 15 September 2026", [raw("Sofa deep clean", service_key="sofa_deep_clean", last_service_date="2026-09-15",
+                                                       confidence="low")], tmp_path, cycles=REAL).needs[0]
+    rough = run("sofa cleaned last September", [raw("Sofa deep clean", service_key="sofa_deep_clean", last_service_earliest="2026-09-01",
+                                                  last_service_latest="2026-09-30", confidence="high")], tmp_path, cycles=REAL).needs[0]
+    assert exact.confidence == "high" and rough.confidence == "medium"
+
+
+def test_a_new_home_or_a_finished_renovation_asks_one_question_about_priorities(tmp_path):
+    for note, kind in (("We just moved into a new flat last week.", "new home"), ("The renovation of our flat is finished.", "renovation")):
+        for model in ({"off_topic": True, "needs": []}, {"off_topic": False, "needs": []}):
+            out = model
+            limiter = advisor.DailyLimit(tmp_path / "c.json", 100)
+            r = advisor.make_plan(note, today=TODAY, caller=lambda n, t, c: out, limiter=limiter, log_dir=tmp_path, cycles=REAL)
+            assert r.status == "ok" and len(r.needs) == 1, (note, model)
+            card = r.needs[0]
+            assert card.decision == "ask_followup" and card.type == "occasion"
+            assert card.followup_question.startswith("What matters most to get sorted first") and kind in card.followup_question
+            assert card.assumed and card.assumed_decision == "skip" and "Assuming" in card.assumption
+            assert card.followup_question.count("?") == 1  # one question
+    # with services named in the note, the situation does not add a second ask
+    note = "We just moved into a new flat. The sofa needs a deep clean."
+    r = run(note, [raw("Sofa deep clean", service_key="sofa_deep_clean", decision="nudge_now")], tmp_path, cycles=REAL)
+    assert all(n.decision != "ask_followup" for n in r.needs) and [n.need for n in r.needs] == ["Sofa deep clean"]
+
+
+def test_chit_chat_and_weather_get_the_polite_message_and_no_cards(tmp_path):
+    for note in ("What a rainy day, I love this weather!", "Tell me a joke about cats.", "hello hello how are you"):
+        r = run(note, [], tmp_path, cycles=REAL, extra=None)
+        out = {"off_topic": True, "needs": [raw("Sofa deep clean", service_key="sofa_deep_clean")]}  # even if the model slips
+        limiter = advisor.DailyLimit(tmp_path / "d.json", 100)
+        r2 = advisor.make_plan(note, today=TODAY, caller=lambda n, t, c: out, limiter=limiter, log_dir=tmp_path, cycles=REAL)
+        for res in (r, r2):
+            assert res.status == "off_topic" and res.needs == []
+            assert res.message.startswith("I can only help with home-service timing")

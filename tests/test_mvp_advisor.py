@@ -302,8 +302,9 @@ def test_a_question_always_comes_with_an_assumed_best_effort_plan(tmp_path):
     r = plan("sofa and pest control", fake([q1, q2]), tmp_path)
     assert [n.decision for n in r.needs] == ["ask_followup", "ask_followup"]
     assert all(n.assumed and n.assumption and n.followup_question for n in r.needs)  # never only bare questions
-    assert r.needs[0].assumed_decision == "nudge_later" and r.needs[0].assumed_date == date(2027, 1, 10)
-    assert r.needs[1].assumed_decision == "nudge_now" and r.needs[1].assumed_date is None
+    sofa, pest = {n.need: n for n in r.needs}["Sofa deep clean"], {n.need: n for n in r.needs}["Pest control"]
+    assert sofa.assumed_decision == "nudge_later" and sofa.assumed_date == date(2027, 1, 10)
+    assert pest.assumed_decision == "nudge_now" and pest.assumed_date is None
 
 
 def test_an_assumed_plan_cannot_guess_a_cycle_date(tmp_path):
@@ -711,8 +712,9 @@ def test_one_off_with_a_stated_date_is_remind_now_and_an_urgent_tap_is_now_too(t
     raws = [one_off("Organising help", next_need_date="2027-01-10", date_from_note=True),
             need(need="Dripping tap", type="reactive", decision="nudge_now", nudge_date=None, reason="x")]
     r = plan2(raws, tmp_path)
-    assert r.needs[0].decision == "nudge_now" and "by 10 Jan 2027, so book soon" in r.needs[0].reason
-    assert r.needs[1].decision == "nudge_now" and "already happening" not in r.needs[1].reason
+    got = {n.need: n for n in r.needs}
+    assert got["Organising help"].decision == "nudge_now" and "by 10 Jan 2027, so book soon" in got["Organising help"].reason
+    assert got["Dripping tap"].decision == "nudge_now" and "already happening" not in got["Dripping tap"].reason
 
 
 def test_one_off_is_not_in_the_cycle_file_and_the_prompt_defines_it():

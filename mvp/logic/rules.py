@@ -345,3 +345,34 @@ def with_article(phrase: str) -> str:
     initialism = first.isupper() and len(first) <= 3  # "AC" is read "ay-see": an AC service
     an = first[0] in "AEFHILMNORSX" if initialism else low[0] in "aeiou"
     return ("an " if an else "a ") + text
+
+
+# ---------------------------------------------------------------- a new home or a finished renovation
+SITUATION_NAMES = {"new_home": "Settling into a new home", "renovation": "After the renovation"}
+SITUATION_REASONS = {
+    "new_home": "You've just moved in, so I'd like to know what matters most before suggesting anything.",
+    "renovation": "Your renovation has just finished, so I'd like to know what matters most before suggesting anything.",
+}
+SITUATION_QUESTION = {
+    "new_home": "What matters most to get sorted first in your new home: a deep clean, pest control, or something else?",
+    "renovation": "What matters most to get sorted first after the renovation: a deep clean, pest control, or something else?",
+}
+_JUST_MOVED = re.compile(
+    r"\b(?:just|recently|newly)\s+(?:moved|shifted)\b|\b(?:moved|shifted)\s+(?:in|into)\s+(?:a|my|our|the)?\s*new\b"
+    r"|\bmoved\s+in\s+(?:yesterday|today|last\s+week|this\s+week|recently)\b|\bnew\s+(?:home|flat|house|apartment)\b",
+    re.I,
+)
+_JUST_RENOVATED = re.compile(
+    r"\b(?:just|recently)\s+(?:finished|completed|done)\b[^.;]{0,30}\brenovat\w*|\brenovat\w*[^.;]{0,30}\b(?:done|finished|complete\w*|over|ended)\b"
+    r"|\bpost[\s-]renovation\b|\bafter\s+(?:the\s+)?renovation\b",
+    re.I,
+)
+
+
+def situation(note: str) -> str | None:
+    """'new_home' if the note says I have just moved in, 'renovation' if a renovation has just finished, else None."""
+    if _JUST_RENOVATED.search(note or ""):
+        return "renovation"
+    if _JUST_MOVED.search(note or ""):
+        return "new_home"
+    return None

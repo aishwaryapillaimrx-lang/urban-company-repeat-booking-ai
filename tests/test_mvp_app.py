@@ -157,7 +157,7 @@ def test_page_shows_how_a_time_word_was_read_and_keeps_the_occasion_as_its_own_c
     page = " ".join(m.value for m in at.markdown) + " " + " ".join(c.value for c in at.caption)
     assert 'Assuming "last summer" means summer ' in page and 'Assuming "in two weeks" means ' in page
     assert "Time words resolved by the app" in sent[0]  # the AI was given the resolved meanings
-    assert "**Guests visiting**" in page and "**Sofa deep clean**" in page and "**AC service**" in page  # separate cards
+    assert "**Guests visiting**" in page and "**Sofa deep clean**" in page and "**AC servicing**" in page  # separate cards (the AC under its one canonical name)
     assert "Do you want any sofa deep clean before guests visiting?" not in page
 
 

@@ -47,7 +47,7 @@ MESSAGES = {
     "empty": "Please type a short note about the home services you've had or need. For example: " + EXAMPLE_NOTE,
     "too_long": f"That note is too long. Please keep it to {MAX_INPUT_CHARS} characters or fewer.",
     "off_topic": (
-        "I couldn't find any home-service needs in that note. Try describing services like cleaning, AC servicing, "
+        "I can only help with home-service timing, and I couldn't find any home-service needs in that note. Try describing services like cleaning, AC servicing, "
         "repairs, pest control or salon visits, and when you last had them."
     ),
     "limit": "This prototype has reached its limit for today. Please try again tomorrow.",
@@ -352,13 +352,21 @@ class Result:
     answers_used: int = 0
 
 
+_DATE_FORMATS = ("%Y-%m-%d", "%Y/%m/%d", "%d-%m-%Y", "%d/%m/%Y", "%d %B %Y", "%d %b %Y", "%B %d, %Y", "%b %d, %Y", "%d %B, %Y")
+
+
 def _date(value) -> date | None:
+    """A date from the model, whatever its spelling, as a date: '2027-03-01', '1 March 2027', '01/03/2027'."""
     if not isinstance(value, str):
         return None
-    try:
-        return date.fromisoformat(value.strip()[:10])
-    except ValueError:
-        return None
+    text = value.strip()
+    for candidate in (text[:10], text):
+        for fmt in _DATE_FORMATS:
+            try:
+                return datetime.strptime(candidate, fmt).date()
+            except ValueError:
+                continue
+    return None
 
 
 def _clean(value, limit: int = 300) -> str:
@@ -390,6 +398,8 @@ def parse_plan(
             continue
         confidence = str(item.get("confidence", "")).lower()
         key = item.get("service_key")
+        if isinstance(key, str):  # "Sofa Deep Clean" and "sofa-deep-clean" are the same key
+            key = key.strip().lower().replace(" ", "_").replace("-", "_")
         need = Need(
             need=name,
             type=ntype,
@@ -436,8 +446,54 @@ def parse_plan(
     for (need, extra) in parsed:
         _apply_wait_answers(need, extra, answers or [], occasions, today)
     _finish_occasions(needs, cycles, note)
-    needs.sort(key=lambda n: n.type == "occasion")  # occasion cards come last, after the services they refer to
-    return bool(raw.get("off_topic")) and not needs, needs
+    situation = _situation_card(needs, note)
+    for n in needs:
+        n.confidence = _confidence(n)
+    # One fixed order, so the same note gives the same cards run to run: services, repairs, one-offs, then occasions.
+    needs.sort(key=lambda n: (_TYPE_RANK.get(n.type, 5), n.need.lower()))
+    if raw.get("off_topic") and not situation:
+        return True, []
+    return False, needs
+
+
+def _canonical(name: str) -> str:
+    """Same wording, same name: single spaces, no trailing full stop, first letter capital."""
+    name = " ".join((name or "").split()).strip(" .")
+    return name[:1].upper() + name[1:]
+
+
+_TYPE_RANK = {"cycle": 0, "repair": 1, "reactive": 2, "one_off": 3, "occasion": 9}
+
+
+def _confidence(need: Need) -> str:
+    """Confidence comes from how the plan was made, not from the model's own mood, so it is the same on every run."""
+    if need.decision == "ask_followup":
+        return "low"
+    if need.assumed or (need.basis and need.basis.get("lo") != need.basis.get("hi")):
+        return "medium"
+    if need.basis or need.type in ("repair", "reactive", "one_off", "occasion"):
+        return "high"
+    return need.confidence
+
+
+def _situation_card(needs: list[Need], note: str) -> bool:
+    """A note that says I have just moved in, or just finished a renovation, and names nothing to schedule gets
+    one question about my priorities instead of a skip. Returns True if the card was made."""
+    kind = rules.situation(note)
+    if not kind or any(n.type != "occasion" for n in needs):
+        return False
+    card = next((n for n in needs if n.type == "occasion"), None)
+    if card is None:
+        card = Need(need=rules.SITUATION_NAMES[kind], type="occasion", decision="ask_followup", reason="", confidence="low")
+        needs.append(card)
+    card.decision, card.nudge_date, card.reason_locked = "ask_followup", None, True
+    card.need = card.need or rules.SITUATION_NAMES[kind]
+    card.reason = rules.SITUATION_REASONS[kind]
+    card.followup_question = rules.SITUATION_QUESTION[kind]
+    card.assumed, card.assumed_decision, card.assumed_date = True, "skip", None
+    card.assumption = "Assuming nothing is urgent until you tell me what matters most."
+    card.suggested_services = []
+    return True
 
 
 def _alias_key(name: str, cycles: dict) -> str | None:
@@ -468,6 +524,10 @@ def _keep_named(parsed: list, note: str, cycles: dict) -> list:
             named = bool(rules.name_positions(note, need.need))
         if not named:
             continue
+        if need.type == "cycle" and entry and entry.get("card_name"):
+            need.need = entry["card_name"]  # one canonical name per service, whatever the model called it
+        else:
+            need.need = _canonical(need.need)
         ident = ("key", need.service_key) if need.service_key and need.type == "cycle" else (need.type, need.need.lower())
         if ident in seen:
             continue
@@ -501,7 +561,7 @@ def _finish_occasions(needs: list[Need], cycles: dict, note: str) -> None:
                 out.append(ask)
         occ.suggested_services = out[:3]
         related = [n.need for n in needs if n.occasion == occ.need and n is not occ]
-        occ.decision, occ.nudge_date, occ.reason_locked = "skip", None, True
+        occ.decision, occ.nudge_date, occ.due_on, occ.reason_locked = "skip", None, None, True
         occ.followup_question, occ.assumed, occ.assumption = None, False, None
         occ.reason = (
             "Related needs, each with its own card above: " + ", ".join(related) + "."

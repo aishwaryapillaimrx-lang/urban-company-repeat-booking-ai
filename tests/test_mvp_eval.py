@@ -39,7 +39,7 @@ def test_dry_run_writes_one_row_per_need_per_run_with_the_agreed_columns(tmp_pat
     assert by["Guests visiting"]["category"] == "occasion" and by["Dripping tap"]["category"] == "urgent"
     assert "Do you want carpet cleaning before the guests visit?" in by["Guests visiting"]["question"]
     assert by["Fix cabinet door"]["question"] == "Can fix cabinet door wait until after the guests visit?"
-    ask = by["AC service"]
+    ask = by["AC servicing"]
     assert ask["decision"] == "ask" and ask["question"] == "When was it last serviced?" and "Assuming it was a while ago." in ask["assumed"]
     assert by["Dripping tap"]["decision"] == "now" and "already happening" not in by["Dripping tap"]["reason"]
     assert all(r["status"] == "ok" and r["pii_leak"] == "n/a" for r in rows)

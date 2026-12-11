@@ -1064,3 +1064,38 @@ alias lists need to grow with what the scenarios show. A note in a language the 
 **Tests.** Short placeholder notes in the old tests now go through a line that names the services, because the check
 would otherwise drop their needs; the new tests in `test_mvp_rules.py` use invented notes of their own.
 
+## D32. The same note gives the same cards, and a new home gets a question
+
+**What changed.**
+- **Temperature 0** for plan and update calls was already set in D25 (sent in the request body, because the installed
+  SDK has no temperature argument). This change makes the rest of the pipeline steady too.
+- **Normalise before deciding.** Service keys are matched whatever their spelling ("Sofa-Deep-Clean"). A service the
+  table knows gets one canonical name (the file's `card_name`), so "couch deep cleaning" and "Sofa deep clean" are the same
+  card. Other names get single spaces, no trailing full stop and a capital first letter. Dates are read from several
+  spellings ("2027-03-01", "1 March 2027", "01/03/2027") into real dates, and an impossible date is ignored. Cards come in
+  one fixed order (services, repairs, one-offs, occasions, each by name), not in the order the model happened to list them.
+- **Confidence is computed, not reported.** It is "low" when the card asks a question, "medium" when the plan rests on an
+  assumption or a rough date, and "high" when the date came from exact dates, my own cycle or a code rule. The model's own
+  confidence only fills in the cases the code has no view on. Before, the same note could be "high" one run and "low" the
+  next.
+- **Reasons** for computed dates, repairs, one-offs and occasions are already written by the code (D27 to D31), so the
+  words are the same on every run. A reason on a card the code cannot compute (for example a service with no known range)
+  is still the model's wording and can differ between runs.
+- **A new home or a finished renovation.** If the note says I have just moved in or a renovation has just finished, and it
+  names nothing to schedule, I get one card with one question about my priorities ("What matters most to get sorted first
+  in your new home: a deep clean, pest control, or something else?") plus a stated assumption, instead of a skip. If the
+  note also names services, they get their own cards and there is no extra question.
+- **Chit-chat and weather** keep the polite message, now starting "I can only help with home-service timing", and create
+  no cards, even if the model returns some by mistake.
+
+**Why.** I want to be able to measure whether the advisor is consistent. That is only possible if the sources of
+needless variation (wording, order, spellings, the model's mood) are removed in code, so that what is left is the model's
+real uncertainty.
+
+**Test.** Two outputs that differ in wording, order, name spelling, key spelling, date format and confidence, but state the
+same facts, produce identical plans field by field.
+
+**Not done.** I have not run the real model on any scenario; the six fixes are tested with a mocked model only. The
+model can still disagree with itself about facts (what the last service date was, whether something is a repair or an
+emergency), and the code cannot fix that.
+
