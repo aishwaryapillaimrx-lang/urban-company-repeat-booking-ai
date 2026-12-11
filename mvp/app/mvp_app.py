@@ -170,5 +170,5 @@ if BUSY:
                 ss["answers"], ss["result"] = answers, updated
                 ss["notice"] = ("success", "Updated using your answers.")
             else:  # keep the plan that is already on the page, and say plainly that the update did not happen
-                ss["notice"] = ("warning", updated.message if updated.status in ("limit", "no_key") else advisor.UPDATE_FAILED)
+                ss["notice"] = ("warning", updated.message if updated.status in ("limit", "no_key", "busy", "timeout", "quota") else advisor.UPDATE_FAILED)
     st.rerun()

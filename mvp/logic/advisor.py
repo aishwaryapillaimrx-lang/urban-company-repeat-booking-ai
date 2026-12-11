@@ -14,6 +14,7 @@ import json
 import os
 import re
 import threading
+import time
 from dataclasses import dataclass, field
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
@@ -51,10 +52,13 @@ MESSAGES = {
     "no_key": "The AI part isn't set up on this server yet (no API key found), so I can't make a plan right now.",
     "error": "Something went wrong while making your plan. Please try again in a minute.",
     "bad_output": "The AI's answer wasn't in a form I could use. Please try again.",
-    "timeout": "That took too long, so I stopped. Please try again.",
+    "busy": "The AI is busy, please try again in a minute.",
+    "timeout": "The AI is busy, please try again in a minute.",
+    "quota": "This demo has reached its limit for now.",
 }
 UPDATE_FAILED = "I couldn't update the plan, please try again."
-FAILED_STATUSES = ("error", "timeout", "bad_output", "no_key")
+FAILED_STATUSES = ("error", "bad_output")  # other failures have their own plain message, used as it is
+RETRY_WAIT_SECONDS = 3.0
 CALL_TIMEOUT_SECONDS = 25.0
 
 
@@ -202,13 +206,46 @@ TOOL = {
 class ModelError(Exception):
     """Raised with a key into MESSAGES when the AI call cannot produce an answer."""
 
-    def __init__(self, kind: str):
+    def __init__(self, kind: str, detail: str = ""):
         super().__init__(kind)
         self.kind = kind
+        self.detail = detail  # the error class name and HTTP status code only, for the log. Never a message.
+
+
+def describe_error(exc: BaseException) -> str:
+    """'RateLimitError 429' or 'APITimeoutError': the class name and the status code, nothing else."""
+    status = getattr(exc, "status_code", None)
+    name = exc.__class__.__name__
+    return f"{name} {status}" if isinstance(status, int) else name
+
+
+def classify_error(exc: BaseException) -> str:
+    """busy (retry), timeout (retry), quota (a limit or billing problem) or error (anything else, no retry)."""
+    name, status = exc.__class__.__name__, getattr(exc, "status_code", None)
+    if name in ("APITimeoutError", "TimeoutError", "ReadTimeout"):
+        return "timeout"
+    if status in (429, 503, 529) or name in ("RateLimitError", "OverloadedError"):
+        return "busy"
+    # a billing or credit problem arrives as 402, or as a 400/403 about credit or billing. Only used to choose a
+    # message here; the text itself is never logged or shown.
+    if status == 402 or (status in (400, 403) and re.search(r"credit|billing|quota|spend limit", str(exc), re.I)):
+        return "quota"
+    return "error"
 
 
 def call_model(note: str, today: date, cycles: dict) -> dict:
-    """The one AI call. Reads the key from the environment. Returns the tool input (a dict)."""
+    """The one AI call. Retries once, after a short wait, for a busy, rate-limit or timeout error only."""
+    try:
+        return _call_once(note, today, cycles)
+    except ModelError as exc:
+        if exc.kind not in ("busy", "timeout"):
+            raise
+    time.sleep(RETRY_WAIT_SECONDS)
+    return _call_once(note, today, cycles)
+
+
+def _call_once(note: str, today: date, cycles: dict) -> dict:
+    """A single attempt. Reads the key from the environment. Returns the tool input (a dict)."""
     key = os.environ.get("CLAUDE_API_KEY") or os.environ.get("ANTHROPIC_API_KEY")
     if not key:
         raise ModelError("no_key")
@@ -239,9 +276,7 @@ def call_model(note: str, today: date, cycles: dict) -> dict:
     except ModelError:
         raise
     except Exception as exc:  # network, rate limit, bad key, server error: one plain message
-        if exc.__class__.__name__ in ("APITimeoutError", "TimeoutError", "ReadTimeout"):
-            raise ModelError("timeout") from exc
-        raise ModelError("error") from exc
+        raise ModelError(classify_error(exc), describe_error(exc)) from exc
     raise ModelError("bad_output")
 
 
@@ -933,7 +968,8 @@ class DailyLimit:
 
 
 def log_request(
-    log_dir: Path, status: str, input_length: int, needs: list[Need], removed: bool, answers_used: int = 0
+    log_dir: Path, status: str, input_length: int, needs: list[Need], removed: bool, answers_used: int = 0,
+    error: str = "",
 ) -> None:
     """One line per request. Never the note text, the answers, or the AI's wording."""
     line = {
@@ -947,6 +983,8 @@ def log_request(
         "personal_details_removed": removed,
         "answers_used": answers_used,
     }
+    if error:  # a failed call: the error class and HTTP status only, such as "RateLimitError 429"
+        line["error"] = error[:60]
     try:
         Path(log_dir).mkdir(parents=True, exist_ok=True)
         with open(Path(log_dir) / "requests.jsonl", "a", encoding="utf-8") as fh:
@@ -998,9 +1036,9 @@ def make_plan(
     length = len(raw_note)
     used = 0
 
-    def finish(status: str, needs: list[Need] | None = None, removed: bool = False) -> Result:
+    def finish(status: str, needs: list[Need] | None = None, removed: bool = False, error: str = "") -> Result:
         needs = needs or []
-        log_request(log_dir, status, length, needs, removed, used)
+        log_request(log_dir, status, length, needs, removed, used, error)
         message = UPDATE_FAILED if used and status in FAILED_STATUSES else MESSAGES.get(status, "")
         return Result(status, message, needs, removed, used)
 
@@ -1020,10 +1058,10 @@ def make_plan(
         raw = caller(for_model, today, cycles)
     except ModelError as exc:
         limiter.give_back(today)  # a failed call is not counted against the daily cap
-        return finish(exc.kind if exc.kind in MESSAGES else "error", removed=removed)
-    except Exception:
+        return finish(exc.kind if exc.kind in MESSAGES else "error", removed=removed, error=exc.detail)
+    except Exception as exc:
         limiter.give_back(today)
-        return finish("error", removed=removed)
+        return finish(classify_error(exc), removed=removed, error=describe_error(exc))
     try:
         off_topic, needs = parse_plan(raw, today, cycles, refs, answers=list(answers or []))
     except (ValueError, TypeError):

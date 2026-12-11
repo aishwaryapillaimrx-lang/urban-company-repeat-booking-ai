@@ -179,7 +179,8 @@ def test_prompt_states_the_hard_rules():
 ALLOWED_IMPORTS = {
     "__future__", "ast", "dataclasses", "datetime", "json", "os", "pathlib", "re", "sys", "threading", "typing",
     "streamlit", "anthropic", "mvp",
-    "argparse", "tempfile", "collections",  # the consistency script: counting and a temporary folder, nothing else
+    "argparse", "tempfile", "collections", "time",  # time: only the short wait before the one retry
+     # the consistency script: counting and a temporary folder, nothing else
 }
 FORBIDDEN_WORDS = ("send", "email", "smtp", "sms", "whatsapp", "twilio", "webhook", "book", "dial", "notify")
 
@@ -784,7 +785,7 @@ def test_a_failed_or_timed_out_call_is_not_counted_and_says_so(tmp_path):
         r = advisor.make_plan("a note", today=TODAY2, caller=caller, limiter=limiter, log_dir=tmp_path, cycles={})
         assert r.status in ("timeout", "error")
     assert limiter.take(TODAY2) and limiter.take(TODAY2) and not limiter.take(TODAY2)
-    r = advisor.make_plan("a note", today=TODAY2, caller=timeout, limiter=advisor.DailyLimit(tmp_path / "d.json", 5),
+    r = advisor.make_plan("a note", today=TODAY2, caller=other, limiter=advisor.DailyLimit(tmp_path / "d.json", 5),
                           log_dir=tmp_path, cycles={}, answers=[("Q?", "a")])
     assert r.message == "I couldn't update the plan, please try again."
 
@@ -821,3 +822,130 @@ def test_consistency_summary_reports_how_often_each_decision_repeats():
     rows = {r["need"]: r for r in summarise(runs)}
     assert rows["Sofa"]["same_pct"] == 67 and rows["Sofa"]["top"] == "nudge_now" and rows["Sofa"]["seen"] == 3
     assert rows["Tap"]["same_pct"] == 100 and rows["Tap"]["seen"] == 2
+
+
+
+# ---------------------------------------------------------------- failure diagnosis: log line, messages, one retry
+class FakeAPIError(Exception):
+    def __init__(self, message="SECRET-MESSAGE sk-ant-xyz the note text", status_code=None):
+        super().__init__(message)
+        self.status_code = status_code
+
+
+class RateLimitError(FakeAPIError):
+    pass
+
+
+class APITimeoutError(FakeAPIError):
+    pass
+
+
+class APIStatusError(FakeAPIError):
+    pass
+
+
+def api_with(monkeypatch, outcomes):
+    """Swap the Anthropic client for one that gives each outcome in turn: an exception to raise, or "good"."""
+    import types
+
+    import anthropic
+
+    calls = []
+    good = types.SimpleNamespace(
+        content=[types.SimpleNamespace(type="tool_use", input={"off_topic": False, "needs": [need(type="cycle")]})]
+    )
+
+    class Messages:
+        def create(self, **kw):
+            calls.append(kw)
+            out = outcomes[min(len(calls), len(outcomes)) - 1]
+            if isinstance(out, Exception):
+                raise out
+            return good
+
+    class Client:
+        def __init__(self, **kw):
+            self.messages = Messages()
+
+    monkeypatch.setattr(anthropic, "Anthropic", Client)
+    monkeypatch.setenv("CLAUDE_API_KEY", "test-key")
+    monkeypatch.setattr(advisor, "RETRY_WAIT_SECONDS", 0)
+    return calls
+
+
+def run_real(tmp_path, answers=None):
+    limiter = advisor.DailyLimit(tmp_path / "c.json", 5)
+    r = advisor.make_plan("Sofa cleaned in September", today=TODAY2, limiter=limiter, log_dir=tmp_path, cycles={},
+                          answers=answers, caller=advisor.call_model)
+    return r, limiter
+
+
+BUSY_MSG = "The AI is busy, please try again in a minute."
+
+
+def test_each_kind_of_failure_gets_its_own_friendly_message(tmp_path, monkeypatch):
+    cases = [
+        (RateLimitError(status_code=429), "busy", BUSY_MSG),
+        (APIStatusError(status_code=529), "busy", BUSY_MSG),
+        (APITimeoutError(), "timeout", BUSY_MSG),
+        (APIStatusError("Your credit balance is too low", status_code=400), "quota", "This demo has reached its limit for now."),
+        (APIStatusError(status_code=402), "quota", "This demo has reached its limit for now."),
+        (APIStatusError(status_code=500), "error", advisor.MESSAGES["error"]),
+        (APIStatusError(status_code=401), "error", advisor.MESSAGES["error"]),
+    ]
+    for exc, status, message in cases:
+        api_with(monkeypatch, [exc])
+        r, _ = run_real(tmp_path)
+        assert (r.status, r.message) == (status, message), (exc, r.status)
+        assert "SECRET" not in r.message and "sk-ant" not in r.message
+    assert advisor.MESSAGES["error"].startswith("Something went wrong")
+
+
+def test_busy_rate_limit_and_timeout_are_retried_once_and_other_errors_are_not(tmp_path, monkeypatch):
+    for exc in (RateLimitError(status_code=429), APITimeoutError(), APIStatusError(status_code=529)):
+        calls = api_with(monkeypatch, [exc, "good"])  # the second attempt works
+        r, _ = run_real(tmp_path)
+        assert r.status == "ok" and len(calls) == 2, exc
+    calls = api_with(monkeypatch, [RateLimitError(status_code=429)])  # busy twice: one retry, then a message
+    r, _ = run_real(tmp_path)
+    assert r.status == "busy" and len(calls) == 2
+    for exc in (APIStatusError(status_code=401), APIStatusError(status_code=500),
+                APIStatusError("credit balance", status_code=400)):
+        calls = api_with(monkeypatch, [exc])
+        r, _ = run_real(tmp_path)
+        assert len(calls) == 1 and r.status in ("error", "quota"), exc  # never retried
+
+
+def test_the_log_gets_the_error_class_and_status_only_and_failures_do_not_count(tmp_path, monkeypatch):
+    log = tmp_path / "requests.jsonl"
+    for exc, expected in ((RateLimitError(status_code=429), "RateLimitError 429"), (APITimeoutError(), "APITimeoutError"),
+                          (APIStatusError(status_code=400), "APIStatusError 400")):
+        log.unlink(missing_ok=True)
+        (tmp_path / "c.json").unlink(missing_ok=True)
+        api_with(monkeypatch, [exc])
+        r, limiter = run_real(tmp_path)
+        lines = log.read_text(encoding="utf-8").splitlines()
+        assert len(lines) == 1  # one log line for the request, however many attempts it took
+        line = json.loads(lines[0])
+        assert line["error"] == expected and line["status"] == r.status
+        text = log.read_text(encoding="utf-8")
+        for secret in ("SECRET", "sk-ant", "test-key", "Sofa cleaned"):
+            assert secret not in text
+        assert [limiter.take(TODAY2) for _ in range(6)].count(True) == 5  # the cap of 5 is all still there
+    log.unlink(missing_ok=True)
+    api_with(monkeypatch, ["good"])
+    run_real(tmp_path)
+    assert "error" not in json.loads(log.read_text(encoding="utf-8").splitlines()[0])
+
+
+def test_the_page_shows_the_busy_and_limit_messages(tmp_path, monkeypatch):
+    from streamlit.testing.v1 import AppTest
+
+    monkeypatch.setattr(advisor, "LOG_DIR", tmp_path)
+    monkeypatch.setattr(advisor, "_default_limit", advisor.DailyLimit(tmp_path / "count.json", 50))
+    for exc, message in ((RateLimitError(status_code=429), BUSY_MSG),
+                         (APIStatusError(status_code=402), "This demo has reached its limit for now.")):
+        api_with(monkeypatch, [exc])
+        at = AppTest.from_file(str(ROOT / "mvp" / "app" / "mvp_app.py"), default_timeout=60).run()
+        at.button[0].click().run()
+        assert not at.exception and [w.value for w in at.warning] == [message]

@@ -233,7 +233,7 @@ def test_a_failed_update_keeps_the_plan_shows_a_message_and_is_not_counted(tmp_p
         calls.append(note)
         if len(calls) == 1:
             return {"off_topic": False, "needs": _guests_and_door()}
-        raise advisor.ModelError("timeout")
+        raise advisor.ModelError("error")
 
     monkeypatch.setattr(advisor, "call_model", flaky)
     at = _run()

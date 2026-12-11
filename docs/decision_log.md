@@ -862,3 +862,29 @@ each need got the same decision, so I can measure it instead of guessing. It mak
 **Not checked.** Whether the real model accepts temperature 0, and the switched-off buttons in a real browser, since
 the tests use a fake AI and Streamlit's test runner. I should try both once on the deployed app.
 
+## D23. Telling failures apart: a safe log line, three messages, and one retry
+
+**Why.** When the live app said "Something went wrong", I could not tell a busy AI from a billing problem from a
+bug, and the log line said only "error". I wanted to diagnose failures without ever storing anything private.
+
+**Log.** A failed call now adds one field to the request's log line: the error class name and the HTTP status code,
+for example `RateLimitError 429`, `APIStatusError 400` or `APITimeoutError`. Never the error message, the note, the
+answers or any key. A request is one log line however many attempts it took.
+
+**Messages.** Busy, rate limited (429, 503, 529) or timed out: "The AI is busy, please try again in a minute." A limit
+or billing problem (402, or a 400/403 that mentions credit or billing): "This demo has reached its limit for now."
+Anything else: "Something went wrong while making your plan. Please try again in a minute." The billing check reads the
+error text only to pick the message; the text is never shown or logged. This is separate from my own daily cap, which
+keeps its own message. A failed update still says "I couldn't update the plan, please try again." unless the failure
+was busy or a limit.
+
+**Retry.** A busy, rate-limit or timeout error is retried once after 3 seconds. Other errors are not retried, because
+a bad key, a billing problem or a bad request will fail the same way again. The worst case is two 25-second attempts
+plus the wait, about 53 seconds, which is long for a free-tier demo but still ends in a visible message.
+
+**Cap.** A failed call, including one that failed after its retry, is not counted against the daily cap (from D22).
+
+**Not checked.** The status codes and class names are the ones I expect from the Anthropic library. The tests use stand-in
+errors with the same names and codes, so I should look at the first real failure line in the log to confirm the
+format, and in particular how a real billing problem shows up.
+
