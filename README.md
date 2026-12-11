@@ -6,9 +6,9 @@ This repo is a case study on why Urban Company customers do or do not book anoth
 
 | What | Where |
 |---|---|
-| Live discovery engine | ENGINE_URL |
+| Live discovery engine | https://uc-discovery-engine-p62z.onrender.com |
 | Live MVP | https://uc-repeat-booking-mvp.onrender.com |
-| AI Evidence Log | EVIDENCE_LOG_URL |
+| AI Evidence Log | https://docs.google.com/document/d/1Hcps3hU6kbLSQFWkMQdUQKlWriYpn0BI8gz-MvT5Xeg/edit?usp=sharing |
 
 ## Folders
 
@@ -127,7 +127,7 @@ The daily counter lives on Render's temporary disk, so a restart resets it. Free
 
 ## Known limits
 
-- The household factor does not move dates enough.
+- A note with toddlers or pets gets the normal sofa cycle, not a shorter one, because no source gives a number.
 - The invented-date check reads the whole note. In a note with several services, one service's month can make another service's invented date look supported.
 - Questions are in English, even for Hindi and Hinglish notes.
 - A chit-chat message that contains a home word gets a clarifying question, not a refusal.
@@ -143,6 +143,7 @@ The daily counter lives on Render's temporary disk, so a restart resets it. Free
 | [`docs/decision_log.md`](docs/decision_log.md) | Every choice and why |
 | [`docs/engine_build_plan.md`](docs/engine_build_plan.md) | Historical plan for the engine build |
 | [`docs/deck_notes.md`](docs/deck_notes.md) | Working notes for the deck |
+| [`docs/deck_material/`](docs/deck_material/) | Metric breakdown and other tab content moved out of the engine |
 | [`research/`](research/) | Interview screener, guide and coded answers |
 | [`evidence_log/`](evidence_log/) | Source access log, terms review, hand-check workbooks |
 
