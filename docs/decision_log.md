@@ -888,3 +888,30 @@ plus the wait, about 53 seconds, which is long for a free-tier demo but still en
 errors with the same names and codes, so I should look at the first real failure line in the log to confirm the
 format, and in particular how a real billing problem shows up.
 
+## D24. An evaluation runner, so I can score the advisor on my own scenarios
+
+**What it is.** `mvp/eval/run_scenarios.py` reads `mvp/eval/mvp_scenario_inputs.csv` (id, note, assumed_today), runs
+each note `--runs` times (default 3) and writes `mvp/eval/results.csv`: one row per need per run, with the decision
+(now, later, skip, ask), the reminder date, the category (cycle, one-off want, occasion, urgent, off-topic), the
+confidence, the reason as the app shows it, any question, any "assumed" line, a status and error column, and a
+personal-detail check. `--dry-run` uses a fixed fake AI so the script and the CSV format can be tested with no key.
+
+**Why this way.** It calls the same `make_plan` as the app, so the scoring covers the same personal-detail removal,
+time-word resolution, rules and reason rebuilding, with the same model and temperature. The date comes from each row's
+`assumed_today`, which `make_plan` already accepted, so no change to the advisor was needed. A scenario that depends on
+"last summer" or "in two weeks" is only meaningful against a fixed date.
+
+**Safe by design.** The key is read from the environment only and never printed; no file with keys is read. The daily
+cap is bypassed with its own counter and the app's request log is not written (a temporary folder is used and deleted).
+A failed call writes only the error class and status code in the row, for example `RateLimitError 429`, and the run
+carries on. The script prints a separate count of model calls at the end. The count is per call to the model
+function, so the one automatic retry on a busy error (D23) is not counted separately.
+
+**Personal-detail check.** For every row, the script looks for any phone digit sequence (the whole number or a typed
+group) and any flat or building name or number from the raw note, anywhere in the rendered output of that run. It writes
+yes, no, or n/a when the note has nothing to look for. It is a plain text check, so it can miss a differently spelled
+leak, and it can flag a harmless match such as a building name that is also an ordinary word.
+
+**Not done.** I did not open the inputs file or run it against the real model; the tests cover the dry run, the CSV
+format, error rows and the check. `results.csv` is not git-ignored, so I should decide whether to commit it.
+

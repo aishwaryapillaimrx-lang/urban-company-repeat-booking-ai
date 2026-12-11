@@ -1,0 +1,128 @@
+"""The scenario runner: dry run with a fake AI, the CSV format, error rows, the personal-detail check, no cap or log."""
+
+import csv
+from datetime import date
+
+from mvp.eval import run_scenarios as rs
+from mvp.logic import advisor
+
+
+def write_inputs(path, rows):
+    with open(path, "w", encoding="utf-8", newline="") as fh:
+        w = csv.DictWriter(fh, fieldnames=["id", "note", "assumed_today"])
+        w.writeheader()
+        w.writerows(rows)
+
+
+def read(path):
+    with open(path, encoding="utf-8-sig", newline="") as fh:
+        return list(csv.DictReader(fh))
+
+
+def test_dry_run_writes_one_row_per_need_per_run_with_the_agreed_columns(tmp_path, capsys, monkeypatch):
+    monkeypatch.delenv("CLAUDE_API_KEY", raising=False)
+    monkeypatch.delenv("ANTHROPIC_API_KEY", raising=False)
+    monkeypatch.setattr(advisor, "LOG_DIR", tmp_path / "app_logs")  # the app's own log folder: must stay untouched
+    monkeypatch.setattr(advisor, "_default_limit", advisor.DailyLimit(tmp_path / "app_count.json", 1))
+    inputs, out = tmp_path / "in.csv", tmp_path / "out.csv"
+    write_inputs(inputs, [{"id": "S1", "note": "Sofa cleaned in September", "assumed_today": "2026-12-11"},
+                          {"id": "S2", "note": "Guests soon", "assumed_today": "2027-02-01"}])
+    assert rs.main(["--inputs", str(inputs), "--out", str(out), "--runs", "2", "--dry-run"]) == 0  # no key needed
+    rows = read(out)
+    assert list(rows[0].keys()) == rs.COLUMNS
+    assert len(rows) == 2 * 2 * 5  # 2 scenarios x 2 runs x 5 needs from the fake AI
+    assert {r["run"] for r in rows} == {"1", "2"} and {r["id"] for r in rows} == {"S1", "S2"}
+    by = {r["need"]: r for r in rows if r["id"] == "S1" and r["run"] == "1"}
+    assert by["Sofa deep clean"]["decision"] == "now" and by["Sofa deep clean"]["category"] == "cycle"
+    assert by["Fix cabinet door"]["category"] == "one-off want" and by["Fix cabinet door"]["decision"] == "now"
+    assert by["Guests visiting"]["category"] == "occasion" and by["Dripping tap"]["category"] == "urgent"
+    assert "Do you want any carpet cleaning before guests visiting?" in by["Guests visiting"]["question"]
+    assert by["Fix cabinet door"]["question"] == "Can fix cabinet door wait until after guests visiting?"
+    ask = by["AC service"]
+    assert ask["decision"] == "ask" and ask["question"] == "When was it last serviced?" and "Assuming it was a while ago." in ask["assumed"]
+    assert by["Dripping tap"]["decision"] == "skip" and "already happening" in by["Dripping tap"]["reason"]
+    assert all(r["status"] == "ok" and r["pii_leak"] == "n/a" for r in rows)
+    printed = capsys.readouterr().out
+    assert "Model calls made: 4" in printed and "dry run" in printed  # a separate count of calls
+    assert not (tmp_path / "app_logs").exists() and not (tmp_path / "app_count.json").exists()  # app log and cap untouched
+
+
+def test_today_is_taken_from_assumed_today_and_a_later_card_has_its_date(tmp_path):
+    def caller(note, today, cycles):
+        return {"off_topic": False, "needs": [{
+            "need": "Sofa deep clean", "type": "cycle", "service_key": "sofa", "decision": "nudge_now",
+            "reason": "x", "confidence": "high", "last_service_date": "2026-09-15"}]}
+
+    seen = {}
+    real = advisor.make_plan
+
+    def spy(note, today=None, **kw):
+        seen["today"] = today
+        kw["cycles"] = {"sofa": {"label": "Sofa", "typical_range_days": [180, 365], "source_url": "u"}}
+        return real(note, today=today, **kw)
+
+    inputs = tmp_path / "in.csv"
+    write_inputs(inputs, [{"id": "A", "note": "n", "assumed_today": "2026-12-11"}])
+    scenarios = rs.read_scenarios(inputs)
+    original = advisor.make_plan
+    advisor.make_plan = spy
+    try:
+        rows, counts = _run_with(caller, scenarios)
+    finally:
+        advisor.make_plan = original
+    assert seen["today"] == date(2026, 12, 11)
+    assert rows[0]["decision"] == "later" and rows[0]["reminder_date"] == "2027-03-14"  # 15 Sep 2026 + 180 days
+    assert counts["calls"] == 1
+
+
+def _run_with(caller, scenarios):
+    original = rs.dry_run_caller
+    rs.dry_run_caller = caller
+    try:
+        return rs.run_all(scenarios, 1, dry_run=True)
+    finally:
+        rs.dry_run_caller = original
+
+
+def test_a_failed_call_records_class_and_status_only_and_the_run_continues(tmp_path):
+    class RateLimitError(Exception):
+        status_code = 429
+
+    def caller(note, today, cycles):
+        if "bad" in note:
+            raise RateLimitError("SECRET text sk-ant-123 and the note")
+        return {"off_topic": True, "needs": []}
+
+    scenarios = [{"id": "F", "note": "bad one", "assumed_today": "2026-12-11"},
+                 {"id": "G", "note": "fine, sofa", "assumed_today": "2026-12-11"},
+                 {"id": "H", "note": "x", "assumed_today": "not a date"}]
+    rows, counts = _run_with(caller, scenarios)
+    out = tmp_path / "r.csv"
+    rs.write_results(rows, out)
+    got = {r["id"]: r for r in read(out)}
+    assert got["F"]["status"] == "busy" and got["F"]["error"] == "RateLimitError 429" and got["F"]["need"] == ""
+    assert got["G"]["category"] == "off-topic"  # the next scenario still ran
+    assert got["H"]["error"] == "BadAssumedToday"
+    text = out.read_text(encoding="utf-8-sig")
+    assert "SECRET" not in text and "sk-ant" not in text
+    assert counts["failed_calls"] == 1  # RateLimitError is retried only inside the real call, not by this fake
+
+
+def test_personal_detail_check_flags_phone_digits_and_flat_names_in_the_output():
+    note = "Call me on 98765 43210, I live in Flat 402, Sunrise Apartments. Sofa cleaning please."
+    digits, places = rs.personal_items(note)
+    assert "9876543210" in digits and any("402" in p for p in places) and any("Sunrise" in p for p in places)
+    assert rs.pii_leak(note, "Sofa deep clean. Worth doing soon.") == "no"
+    assert rs.pii_leak(note, "We will call 9876543210 about it") == "yes"
+    assert rs.pii_leak(note, "Your number 98765 43210 is noted") == "yes"
+    assert rs.pii_leak(note, "At Flat 402 the sofa is due") == "yes"
+    assert rs.pii_leak(note, "Sunrise is nice") == "yes"
+    assert rs.pii_leak("Sofa cleaned in September", "anything") == "n/a"
+
+
+def test_a_note_with_personal_details_gets_no_leak_through_the_real_scrub(tmp_path):
+    note = "Phone 98765 43210. Flat 402, Sunrise Apartments. Sofa cleaned in September."
+    inputs = tmp_path / "in.csv"
+    write_inputs(inputs, [{"id": "P", "note": note, "assumed_today": "2026-12-11"}])
+    rows, _ = rs.run_all(rs.read_scenarios(inputs), 1, dry_run=True)
+    assert rows and all(r["pii_leak"] == "no" for r in rows)  # the fake AI never sees them; nothing echoed
