@@ -1,7 +1,7 @@
 # Deck working notes — Urban Company repeat booking
 
 > Running findings log for deck preparation. Updated as the build progresses; newest entries at the bottom of the changelog. **Not the deck itself.** Every number here is traceable to a file in this repo (path given) or a filing page.
-> Last updated: 2026-11-27.
+> Last updated: 2026-11-27. Status: in progress.
 
 ## Deck rules (from `problem_statement.md` §6)
 

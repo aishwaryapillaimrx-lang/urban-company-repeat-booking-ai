@@ -1,4 +1,4 @@
-# Interview guide (draft, 2026-12-03)
+# Interview guide (2026-12-03)
 
 About 45 minutes, one respondent at a time. It covers every prompt in `problem_statement.md` Part 3
 and feeds the falsification test in `docs/decision_log.md` D11.
@@ -81,14 +81,14 @@ Also engine questions 3 and 5 (who or what they turn to; what they do outside th
 - Looking back, what would have made it easier to get that second thing done?
 - Anything that stopped you from booking again?
 - Was there anything, for the services you did not book again, that went wrong? (Ask this late and
-  neutrally, so we can separate "nothing went wrong" cases.)
+  neutrally, so I can separate "nothing went wrong" cases.)
 
 *Why:* Part 3's last prompts; the brief wants reasons for customers where nothing went wrong.
 
 ## 6. Contrast (3 min, if time and if they used a personal service)
 
 - For something like a salon or grooming visit, how does deciding to rebook differ from the household
-  services we discussed?
+  services I discussed?
 
 *Why:* the personal-service comparison in D8 and the "same problem?" check in D11.
 
@@ -101,7 +101,7 @@ Also engine questions 3 and 5 (who or what they turn to; what they do outside th
 
 ## 8. Close (2 min)
 
-- Anything we did not ask that you think matters?
+- Anything I did not ask that you think matters?
 - Thank them. Remind them about deletion of the recording.
 
 ---

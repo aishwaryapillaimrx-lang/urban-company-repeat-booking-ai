@@ -123,9 +123,9 @@ Based on 193 comments on the five main services (111 won't book again, 82 will).
 this as a pattern to test in interviews, not a measurement. People who clearly left for a local provider are part of the
 won't-return group, so the "going to local providers" gap is partly built in.
 
-## 7. How do patterns differ by service, city, household type and how they found us? (Partial)
+## 7. How do patterns differ by service, city, household type and how they found Urban Company? (Partial)
 
-| Pattern by | What we have | Detail |
+| Pattern by | What I have | Detail |
 |---|---|---|
 | Service | Some evidence | AC (75%) and repairs (74%) have the most people saying they won't return. |
 | City | Too thin | A city is named in 27% of comments, and only 2 cities have enough to compare. |

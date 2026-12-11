@@ -1,10 +1,10 @@
-# Part 4: Problem definition (draft)
+# Part 4: Problem definition
 
-Status: draft for review. Built from the discovery engine (3,413 public comments, 4 sources, plus company filings) and 7 written interviews (3 rebookers, 4 non-rebookers). The D11 test could not be run as written (see "What the research did to the engine's findings").
+Status: final. Built from the discovery engine (3,413 public comments, 4 sources, plus company filings) and 7 written interviews (3 rebookers, 4 non-rebookers). The D11 test could not be run as written (see "What the research did to the engine's findings").
 
 ## The chain, in one view
 
-| Step | What we have | What it tells us |
+| Step | What I have | What it tells me |
 |---|---|---|
 | Business metric | Customers who book again within 90 days. Returning customers account for 84.2% of net transaction value (Q3 FY26 shareholder letter, p.17). | Repeat booking is where most of the value is. |
 | Product outcomes | A returning customer needs to (1) have a need arise, (2) think of Urban Company at that moment, (3) choose it over alternatives, (4) complete the booking. | The metric breaks into steps, and different steps fail for different services. |
@@ -18,7 +18,7 @@ Status: draft for review. Built from the discovery engine (3,413 public comments
 
 **Journey scenario.** A household books a deep clean and is happy with it. Weeks later the sofa looks dirty, or guests are coming, or pests reappear. The person is busy and not at home much. Nothing from the earlier booking reminds them that the need was coming back, so the moment passes. They clean it themselves in a hurry, call a local provider whose number they already have, or let it slide. When they do think of the service, nothing connects it to the last booking.
 
-**Outcome we want.** The household books the same kind of service again within 90 days of the last one, when the need returns, without having to remember it or find someone.
+**Outcome I want.** The household books the same kind of service again within 90 days of the last one, when the need returns, without having to remember it or find someone.
 
 **Root cause (current belief).** For household periodic services, nobody owns the "it is time again" moment. The customer's memory is the only trigger. Where a provider does own it (the salon professional who calls about a due hair spa), the provider is the one who rebooks, not Urban Company. Price is a second, separate reason that sits alongside this one.
 
@@ -35,7 +35,7 @@ So forgetting is one reason for some people, not the main reason for all. With 7
 
 **User value.** Not having to track a cycle, and getting the job done before it becomes urgent or embarrassing.
 
-**Business case.** Returning customers are 84.2% of net transaction value, so each extra repeat booking in the household-periodic services adds to the largest source of value. The case needs one number we don't have yet: how often these services recur and how many first-time customers in this segment never rebook. Until we can estimate that from Urban Company data, we make no revenue claim. The risk is that reminders annoy people, which is why the success metrics in Part 7 need guardrails.
+**Business case.** Returning customers are 84.2% of net transaction value, so each extra repeat booking in the household-periodic services adds to the largest source of value. The case needs one number I don't have yet: how often these services recur and how many first-time customers in this segment never rebook. Until I can estimate that from Urban Company data, I make no revenue claim. The risk is that reminders annoy people, which is why the success metrics in Part 7 need guardrails.
 
 ## What the research did to the engine's findings
 
@@ -49,12 +49,12 @@ So forgetting is one reason for some people, not the main reason for all. With 7
 - The engine cannot see forgetting. People who forget write no comment about it, which fits 87% of comments saying nothing about rebooking. The strongest finding from the interviews (007) is one the public data was unlikely to show.
 
 **Could not be tested**
-- D11 needed at least 3 household-periodic non-rebookers (AC or deep cleaning). We have 2 (004, 007). Counting 006's pest control would make 3, giving a "mixed" result at best. We report it as "not testable with this sample" and keep it as a hypothesis.
+- D11 needed at least 3 household-periodic non-rebookers (AC or deep cleaning). I have 2 (004, 007). Counting 006's pest control would make 3, giving a "mixed" result at best. I report it as "not testable with this sample" and keep it as a hypothesis.
 
-## What we are not claiming
+## What I am not claiming
 
 - That bad service explains non-rebooking.
-- That an offer or discount would fix it. Price came up, but it is a competing explanation, not our chosen lever.
+- That an offer or discount would fix it. Price came up, but it is a competing explanation, not my chosen lever.
 - That the segment is large or that reminders work. The next stage tests the reminder idea cheaply.
 
 ## Candidate direction for the MVP (to decide, not decided)

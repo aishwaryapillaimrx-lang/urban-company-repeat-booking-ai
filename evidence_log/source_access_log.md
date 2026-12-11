@@ -2,15 +2,15 @@
 
 Checked: **2026-11-26 20:32 UTC**. Reproduce: `python -m discovery_engine.ingest.verify_sources`.
 
-Only each site's `robots.txt` was fetched. The test URL is the kind of page we would have needed. "Crawler access" = what `robots.txt` says for `User-agent: *` (Python `urllib.robotparser`).
+Only each site's `robots.txt` was fetched. The test URL is the kind of page I would have needed. "Crawler access" = what `robots.txt` says for `User-agent: *` (Python `urllib.robotparser`).
 
-| Site | robots.txt | Crawler access to the page we needed | Blanket rule | What we did instead | Other notes |
+| Site | robots.txt | Crawler access to the page I needed | Blanket rule | What I did instead | Other notes |
 |---|---|---|---|---|---|
 | Reddit | HTTP 200 | **Disallowed** | `User-agent: *  ->  Disallow: /` | No scraping. Thread URLs found via SerpApi (URLs only); I save each thread's public page from my own browser; files parsed offline. | No Reddit API credentials were obtained. |
 | X / Twitter | HTTP 200 | **Disallowed** | `User-agent: *  ->  Disallow: /` | Excluded. Nothing collected. | Login wall noted in earlier manual check (2026-11-25). |
 | Trustpilot | HTTP 200 | **Disallowed** | `User-agent: *  ->  Disallow: /` | Excluded. Nothing collected. | HTTP 403 from its bot protection observed on 2026-11-25 (earlier check; not re-tested). |
 | Apple App Store RSS | HTTP 200 | **Disallowed** | - | 50 reviews fetched once (documented exception I approved, slow single pass). A further 463 reviews were captured by me into a spreadsheet by hand. | Exception recorded in sources_manifest.md. |
-| Google Play (app page) | HTTP 200 | Allowed | - | 1,293 reviews collected with the unofficial `google-play-scraper` library, 2.5-4.5 s between requests. Google offers no official API for reading another app's reviews. | Not an official route. robots.txt allows the app page but disallows a legacy /store/getreviews endpoint and is silent on the internal endpoint the library uses (as far as we know). Terms-of-service risk accepted by me and disclosed. |
+| Google Play (app page) | HTTP 200 | Allowed | - | 1,293 reviews collected with the unofficial `google-play-scraper` library, 2.5-4.5 s between requests. Google offers no official API for reading another app's reviews. | Not an official route. robots.txt allows the app page but disallows a legacy /store/getreviews endpoint and is silent on the internal endpoint the library uses (as far as I know). Terms-of-service risk accepted by me and disclosed. |
 | Quora | HTTP 200 | **Disallowed** | `User-agent: *  ->  Disallow: /` | Not collected. Candidates only surfaced via SerpApi. | robots.txt blocks everything except a short Allow list of paths; terms not reviewed, so manual-review-only. |
 | Facebook | HTTP 200 | **Disallowed** | `User-agent: *  ->  Disallow: /` | Not collected. | Login-walled content. |
 | YouTube (website) | HTTP 200 | **Disallowed** | - | Website not crawled. Comments collected through the official YouTube Data API v3 with an API key. | API use is governed by the API terms, not robots.txt. |

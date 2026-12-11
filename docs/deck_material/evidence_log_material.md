@@ -26,11 +26,11 @@ comments are forum or video chatter, so only the "customer experience" topics de
 | Short or generic comments (under 60 characters) | 1,283 | Google Play (49%) | Short comments | not labelled |
 | Cancelled bookings and unhelpful bot-only support | 348 | Google Play (50%) | Customer experience | 84% |
 | YouTube chatter: fraud doubts and product pricing | 199 | YouTube (70%) | Chatter, not customers | 23% |
-| Water purifier/AC buyer questions and warranty | 239 | Reddit (38%) | Outside our scope | 56% |
+| Water purifier/AC buyer questions and warranty | 239 | Reddit (38%) | Outside my scope | 56% |
 | Reddit thread replies, links and affiliate recommendations | 262 | Reddit (76%) | Chatter, not customers | 11% |
 | No-show professionals | 275 | Google Play (39%) | Customer experience | 77% |
 | Praise for polite, punctual, skilled professionals | 179 | Google Play (67%) | Customer experience | 71% |
-| Debate on maid labour, wages and treatment | 216 | Reddit (78%) | Outside our scope | 16% |
+| Debate on maid labour, wages and treatment | 216 | Reddit (78%) | Outside my scope | 16% |
 | Cockroach control advice and pest treatment tips | 151 | Reddit (99%) | Chatter, not customers | 28% |
 | Worst-service reviews: payment taken, no customer care | 261 | Google Play (61%) | Customer experience | 82% |
 

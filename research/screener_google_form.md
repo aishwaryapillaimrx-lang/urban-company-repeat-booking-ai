@@ -1,4 +1,4 @@
-# Screener as a Google Form (build sheet, draft 2026-12-03)
+# Screener as a Google Form (build sheet, 2026-12-03)
 
 Build this form exactly as written. It implements `research/screener.md`. Question types are the
 Google Forms names. "Required" means the Required toggle is on.
@@ -8,13 +8,13 @@ Google Forms names. "Required" means the Required toggle is on.
 | Setting | Value | Why |
 |---|---|---|
 | Title | Home services study: a quick eligibility check | Neutral; does not name Urban Company's problem |
-| Collect email addresses | **Off** | We ask for an email only at the end, and only for people who pass |
+| Collect email addresses | **Off** | I ask for an email only at the end, and only for people who pass |
 | Limit to 1 response | **Off** (no sign-in) | Avoids forcing a Google login |
 | Allow response editing | Off | |
 | File upload questions | **None** | No screenshots or documents (brief, Part 3) |
 | Show progress bar | On | |
 | Shuffle question order | Off | The logic below depends on order |
-| Confirmation message | "Thank you. If your answers match what we are looking for, we will contact you within a few days. If you do not hear from us, it is only because we already have enough people with a similar profile." | One message shows to everyone, so it does not reveal who failed which gate |
+| Confirmation message | "Thank you. If your answers match what I am looking for, I will contact you within a few days. If you do not hear from me, it is only because I already have enough people with a similar profile." | One message shows to everyone, so it does not reveal who failed which gate |
 | Responses | Link to a Google Sheet (private, only I have access) | Needed for the tracking sheet below |
 
 ## Section 1: About this study
@@ -103,7 +103,7 @@ are booked, delete the email column and keep only the respondent code.
   Q8 Not sure, Q14 No. Each should end at the confirmation message with no further questions.
 - Test the full pass path and check a row lands in the sheet.
 - Confirm there is no file upload question and email collection is off.
-- Read the intro aloud: it must not mention repeat booking, 90 days, or what we expect to find.
+- Read the intro aloud: it must not mention repeat booking, 90 days, or what I expect to find.
 
 ## Open points for you to decide
 

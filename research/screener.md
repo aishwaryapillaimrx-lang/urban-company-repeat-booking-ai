@@ -1,9 +1,9 @@
-# Interview screener (draft, 2026-12-03)
+# Interview screener (2026-12-03)
 
 Purpose: find 5 to 6 respondents who can test the provisional segment in `docs/decision_log.md` D11
 (household periodic services) and its falsification test. Rules come from `problem_statement.md` Part 3.
 
-## What we collect and what we do not
+## What I collect and what I do not
 
 - Collect: the answers below, stored under a **respondent code** (R1, R2, ...).
 - Do **not** collect: booking screenshots, invoices, addresses, phone numbers or other personal
@@ -35,7 +35,7 @@ Ask in this order. Stop and thank the person if they fail a gate.
 6. Which service was that first booking?
 7. After that booking, did you complete **another** booking, for any service, within about 3 months?
    Do not count a redo, a warranty visit or a booking that ended in a refund. (Yes / No / Not sure)
-   - "Not sure" fails the screen: we cannot classify them.
+   - "Not sure" fails the screen: I cannot classify them.
 8. In total, how many completed bookings have you made in the last 6 months? (number)
 
 **Household**
@@ -44,7 +44,7 @@ Ask in this order. Stop and thank the person if they fail a gate.
 11. Do you own or rent the home? (own / rent)
 
 **Logistics**
-12. Are you comfortable with a 40 to 45 minute call that we record for note-taking only? (Yes
+12. Are you comfortable with a 40 to 45 minute call that I record for note-taking only? (Yes
     required. Recordings are deleted after notes are made.)
 
 ## Sampling grid
