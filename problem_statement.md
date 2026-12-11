@@ -1,6 +1,6 @@
 # Problem Statement: Urban Company Repeat Booking (90 Days)
 
-> Source of truth for this project. Everything below is taken from the original case brief unless marked **[Interpretation]**. Use this file to build `implementation.md`.
+> Source of truth for this project. Everything below is taken from the original case brief unless marked **[Interpretation]**. Use this file to build `docs/engine_build_plan.md`.
 
 **Role:** Product Manager, Consumer Growth Team, Urban Company
 **Repo:** urban-company-repeat-booking-ai
@@ -192,7 +192,7 @@ Identify the most important risks for this specific solution and propose mitigat
 - A working, deployed MVP that fits the constraints
 - Sound success metrics, including tool-choice accuracy and over-nudging guardrails
 
-## 9. Open Decisions for implementation.md
+## 9. Open Decisions for docs/engine_build_plan.md
 
 **[Interpretation]** These are not defined in the brief and must be decided:
 1. Discovery engine architecture (suggested: LLM extraction with a fixed schema, embedding and clustering for themes, code-based counting for quantification, optional RAG query layer)

@@ -1,4 +1,4 @@
-"""Shared pre-LLM collector schema (section 4.2 of implementation.md)."""
+"""Shared pre-LLM collector schema (section 4.2 of docs/engine_build_plan.md)."""
 
 from __future__ import annotations
 

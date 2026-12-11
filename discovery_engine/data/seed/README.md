@@ -12,4 +12,4 @@
   fabricate URLs, quotes, dates or ratings. `author` is hashed for internal traceability
   and must stay withheld from public evidence logs.
 - Required shape: see `discovery_engine/ingest/records.py` (section 4.2 of
-  `implementation.md`).
+  `docs/engine_build_plan.md`).

@@ -35,11 +35,11 @@ Say "stability improved"; do **not** say "better themes" without that check.
 **Cost / risk to state honestly:**
 - **Render runtime conflict (OPEN):** the runtime must embed user queries with the *same*
   model as the corpus. e5-large is 2.1 GB; the Render free tier has 512 MB RAM
-  (`implementation.md` §1). It cannot load there. Options: (a) keep e5-large for the offline
+  (`docs/engine_build_plan.md` §1). It cannot load there. Options: (a) keep e5-large for the offline
   corpus and pre-embed all queries/golden-set questions offline; (b) go back to MiniLM for
   anything that runs live; (c) use a paid tier. **Not decided.** Until it is, RAG answers
   (Phase 5+) cannot use these vectors live.
-- `implementation.md` §1 still says MiniLM; update it when D1's open point is settled.
+- `docs/engine_build_plan.md` §1 still says MiniLM; update it when D1's open point is settled.
 
 **Engineering fixes made while doing it (`embed.py`):** fastembed's default batch of 256
 ran out of memory on e5-large (ONNX tried to allocate 2.3 GB); batch size is now 16, with a

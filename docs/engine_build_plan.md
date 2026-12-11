@@ -1,4 +1,6 @@
-﻿# Implementation Plan â€” Urban Company Repeat Booking (90 Days)
+﻿Historical plan for the discovery engine build. The decision log is the current record.
+
+# Implementation Plan â€” Urban Company Repeat Booking (90 Days)
 
 > **Status:** DRAFT v0.3 â€” Phases 0-4 implemented and run end to end on 1,343 real public reviews (Claude Haiku extraction, fastembed embeddings, clusters, quantify, bias). Phases 5-10 pending.
 > **Source of truth:** `problem_statement.md`.
@@ -39,7 +41,7 @@
 urban-company-repeat-booking-ai/
 â”œâ”€â”€ README.md
 â”œâ”€â”€ problem_statement.md
-â”œâ”€â”€ implementation.md
+â”œâ”€â”€ docs/engine_build_plan.md
 â”œâ”€â”€ render.yaml                     # two free web services
 â”œâ”€â”€ requirements.txt                # runtime only (Render installs this)
 â”œâ”€â”€ requirements-prep.txt           # offline prep: embeddings, clustering, scrapers
@@ -249,7 +251,7 @@ Fields: `source, url, date, city, category, tenure, journey_stage, stated_reason
 | 7 | Deploy engine to Render |
 | 8 | Derive MVP form from evidence â†’ build â†’ deploy |
 | 9 | Testing hooks + (later) research feedback loop |
-| 10 | Expand `implementation.md` to cover research/deck/metrics |
+| 10 | Expand `docs/engine_build_plan.md` to cover research/deck/metrics |
 
 ---
 
