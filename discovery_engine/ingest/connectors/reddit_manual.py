@@ -1,7 +1,7 @@
-"""Parse Reddit thread JSON files that the owner saved by hand from their browser.
+"""Parse Reddit thread JSON files that I saved by hand from my browser.
 
 Nothing here touches the network. Reddit exposes `<thread url>/.json` to a person
-reading in a browser; the owner opens each shortlisted thread that way and saves the
+reading in a browser; I open each shortlisted thread that way and saves the
 page into `data/raw/reddit_manual/` (gitignored: it contains raw usernames). This
 loader turns those files into SourceRecords: the post body plus each comment, with
 authors hashed, deleted/removed items dropped, and the permalink kept for traceability.

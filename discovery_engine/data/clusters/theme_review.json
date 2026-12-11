@@ -1,7 +1,7 @@
 {
   "decided": "2026-12-01",
-  "source": "evidence_log/theme_review.xlsx (owner rated 133 of 160 quotes) plus owner answers in chat",
-  "use_basis": "Owner decisions: merge T01+T10; T05 labelled 'No-show professionals'. Use-types and the merged label are Claude's proposals that the owner did not object to; the owner has not yet filled the 'Final use' column. T04 and T08 = Discussion / off-topic was confirmed by the owner on 2026-12-01.",
+  "source": "evidence_log/theme_review.xlsx (I rated 133 of 160 quotes) plus my answers in chat",
+  "use_basis": "My decisions: merge T01+T10; T05 labelled 'No-show professionals'. Use-types and the merged label are Claude's proposals that I did not object to; I have not yet filled the 'Final use' column. T04 and T08 = Discussion / off-topic was confirmed by me on 2026-12-01.",
   "merges": [
     {
       "into": "T01",

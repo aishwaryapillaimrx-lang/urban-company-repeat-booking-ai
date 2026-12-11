@@ -15,7 +15,7 @@ Google Forms names. "Required" means the Required toggle is on.
 | Show progress bar | On | |
 | Shuffle question order | Off | The logic below depends on order |
 | Confirmation message | "Thank you. If your answers match what we are looking for, we will contact you within a few days. If you do not hear from us, it is only because we already have enough people with a similar profile." | One message shows to everyone, so it does not reveal who failed which gate |
-| Responses | Link to a Google Sheet (private, owner only) | Needed for the tracking sheet below |
+| Responses | Link to a Google Sheet (private, only I have access) | Needed for the tracking sheet below |
 
 ## Section 1: About this study
 

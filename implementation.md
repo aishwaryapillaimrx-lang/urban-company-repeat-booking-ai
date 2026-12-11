@@ -104,7 +104,7 @@ urban-company-repeat-booking-ai/
 | Source | Status | Method | Target | Notes |
 |---|---|---|---|---|
 | Google Play (UC) | collected 1,293 unique | `google-play-scraper`, `lang="en"`, `country="in"` | 1,500 requested | Unofficial scraper; ToS risk; modest volume |
-| App Store (UC) | collected 50 unique; RSS caps at one page | India RSS, `sortby=mosthelpful`; `mostrecent` empty | 50 | robots `Disallow: /*/rss/*`; one-time capture accepted by owner and documented |
+| App Store (UC) | collected 50 unique; RSS caps at one page | India RSS, `sortby=mosthelpful`; `mostrecent` empty | 50 | robots `Disallow: /*/rss/*`; one-time capture accepted by me and documented |
 | Reddit | âš ï¸ web blocked; robots unusable | official API (PRAW + OAuth) | 300â€“500 | Needs client id/secret; India city subs |
 | YouTube | âœ… via Data API v3 | `commentThreads.list` on selected videos | 300â€“800 | Needs API key/quota; search page is not the API |
 | NSE filings | âœ… 4 PDFs verified `application/pdf` (0.5â€“24.9 MB) | PDF text extraction, keep page numbers | 4 docs | Public shareholder letters/transcripts |
@@ -115,7 +115,7 @@ urban-company-repeat-booking-ai/
 
 **Universal rules:** public pages/official APIs only; check robots + terms; 2â€“5 s between requests; India scope (`country=in`); dedupe across regional domains; never fabricate URL/quote/date; null when unknown.
 
-**Documented exception:** the App Store RSS (`itunes.apple.com/in/rss/...`) is robots-disallowed; the owner accepted a one-time capture. On 2026-11-26 the India feed exposed only one page of 50 reviews (`mostrecent` returned an empty feed; `mosthelpful` returned 50), so the effective App Store volume is 50, not 500. This is recorded in `sources_manifest.md` so the decision is explicit, not hidden.
+**Documented exception:** the App Store RSS (`itunes.apple.com/in/rss/...`) is robots-disallowed; I accepted a one-time capture. On 2026-11-26 the India feed exposed only one page of 50 reviews (`mostrecent` returned an empty feed; `mosthelpful` returned 50), so the effective App Store volume is 50, not 500. This is recorded in `sources_manifest.md` so the decision is explicit, not hidden.
 
 ### 4.2 Raw collector output schema (pre-LLM)
 

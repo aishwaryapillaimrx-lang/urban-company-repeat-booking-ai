@@ -31,7 +31,7 @@ SITES = [
         "Reddit",
         "https://www.reddit.com/robots.txt",
         "https://www.reddit.com/r/hyderabad/comments/1qzw2dx/the_labor_situation_in_hyderabad_is_scary/.json",
-        "No scraping. Thread URLs found via SerpApi (URLs only); owner saves each thread's public page from their own browser; files parsed offline.",
+        "No scraping. Thread URLs found via SerpApi (URLs only); I save each thread's public page from my own browser; files parsed offline.",
         "No Reddit API credentials were obtained.",
     ),
     (
@@ -52,7 +52,7 @@ SITES = [
         "Apple App Store RSS",
         "https://itunes.apple.com/robots.txt",
         "https://itunes.apple.com/in/rss/customerreviews/page=1/id=1032480595/sortby=mosthelpful/json",
-        "50 reviews fetched once (documented owner-approved exception, slow single pass). A further 463 reviews were captured by the owner into a spreadsheet by hand.",
+        "50 reviews fetched once (documented exception I approved, slow single pass). A further 463 reviews were captured by me into a spreadsheet by hand.",
         "Exception recorded in sources_manifest.md.",
     ),
     (
@@ -60,7 +60,7 @@ SITES = [
         "https://play.google.com/robots.txt",
         "https://play.google.com/store/apps/details?id=com.urbanclap.urbanclap&showAllReviews=true",
         "1,293 reviews collected with the unofficial `google-play-scraper` library, 2.5-4.5 s between requests. Google offers no official API for reading another app's reviews.",
-        "Not an official route. robots.txt allows the app page but disallows a legacy /store/getreviews endpoint and is silent on the internal endpoint the library uses (as far as we know). Terms-of-service risk accepted by the owner and disclosed.",
+        "Not an official route. robots.txt allows the app page but disallows a legacy /store/getreviews endpoint and is silent on the internal endpoint the library uses (as far as we know). Terms-of-service risk accepted by me and disclosed.",
     ),
     (
         "Quora",

@@ -229,7 +229,7 @@ __marimo__/
 # Raw collection captures (hashed authors, but keep local)
 /discovery_engine/data/raw/
 
-# Owner-captured App Store workbooks (raw author handles)
+# App Store workbooks I captured (raw author handles)
 /uc_app_store_india_*.xlsx
 
 # Local backups and run logs

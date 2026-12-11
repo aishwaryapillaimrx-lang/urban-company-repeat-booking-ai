@@ -8,7 +8,7 @@
 |---|---|---|
 | 1. Collect | 3,413 comments | App store reviews, YouTube comments and Reddit threads. Public only, and each source's rules were checked. |
 | 2. Read | 3,413 comments | An AI reads each comment and fills the same form: reason, what they'll do, service, mood, topics. |
-| 3. Group | 2,130 comments in 9 topics | Comments with similar meaning are grouped. We named the topics and the owner corrected some. |
+| 3. Group | 2,130 comments in 9 topics | Comments with similar meaning are grouped. We named the topics and I corrected some. |
 | 4. Count | 863 main-service comments | Code, not AI, does all the counting, and shows how many comments each number rests on. |
 | 5. Check | see the Can we trust this? tab | Bias checks, who is writing, and checks against hand labels and interviews. |
 

@@ -500,7 +500,7 @@ def collection_info() -> dict:
 def metric_boxes(rows: list[dict], clear_cases: int) -> list[dict]:
     """The five links that must all hold for a repeat booking, plus the foundation underneath.
 
-    status: green = well supported, amber = partial, grey = unknown (set by the owner).
+    status: green = well supported, amber = partial, grey = unknown (set by me).
     `interview` is the row each non-green box adds to the interviews tab.
     """
     pre = stage_share(rows, "pre_booking")
@@ -654,7 +654,7 @@ def evidence_log(rows: list[dict]) -> list[dict]:
         {"step": "Collect", "status": "Done",
          "ai": "No AI reads comments here. Scripts and official APIs collect them; a search service was used only to find Reddit thread links.",
          "model": "None", "sample": f"{n:,} comments from 4 sources (company filings kept apart)",
-         "human": "Owner saved each Reddit thread by hand from their own browser and typed in 463 App Store reviews. Each source's rules were checked and logged.",
+         "human": "I saved each Reddit thread by hand from my own browser and typed in 463 App Store reviews. Each source's rules were checked and logged.",
          "accuracy": "Not applicable (no AI)",
          "corrected": "Reddit text was HTML-escaped in 143 of 511 early rows; fixed and re-read. A tagged Excel of reviews was not used because its labels came from star ratings.",
          "failures": f"Google Play ({play:.0%} of the data) comes from an unofficial scraper. Trustpilot and X were left out. Reddit coverage is uneven and captured by hand."},
@@ -669,15 +669,15 @@ def evidence_log(rows: list[dict]) -> list[dict]:
          "ai": "Grouped comments by meaning and wrote a name for each group.",
          "model": f"{meta['embedding_model']} ({meta['k']} groups); names by claude-sonnet-5-5, prompt cluster-label-v2",
          "sample": f"{themed:,} comments of 60+ characters; {n - themed:,} short comments not grouped",
-         "human": "Owner rated 133 of 160 sample comments.",
+         "human": "I rated 133 of 160 sample comments.",
          "accuracy": "Sampled comments that fit their topic: 6 to 16 of 16 per topic (lowest: the no-show topic, 6 of 16)",
-         "corrected": "Two topics merged into one; one topic renamed. Owner confirmed two topics as chatter, not customer experience.",
+         "corrected": "Two topics merged into one; one topic renamed. I confirmed two topics as chatter, not customer experience.",
          "failures": "Groups follow where a comment came from as well as what it says. About 40% of grouped comments are forum or video chatter. InstaHelp and worker comments leak into customer topics."},
         {"step": "Count", "status": "Done",
          "ai": "None. Code does all the counting, using fixed rules, including plain word patterns for repeat and stopping wording.",
          "model": "None (fixed rules in code)",
          "sample": f"{len(core):,} main-service comments; {counts['with_stated_intent']:,} comments say what they'll do; {len(g['lapse']) + len(g['repeat'])} of them on main services",
-         "human": "Owner approved the definition. Every indirect-signal match among main-service comments was read by hand (11 rows).",
+         "human": "I approved the definition. Every indirect-signal match among main-service comments was read by hand (11 rows).",
          "accuracy": "Indirect signals about 55–60% right (about 6 right, 4 wrong, 1 unclear of 11)",
          "corrected": "Two indirect signals dropped after spot-checks: long customer tenure and the 'switching local' tag. Wording rules were tightened after they matched app bugs and product attempts.",
          "failures": f"Only about 1 in 5 main-service comments says what the person will do. Reddit is {reddit_core:.0%} of main-service comments. Pest control can't be ranked."},
@@ -697,6 +697,6 @@ def evidence_log(rows: list[dict]) -> list[dict]:
         {"step": "Check · hand-label accuracy", "status": "To do",
          "ai": "Compare the AI's reading with about 20 comments labelled by hand.",
          "model": "To be checked: claude-haiku-5-5, prompt extract-v3", "sample": "About 20 comments planned",
-         "human": "To do: owner labels them without seeing the AI's answer.", "accuracy": "To do (not measured)",
+         "human": "To do: I label them without seeing the AI's answer.", "accuracy": "To do (not measured)",
          "corrected": "To do", "failures": "To do"},
     ]

@@ -139,7 +139,7 @@ def how_it_works() -> None:
             [
                 ("1. Collect", f"{counts['records']:,} comments", "App store reviews, YouTube comments and Reddit threads. Public only, and each source's rules were checked."),
                 ("2. Read", f"{counts['llm_extracted']:,} comments", "An AI reads each comment and fills the same form: reason, what they'll do, service, mood, topics."),
-                ("3. Group", f"{themed:,} comments in {len(themes) - 1} topics", "Comments with similar meaning are grouped. We named the topics and the owner corrected some."),
+                ("3. Group", f"{themed:,} comments in {len(themes) - 1} topics", "Comments with similar meaning are grouped. We named the topics and I corrected some."),
                 ("4. Count", f"{counts['core_own_text']:,} main-service comments", "Code, not AI, does all the counting, and shows how many comments each number rests on."),
                 ("5. Check", "see the Can we trust this? tab", "Bias checks, who is writing, and checks against hand labels and interviews."),
             ],

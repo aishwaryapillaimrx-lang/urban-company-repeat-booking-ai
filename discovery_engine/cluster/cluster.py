@@ -401,7 +401,7 @@ def build_clusters(
         "clusters": payload_clusters,
         "record_to_theme": record_to_theme,
     }
-    from discovery_engine.cluster.review import apply_review  # owner's merges/labels survive re-runs
+    from discovery_engine.cluster.review import apply_review  # my merges/labels survive re-runs
 
     payload = apply_review(payload)
     record_to_theme = payload["record_to_theme"]

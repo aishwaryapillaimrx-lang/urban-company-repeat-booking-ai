@@ -1,6 +1,6 @@
-"""Load the owner-captured App Store reviews from the Excel workbooks.
+"""Load the App Store reviews I captured, from the Excel workbooks.
 
-The owner captured the newest 500 India App Store reviews from the iTunes feed
+I captured the newest 500 India App Store reviews from the iTunes feed
 (2026-11-26) into `uc_app_store_india_all.xlsx` (raw) and a keyword-tagged copy.
 This connector reads the raw sheet only. The Excel theme/sentiment columns are
 keyword-matching and star-derived, so they are NOT imported as labels; the LLM
@@ -21,7 +21,7 @@ from discovery_engine.ingest.records import SourceRecord
 DEFAULT_PATH = REPO_ROOT / "uc_app_store_india_all.xlsx"
 ACCESS_METHOD = "itunes-feed-manual-excel"
 # Feed timestamps carry a -07:00 offset; the workbook's IST date is one day later
-# for late-evening reviews. Convert to IST so dates match the owner's tagged sheet.
+# for late-evening reviews. Convert to IST so dates match my tagged sheet.
 IST_OFFSET_HOURS = 5.5
 
 

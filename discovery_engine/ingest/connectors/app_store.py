@@ -1,6 +1,6 @@
 """Apple App Store RSS collector for Urban Company (India storefront).
 
-One-time capture exception: the RSS endpoint is robots-disallowed, but the owner
+One-time capture exception: the RSS endpoint is robots-disallowed, but I
 approved a single capture, recorded in sources_manifest.md. As of 2026-11-26 the
 India feed exposes only one page of 50 entries for this app (`mostrecent` returns
 an empty feed, `mosthelpful` returns 50), so the practical cap is 50, not 500.

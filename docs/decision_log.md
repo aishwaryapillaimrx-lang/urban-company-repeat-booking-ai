@@ -3,7 +3,7 @@
 Rule: update this file **before every commit** that changes a model, parameter, threshold or
 theme. Each entry says what we chose, what else we considered, the evidence, the cost, and
 a deck pointer. Facts are from files in this repo; anything not measured is marked
-*(not measured)* or *(owner to confirm)*.
+*(not measured)* or *(for me to confirm)*.
 
 Last updated: 2026-12-01.
 
@@ -21,8 +21,8 @@ Last updated: 2026-12-01.
 | Time to embed (CPU) | not recorded | 25.8 min |
 | Committed vector files | 5 MB `.npy`, 28 MB `.jsonl` | 14 MB `.npy`, 69 MB `.jsonl` |
 
-**Why changed:** owner decision to move to a larger multilingual model for the Hindi/Hinglish
-and English mix. *(Owner to confirm the exact reason; it was decided in a session that was
+**Why changed:** my decision to move to a larger multilingual model for the Hindi/Hinglish
+and English mix. *(I still need to confirm the exact reason; it was decided in a session that was
 killed and is not in the repo.)* e5 models need a `passage: ` / `query: ` prefix; `embed.py`
 already adds it.
 
@@ -103,21 +103,21 @@ forum/video discussion rather than customer experience. Embeddings group by *whe
 from* as well as by topic. The customer-experience evidence is T01, T05, T06, T09 (after the T01+T10 merge).
 **Do not quote T02/T04/T07/T08 as "what customers complain about."**
 
-**Human review done (2026-12-01).** Owner rated 133 of 160 quotes in `evidence_log/theme_review.xlsx`.
+**Human review done (2026-12-01).** I rated 133 of 160 quotes in `evidence_log/theme_review.xlsx`.
 Decisions are stored in `data/clusters/theme_review.json` and re-applied by
 `cluster/review.py` every time the clustering runs, so a re-run cannot undo them (a decision is
 skipped with a warning if the cluster sizes it was made against have changed).
 - **Merged T10 into T01** (both about cancellations and the AI/bot support wall): 348 rows, now 9
   themes plus T00. The merged label ("Cancelled bookings and unhelpful bot-only support") is mine;
-  the owner said to merge but did not write the label.
-- **T05 relabelled "No-show professionals"** (owner: city mentions do not belong in this theme).
-  Rows are not moved: the owner's notes flag about 4 positive reviews and a product complaint among
+  I said to merge but did not write the label.
+- **T05 relabelled "No-show professionals"** (my note: city mentions do not belong in this theme).
+  Rows are not moved: my notes flag about 4 positive reviews and a product complaint among
   the 16 sampled, so the theme is impure. Fit was 6 of 16 sampled quotes.
-- **Use-types** (customer experience / discussion / Native / InstaHelp) are Claude's proposals the
-  owner did not object to. The 'Final use' column in the workbook is still empty.
-- **T04 and T08 confirmed as Discussion / off-topic by the owner (2026-12-01).** Their quotes were only
-  partly rated (4 and 1 of 16), so this rests on the owner's notes ("not related to UC", "doesn't add
-  value to our data") and the owner's confirmation, not on a full rating.
+- **Use-types** (customer experience / discussion / Native / InstaHelp) are Claude's proposals I
+  did not object to. The 'Final use' column in the workbook is still empty.
+- **T04 and T08 confirmed as Discussion / off-topic by me (2026-12-01).** Their quotes were only
+  partly rated (4 and 1 of 16), so this rests on my notes ("not related to UC", "doesn't add
+  value to our data") and my confirmation, not on a full rating.
 
 **What the review found (use in the deck):**
 1. **Core vs edge quality:** the 8 comments closest to a cluster's centre fit its label far better
@@ -126,7 +126,7 @@ skipped with a warning if the cluster sizes it was made against have changed).
 2. **Out-of-scope rows leak into customer-experience themes.** InstaHelp comments sit inside T01 and
    T06. Category-level counts (D6, D7) are unaffected because they filter by category, but any
    theme-level view includes them.
-3. **Worker and ex-employee voices are mixed in** (T02 and T07; the owner flagged about 3 of 16 sampled
+3. **Worker and ex-employee voices are mixed in** (T02 and T07; I flagged about 3 of 16 sampled
    in T02). The extractor has no customer-or-worker flag, so worker comments may be counted as
    customer evidence in the statistics too. A keyword check found only 8 rows, but that check is
    known to miss Hinglish worker comments, so **the true share is unknown**. Tagged for T01, T02 and T07 in D9
@@ -176,7 +176,7 @@ cluster; the other 38% are counted in all statistics but not assigned a theme."
 
 ---
 
-## D6. Scope of the core segment: Native products excluded (owner decision, 2026-11-29)
+## D6. Scope of the core segment: Native products excluded (my decision, 2026-11-29)
 
 **Decision:** the core segment is the five home-service categories: cleaning, AC/appliance,
 pest control, repairs/handyman, salon/beauty/wellness. **InstaHelp** and **Native products**
@@ -184,7 +184,7 @@ pest control, repairs/handyman, salon/beauty/wellness. **InstaHelp** and **Nativ
 
 **Where each exclusion comes from (say this precisely in the deck):**
 - InstaHelp: excluded by the **brief** (`problem_statement.md`, metric definition).
-- Native: excluded by an **owner scoping choice**, not by the brief. The brief is silent on it.
+- Native: excluded by **my scoping choice**, not by the brief. The brief is silent on it.
 
 **Why:** the metric counts a customer who books another *service* within 90 days of an anchor
 booking in a core category. Buying or maintaining a purifier or lock is a product purchase,
@@ -203,7 +203,7 @@ intent; and whether the segment axis is service category (proposed default).
 
 ---
 
-## D7. Definition of a "successful repeat booking" in the evidence (owner decision, 2026-11-29: include proxies)
+## D7. Definition of a "successful repeat booking" in the evidence (my decision, 2026-11-29: include proxies)
 
 **The gap:** the brief's metric is behavioural (a customer completes another booking within 90
 days of an anchor booking). We only have public text, so we **cannot observe bookings**. Anything
@@ -213,7 +213,7 @@ we compute is a *proxy*. Never present it as the metric itself.
 tier, and tiers are always reported separately:
 - **Tier A, explicit:** the extractor's `intent_to_rebook` is `yes` (will use again) or `no`
   (will not / has stopped).
-- **Tier B, behavioural proxy (owner-approved):** no explicit statement, but the person describes
+- **Tier B, behavioural proxy (approved by me):** no explicit statement, but the person describes
   what they did.
   - *Repeat:* wording tied to using the service repeatedly ("used it three times", "every month I
     book", "I have called them a lot of times", "regular customer", "2nd/3rd time I booked").
@@ -300,9 +300,9 @@ comments; repeat behaviour is taken from interviews."
 
 ---
 
-## D8. Fit of the brief's metric by service type (owner observation, 2026-12-01)
+## D8. Fit of the brief's metric by service type (my observation, 2026-12-01)
 
-**Observation (owner):** the metric counts a *customer* booking again within 90 days. For household
+**Observation (mine):** the metric counts a *customer* booking again within 90 days. For household
 services, a different person in the same household may make the next booking (for example one
 person books pest control this month and another books it two months later). If "customer" means
 an account, that second booking is not a repeat for the first person, so the metric understates
@@ -355,14 +355,14 @@ if the point needs evidence on a slide.
 
 ## D9. Who is speaking: respondent-role tagging for T01, T02, T07 (2026-12-01)
 
-**Why:** the extractor has no customer-versus-worker flag, and the owner's theme review found
+**Why:** the extractor has no customer-versus-worker flag, and my theme review found
 ex-employee and worker comments inside T02 and T07. Worker complaints (commission, pay) are not
 customer evidence about rebooking and could be counted as if they were.
 
 **What was run:** `discovery_engine/extract/respondent_role.py`, Claude Haiku 5.5, 8 comments per
 call, on the **763 rows in T01 (348), T02 (199) and T07 (216)**. Output goes to
 `data/processed/respondent_roles.jsonl`; `extractions.jsonl` is not modified. Only these three
-themes were tagged (owner's scoping choice, to limit API cost). Cost: two runs of 96 calls each.
+themes were tagged (my scoping choice, to limit API cost). Cost: two runs of 96 calls each.
 
 **Roles:** customer, worker (current or former UC professional/partner/employee), prospective_worker
 (asks to join), prospective_customer (asks about booking, prices, buying), bystander (no own use, no
@@ -385,7 +385,7 @@ worker 15 (2%), prospective worker 14 (2%).
 
 **Quality (checked by reading every worker and applicant row):**
 - Worker precision is high: about 15 of 16 rows read as genuine workers.
-- Recall is imperfect: of the 4 rows the owner flagged as ex-employee comments, the tagger caught the
+- Recall is imperfect: of the 4 rows I flagged as ex-employee comments, the tagger caught the
   2 that say outright "I worked there" / "I am an AC expert at UC" and missed the 2 where worker status
   is only implied (tagged bystander and unclear). Expect under-counting.
 - One duplicated comment appears twice in T01 (the "Rs 36 per job" comment); the data has some
@@ -472,7 +472,7 @@ rows and none state a rebooking intent; bystanders are the large share in discus
 
 ## D11. Provisional target segment: household periodic services (2026-12-03)
 
-**Status: provisional.** The owner agreed with the approach and the reasoning below. The choice is
+**Status: provisional.** I agreed with the approach and the reasoning below. The choice is
 confirmed or rejected after the 5 to 6 interviews (Part 3), and Part 4 (problem definition) and the
 MVP form are fixed only after that.
 
@@ -498,13 +498,13 @@ it does.** At least one personal service (salon) stays in the interview mix as a
 1. The first read of the numbers favoured **AC and repairs** (weakest stated rebooking, most negative
    sentiment). That was set aside because the brief rules out a "bad experience" framing and D8 says
    part of the gap could be need-cycle timing.
-2. The owner then asked for a rational method rather than a pick, so the **gates and criteria were
+2. I then asked for a rational method rather than a pick, so the **gates and criteria were
    written down first** and the options scored against them.
-3. The owner asked whether to interview before choosing. Decision: **choose provisionally first**,
+3. I asked whether to interview before choosing. Decision: **choose provisionally first**,
    because the brief orders it that way and because "validated or challenged" needs a hypothesis
    written beforehand. The risk is handled by the falsification test below.
-4. A draft multiple-choice question put to the owner was declined; the owner asked for the method
-   instead. The scoring in the table is therefore the assistant's, agreed in principle by the owner,
+4. A draft multiple-choice question put to me was declined; I asked for the method
+   instead. The scoring in the table is therefore the assistant's, agreed in principle by me,
    not scored independently.
 
 | Option | Gates | Headroom | Evidence | Mechanism | MVP fit |
@@ -528,7 +528,7 @@ result is **not** used as the reason for the choice.
 - The data cannot tell us how large each category is in Urban Company's customer base.
 - Pest control cannot be ranked (D7, D9).
 
-**Falsification test (written before the interviews; thresholds are proposed and the owner should
+**Falsification test (written before the interviews; thresholds are proposed and I should
 confirm them before the first interview):**
 - Look only at respondents who used a household periodic service and did **not** rebook within 90
   days. Record whether each one raises timing or "who to call" as a reason **unprompted** or only
@@ -685,7 +685,7 @@ judgement, not on whether people rebook more.
 **Rules that code enforces, not only the prompt.** A reactive need (broken or urgent) is always "skip",
 because the person already knows. A repeating service with no entry in `services_cycles.json` gets "no
 typical range known" and no guessed date; a "remind later" without a date from the person's own note becomes
-a follow-up question. The file is empty on purpose and the owner fills it from public sources.
+a follow-up question. The file started empty on purpose and I fill it from public sources.
 
 **Personal details.** Phone numbers, emails and address-like text are removed before the AI sees the note,
 scrubbed again from the AI's answer, and never logged. This is best effort, so the page also asks people

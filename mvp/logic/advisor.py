@@ -85,7 +85,7 @@ def redact(text: str) -> tuple[str, int]:
 
 # ---------------------------------------------------------------- grounding table
 def load_cycles(path: Path = CYCLES_PATH) -> dict:
-    """Typical service ranges the owner has filled in. Empty for now; the AI may not add to it."""
+    """Typical service ranges, from the public page named in each entry's source_url. The AI may not add to them."""
     try:
         data = json.loads(Path(path).read_text(encoding="utf-8"))
     except (OSError, ValueError):

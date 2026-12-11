@@ -158,10 +158,15 @@ def test_missing_api_key_gives_a_plain_message(tmp_path, monkeypatch):
     assert r.status == "no_key" and "API key" in r.message
 
 
-def test_services_cycles_file_is_empty_with_a_note():
+def test_services_cycles_entries_are_well_formed_and_sourced():
     data = json.loads((ROOT / "mvp" / "services_cycles.json").read_text(encoding="utf-8"))
-    assert data["services"] == {} and "fill" in data["note"].lower()
-    assert advisor.load_cycles() == {}
+    assert "never fetches pages at runtime" in data["note"] and "no typical range known" in data["note"]
+    cycles = advisor.load_cycles()
+    assert cycles == data["services"] and cycles  # whatever is listed is what the app may use
+    for key, entry in cycles.items():
+        low, high = entry["typical_range_days"]
+        assert 0 < low <= high, key
+        assert entry["label"] and entry["source_url"].startswith("https://"), key  # every range names its source
 
 
 def test_prompt_states_the_hard_rules():

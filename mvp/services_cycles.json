@@ -1,4 +1,103 @@
 {
-  "note": "Empty on purpose. The owner will fill this from public sources before launch. Each entry is keyed by a short service name, for example \"ac_service\", and looks like: {\"label\": \"AC service\", \"typical_range_days\": [min, max], \"source_url\": \"the public page the range came from\"}. The app never fetches pages at runtime and the AI is never allowed to invent a range. If a service has no entry here, the app says \"no typical range known\".",
-  "services": {}
+  "note": "Typical service ranges, taken from public web pages and not from Urban Company data. The app never fetches pages at runtime and the AI is never allowed to invent a range. If a service has no entry here, the app says \"no typical range known\". Each entry has a label, typical_range_days [min, max] and source_url (the main source). The other fields are notes and the app does not use them.",
+  "services": {
+    "sofa_deep_clean": {
+      "label": "Sofa deep clean (professional)",
+      "typical_range_days": [
+        180,
+        365
+      ],
+      "source_url": "https://www.nobroker.in/blog/professional-sofa-cleaning-services",
+      "other_sources": [
+        "https://www.inkl.com/news/how-often-should-you-clean-a-couch-experts-suggest-it-is-more-often-than-you-think",
+        "https://angi.com/articles/what-is-upholstery-cleaning.htm"
+      ],
+      "shorter_if": "pets or small children: about every 6 months",
+      "seasonal_anchor": null,
+      "trust": "medium: consistent across sources, but none is a rule; outliers say 3 to 6 months"
+    },
+    "ac_servicing": {
+      "label": "AC servicing",
+      "typical_range_days": [
+        180,
+        365
+      ],
+      "source_url": "https://www.haier.com/in/blogs/how-often-should-you-service-your-air-conditioner.shtml",
+      "other_sources": [
+        "https://www.vijaysales.com/blog-listing/how-often-should-one-service-an-ac",
+        "https://onida.com/blog/how-to-maintain-your-split-inverter-ac-for-long-lasting-performance/",
+        "https://www.urbancompany.com/mumbai-ac-service"
+      ],
+      "shorter_if": "heavy daily use or dusty area: twice a year",
+      "seasonal_anchor": "before summer (about March); some sources add a second service after the monsoon (about October)",
+      "trust": "medium: manufacturer and retailer blogs agree on 6 to 12 months and a pre-summer service"
+    },
+    "pest_control_general": {
+      "label": "Pest control (cockroach, general)",
+      "typical_range_days": [
+        90,
+        180
+      ],
+      "source_url": "https://hicare.in/blogs/home-pest-control/how-often-should-you-get-general-pest-control-for-your-home",
+      "other_sources": [
+        "https://www.urbancompany.com/mumbai-pest-control-a-block-bkc-bandra-west"
+      ],
+      "shorter_if": "older buildings, ground floor, near drains: every 3 months",
+      "seasonal_anchor": null,
+      "trust": "low to medium: sellers have a reason to recommend frequent treatment"
+    },
+    "bathroom_deep_clean": {
+      "label": "Bathroom deep clean",
+      "typical_range_days": [
+        14,
+        30
+      ],
+      "source_url": "https://www.thumbtack.com/guide/content/how-often-to-clean-bathroom",
+      "other_sources": [],
+      "shorter_if": "large household: weekly",
+      "seasonal_anchor": null,
+      "trust": "low: one US source, not specific to Indian homes or professional services"
+    },
+    "kitchen_deep_clean": {
+      "label": "Kitchen deep clean (professional)",
+      "typical_range_days": [
+        90,
+        180
+      ],
+      "source_url": "https://care.com/c/the-ultimate-kitchen-cleaning-checklist",
+      "other_sources": [],
+      "shorter_if": "heavy cooking: more often",
+      "seasonal_anchor": null,
+      "trust": "low: one US source"
+    },
+    "whole_home_deep_clean": {
+      "label": "Whole-home deep clean",
+      "typical_range_days": [
+        180,
+        365
+      ],
+      "source_url": "https://www.angi.com/articles/how-often-deep-clean-house.htm",
+      "other_sources": [
+        "https://www.care.com/c/deep-cleaning-vs-regular-cleaning/"
+      ],
+      "shorter_if": "after moving in, renovation, or before a big occasion",
+      "seasonal_anchor": null,
+      "trust": "medium: general guidance, not Indian-specific"
+    },
+    "salon_threading_waxing": {
+      "label": "Salon: threading and waxing (not facials)",
+      "typical_range_days": [
+        14,
+        42
+      ],
+      "source_url": "https://www.treatwell.co.uk/treatment-files/this-is-when-to-wax-your-body-parts-if-youre-into-hair-removal/",
+      "other_sources": [
+        "https://www.healthline.com/health/beauty-skin-care/how-long-does-waxing-last",
+        "https://chatters-faq.gorgias.help/en-US/how-long-should-the-results-of-a-waxing-or-threading-service-last-3407921"
+      ],
+      "shorter_if": "face and brows: 2 to 4 weeks; body: 3 to 6 weeks",
+      "seasonal_anchor": null,
+      "trust": "medium for hair removal; facials and haircuts have no entry (no usable source found)"
+    }
+  }
 }

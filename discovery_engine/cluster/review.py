@@ -1,4 +1,4 @@
-"""Apply the owner's theme review (merges, label overrides, use-types) to the theme map.
+"""Apply my theme review (merges, label overrides, use-types) to the theme map.
 
 Decisions live in `data/clusters/theme_review.json` so a re-run of the clustering step does not
 undo them. Each decision carries the cluster size it was made against; if the clustering has

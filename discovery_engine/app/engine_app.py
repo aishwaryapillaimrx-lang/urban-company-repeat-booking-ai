@@ -496,7 +496,7 @@ with tab_trust:
     st.table(
         pd.DataFrame(
             [
-                ("Topic names", "Owner rated 133 of 160 sample comments; merged two topics, renamed one", "Done"),
+                ("Topic names", "I rated 133 of 160 sample comments; merged two topics, renamed one", "Done"),
                 ("Who is writing", f"{n_t:,} comments labelled; the labelled workers were checked by hand", "Done"),
                 ("Indirect signals of rebooking", "Read every one; about 55-60% right, so used as colour only", "Done"),
                 (
