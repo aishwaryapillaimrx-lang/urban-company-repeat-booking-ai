@@ -31,6 +31,7 @@ tempCodeRunnerFile.py
 mvp/logs/
 /discovery_engine/data/raw/
 /uc_app_store_india_*.xlsx
+docs/uc_app_store_india_*.xlsx
 *.bak
 
 # Local tools and editors.
