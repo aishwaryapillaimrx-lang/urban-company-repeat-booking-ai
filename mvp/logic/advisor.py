@@ -422,6 +422,11 @@ def _call_once(note: str, today: date, cycles: dict) -> dict:
 
 
 # ---------------------------------------------------------------- parsing and rules
+LAST_UNKNOWN_REASON = "I don't know when this was last done, so I can't tell yet whether it is due."
+# Wording that says a service was done only just now. A model-written reason may use it only if the date supports it.
+_RECENT = re.compile(r"\b(?:just|only)\s+(?:been\s+|was\s+|got\s+)?(?:done|cleaned|serviced|deep[\s-]cleaned|completed|finished|fixed)\b"
+                     r"|\bwas\s+just\b|\bjust\s+(?:had|did|finished)\b|\brecent(?:ly)?\b", re.I)
+RECENT_DAYS = 14
 REPAIR_SOON_REASON = "Book it soon."
 REPAIR_URGENT_REASON = "This looks urgent, so book it now."
 REPAIR_ARRANGED_REASON = "Already booked or arranged, so there is nothing more to schedule."
@@ -1266,6 +1271,7 @@ def _apply_rules(need: Need, x: dict, occasions: list[Need], today: date, cycles
             # Without the last date there is no next date: ask for it, and say what is assumed meanwhile.
             need.decision = "ask_followup"
             need.followup_question = "When did you last have it done?"
+            need.reason, need.reason_locked = LAST_UNKNOWN_REASON, True
             x["answer_changes_plan"], x["assumed_decision"], x["assumed_date"] = True, "nudge_now", None
             x["assumption"] = "Assuming it was last done a while ago, so it is due now."
 
@@ -1278,6 +1284,7 @@ def _apply_rules(need: Need, x: dict, occasions: list[Need], today: date, cycles
             and not (x["before_occasion"] and occasions)):
         need.decision = "ask_followup"
         need.followup_question = "When was it last done?"
+        need.reason, need.reason_locked = LAST_UNKNOWN_REASON, True  # no claim that it was done recently
         x["answer_changes_plan"], x["assumed_decision"], x["assumed_date"] = True, "nudge_now", None
         x["assumption"] = "Assuming it was done a while ago, so it is due now."
 
@@ -1285,6 +1292,7 @@ def _apply_rules(need: Need, x: dict, occasions: list[Need], today: date, cycles
         need.last_service_date, x["last_early"], x["last_late"], need.time_note = None, None, None, None
         need.decision = "ask_followup"
         need.followup_question = "When was it last done? The date in your note doesn't look right."
+        need.reason, need.reason_locked = LAST_UNKNOWN_REASON, True
         x["answer_changes_plan"], x["assumed_decision"], x["assumed_date"] = True, "nudge_now", None
         x["assumption"] = "Assuming it was done a while ago, so it is due now."
 
@@ -1370,6 +1378,19 @@ def _apply_rules(need: Need, x: dict, occasions: list[Need], today: date, cycles
                        if need.decision == "nudge_later" and need.nudge_date else f"Worth doing before {phrase} on {day}, so book soon.")
     else:
         need.reason = _consistent_reason(need, today)
+    _no_false_recent(need, x, today)
+
+
+def _no_false_recent(need: Need, x: dict, today: date) -> None:
+    """A reason may say a service was "just done" or "recent" only if its last-done date is within 14 days. With no date it
+    must say the date is unknown; with an older date the claim is replaced by a neutral reason built from the plan."""
+    if need.reason_locked or not _RECENT.search(need.reason or ""):
+        return
+    last = need.last_service_date or x["last_late"]
+    if last is None:
+        need.reason = LAST_UNKNOWN_REASON
+    elif (today - last).days > RECENT_DAYS:
+        need.reason = _rebuilt_reason(need, today)
 
 
 def _apply_one_off(need: Need, x: dict, occasions: list[Need], today: date) -> None:

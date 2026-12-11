@@ -1443,3 +1443,27 @@ contradicts the cycle the rest of the app applies.
 a sofa long overdue and one with no last date are still "now" for the occasion.
 
 **Not done.** The person may still want it done for the guests; the card does not offer that, since the aim is advice on timing.
+
+
+## D51. D49 rejected real dates; the list of what counts as a time is wider
+
+**What.** D49 treated only month names, years, numeric dates and a few spans as a time, so real dates such as "last wk",
+"pichle hafte", "kal", "diwali ke time" or "garmi mein" were thrown away and the card asked a pointless question. Now a last-done
+date is kept if the note has any of: a month name or numeric date; a relative word or abbreviation ("yesterday", "last week/wk/
+mth", "N days/wks/weeks/mths/months ago", "pichle hafte/mahine/saal", "kal", "parson", "पिछले हफ्ते/महीने/साल", "कल", "दो हफ्ते
+पहले"); a named festival or season ("Diwali", "Holi", "Eid", "Christmas", "New Year", "summer", "winter", "monsoon", "last
+summer", "garmi", "sardi", "barsaat", "गर्मी", "सर्दी", "दिवाली"). The list is one short block in `rules.py`. Only truly vague
+wording stays unsupported: "sometime this year", "a while ago", "kuch samay pehle", "कुछ समय पहले", "I don't remember".
+- A card whose date is dropped now says "I don't know when this was last done, so I can't tell yet whether it is due." and
+  never claims a recent service.
+- A model-written reason may say "just done" or "recent" only if the last-done date is within 14 days; otherwise it is
+  replaced by a neutral reason built from the plan, or by the unknown-date wording when there is no date.
+
+**Why.** Rejecting a real date is as bad as accepting an invented one, and a reason that says "just cleaned" for a six-week-old or
+unknown date misleads.
+
+**Test.** For each kind (relative word, abbreviation, festival, season) in English, Hinglish and Hindi the date is kept; vague
+notes in all three languages ask and say the date is unknown; "just done" survives only within 14 days.
+
+**Not done.** A festival or season word names a time but not which year; the model's date is kept as given, then the usual checks
+(not in the future, not older than three years) apply.

@@ -656,13 +656,28 @@ _MONTH_WORD = re.compile(r"(?<![A-Za-z])(" + "|".join(sorted(_MONTH_FULL, key=le
 _MAY = re.compile(r"\b(?:in|of|since|from|last|early|late|mid|end\s+of|during)\s+may\b|\bmay\s+\d|\d\s+may\b|मई", re.I)
 _NUMERIC_DATE = re.compile(r"\b\d{1,2}[/.-]\d{1,2}(?:[/.-]\d{2,4})?\b|\b\d{4}-\d{2}-\d{2}\b")
 _YEAR = re.compile(r"\b(20\d\d)\b")
+# What counts as a time for a past service, apart from month names and numeric dates. One short list, in the three
+# languages. Only truly vague wording ("sometime this year", "a while ago", "kuch samay pehle", "कुछ समय पहले") is absent.
+_NUM_EN = r"(?:\d+|a|an|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|couple\s+of|few)"
+_NUM_HI = r"(?:\d+|ek|do|teen|char|chaar|paanch|panch|chhe|chhah|saat|aath|nau|das)"
+_UNIT_EN = r"(?:days?|d|weeks?|wks?|wk|months?|mths?|mth|mos?|years?|yrs?|yr)"
+_SEASON_FESTIVAL = (r"diwali|deepavali|dussehra|navratri|holi|eid|christmas|xmas|new\s+year|summer|winter|monsoon|spring|autumn|"
+                    r"rainy\s+season|garmi|garmiyon|sardi|sardiyon|barsaat|baarish|barish|ganesh\s+chaturthi|raksha\s+bandhan|lohri|onam|pongal")
 _CONCRETE_PAST = re.compile(
-    r"\byesterday\b|\blast\s+(?:week|month|year|summer|winter|monsoon|spring|autumn|fall)\b"
-    r"|\b(?:\d+|a|an|one|two|three|four|five|six|seven|eight|nine|ten|couple\s+of|few)\s+(?:days?|weeks?|months?|years?)\s+(?:ago|back)\b"
-    r"|\bpichle\s+(?:hafte|mahine|mahina|saal|sal)\b|\b(?:\d+|ek|do|teen|char|paanch|chhe)\s+(?:din|hafte|mahine|saal)\s+pehle\b|\bkal\b|\bparso\b"
-    r"|पिछले\s+(?:हफ्ते|महीने|साल|सप्ताह)|(?:\d+|एक|दो|तीन|चार|पांच|पाँच|छह)\s+(?:दिन|हफ्ते|महीने|साल)\s+पहले|\bकल\b"
-    r"|\b(?:summer|winter|monsoon|garmi|sardi|barish)\b",
+    r"\byesterday\b|\bkal\b|\bparson\b|\bparso\b"
+    rf"|\blast\s+(?:week|wk|month|mth|mo|year|yr|{_SEASON_FESTIVAL})\b"
+    rf"|\b{_NUM_EN}\s*{_UNIT_EN}\s+(?:ago|back)\b"
+    r"|\bpichle\s+(?:hafte|hafta|mahine|mahina|saal|sal|barsaat|garmi|sardi|diwali|holi)\b"
+    rf"|\b{_NUM_HI}\s+(?:din|hafte|hafta|mahine|mahina|saal|sal)\s+(?:pehle|pahle)\b"
+    rf"|\b(?:{_SEASON_FESTIVAL})\b",
     re.I,
+)
+_D = r"[ऀ-ॿ]"
+_CONCRETE_PAST_DEV = re.compile(
+    rf"(?<!{_D})(?:कल|परसों|परसो)(?!{_D})"
+    rf"|पिछले\s+(?:हफ्ते|हफ़्ते|महीने|साल|सप्ताह|गर्मी|सर्दी|बरसात|दिवाली|दीवाली|होली)"
+    rf"|(?:\d+|एक|दो|तीन|चार|पांच|पाँच|छह|छः|सात|आठ|नौ|दस)\s+(?:दिन|हफ्ते|हफ़्ते|महीने|साल|सप्ताह)\s+पहले"
+    r"|गर्मी|सर्दी|बरसात|बारिश|मानसून|दिवाली|दीवाली|होली|ईद|क्रिसमस|नए\s+साल|नया\s+साल",
 )
 
 
@@ -678,7 +693,7 @@ def date_supported(note: str, dates) -> bool:
     a year that matches, a numeric date, or a concrete span ("last month", "two weeks ago", "pichle mahine"). Vague words
     ("sometime this year", "a while ago", "kabhi") are not a time, so a date the model gives for them was invented."""
     note = note or ""
-    if _NUMERIC_DATE.search(note) or _CONCRETE_PAST.search(note):
+    if _NUMERIC_DATE.search(note) or _CONCRETE_PAST.search(note) or _CONCRETE_PAST_DEV.search(note):
         return True
     months, years = months_in(note), {int(y) for y in _YEAR.findall(note)}
     return any(d.month in months or d.year in years for d in dates)

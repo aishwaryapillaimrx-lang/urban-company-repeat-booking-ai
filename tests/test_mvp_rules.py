@@ -1000,3 +1000,61 @@ def test_a_service_that_is_due_or_has_no_last_date_is_still_done_for_the_occasio
                   do_by="2026-12-19", evidence="the sofa")
     n2 = [x for x in run("Guests come on 20 December. Please do the sofa.", [occ, unknown], tmp_path, cycles=REAL).needs if x.type == "cycle"][0]
     assert n2.decision == "nudge_now" and n2.occasion == "Guests" and n2.can_wait_question
+
+
+# ---------------------------------------------------------------- D51: real dates are not rejected as invented
+SUPPORTED_NOTES = [  # (kind, note, evidence)
+    ("relative", "The bathroom was deep cleaned last week.", "bathroom was deep cleaned last week"),
+    ("abbreviation", "Bathroom clean done last wk, and the sofa 2 mths ago.", "Bathroom clean done last wk"),
+    ("relative", "Bathroom ki safai pichle hafte hui thi.", "Bathroom ki safai pichle hafte hui thi"),
+    ("relative", "Bathroom ki safai kal hui thi.", "Bathroom ki safai kal hui thi"),
+    ("relative", "बाथरूम की सफाई पिछले महीने हुई थी।", "बाथरूम की सफाई पिछले महीने हुई थी"),
+    ("relative", "बाथरूम की सफाई कल हुई थी।", "बाथरूम की सफाई कल हुई थी"),
+    ("festival", "We got the bathroom done around Diwali.", "bathroom done around Diwali"),
+    ("festival", "Bathroom ki safai diwali ke time hui thi.", "Bathroom ki safai diwali ke time hui thi"),
+    ("festival", "बाथरूम की सफाई दिवाली के समय हुई थी।", "बाथरूम की सफाई दिवाली के समय हुई थी"),
+    ("season", "The bathroom was cleaned in the monsoon.", "bathroom was cleaned in the monsoon"),
+    ("season", "Bathroom ki safai garmi mein hui thi.", "Bathroom ki safai garmi mein hui thi"),
+    ("season", "बाथरूम की सफाई सर्दी में हुई थी।", "बाथरूम की सफाई सर्दी में हुई थी"),
+]
+VAGUE_NOTES = [
+    ("The bathroom was cleaned sometime this year.", "bathroom was cleaned sometime this year"),
+    ("Bathroom ki safai kuch samay pehle hui thi, yaad nahi.", "Bathroom ki safai kuch samay pehle hui thi"),
+    ("बाथरूम की सफाई कुछ समय पहले हुई थी।", "बाथरूम की सफाई कुछ समय पहले हुई थी"),
+    ("The bathroom was done a while ago, I don't remember.", "bathroom was done a while ago"),
+]
+
+
+def test_a_date_supported_by_a_relative_word_festival_or_season_is_kept_in_three_languages(tmp_path):
+    for kind, note, ev in SUPPORTED_NOTES:
+        n = run(note, [raw("Bathroom deep clean", service_key="bathroom_deep_clean", last_service_date="2026-12-04", evidence=ev)],
+                tmp_path, cycles=REAL).needs[0]
+        assert n.decision != "ask_followup" and n.followup_question is None, (kind, note)
+        assert n.basis is not None or n.due_on is not None, (kind, note)
+
+
+def test_only_truly_vague_wording_is_unsupported_and_the_reason_says_the_date_is_unknown(tmp_path):
+    for note, ev in VAGUE_NOTES:
+        n = run(note, [raw("Bathroom deep clean", service_key="bathroom_deep_clean", last_service_date="2026-12-04", evidence=ev,
+                           reason="This bathroom was just cleaned recently.")], tmp_path, cycles=REAL).needs[0]
+        assert n.decision == "ask_followup" and n.followup_question == "When was it last done?", note
+        assert n.reason == "I don't know when this was last done, so I can't tell yet whether it is due.", note
+        assert "recent" not in n.reason and "just" not in n.reason
+
+
+def test_a_reason_says_just_done_only_if_the_date_is_within_14_days(tmp_path):
+    note = "Everything was fixed last month at the flat."
+    stale = raw("Wardrobe handle", "one_off", decision="skip", last_service_date="2026-11-01", evidence="fixed last month at the flat",
+                reason="This was just fixed recently.")
+    n = run(note, [stale], tmp_path, cycles=REAL).needs[0]
+    assert "recent" not in n.reason.lower() and "just" not in n.reason.lower()
+    # a cycle service with no table entry and a date 40 days old: the model's "just cleaned" is replaced
+    carpet = raw("Carpet cleaning", decision="nudge_now", last_service_date="2026-11-01", evidence="Carpets were cleaned last month",
+                 reason="The carpets were just cleaned.")
+    c = run("Carpets were cleaned last month.", [carpet], tmp_path, cycles=REAL).needs[0]
+    assert "just" not in c.reason.lower()
+    # within 14 days the wording stays
+    fresh = raw("Carpet cleaning", decision="nudge_now", last_service_date="2026-12-05", evidence="Carpets were cleaned last week",
+                reason="The carpets were just cleaned.")
+    f = run("Carpets were cleaned last week.", [fresh], tmp_path, cycles=REAL).needs[0]
+    assert f.reason == "The carpets were just cleaned."
