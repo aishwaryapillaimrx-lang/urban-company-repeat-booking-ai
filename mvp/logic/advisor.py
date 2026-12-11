@@ -764,7 +764,7 @@ def _rebuilt_reason(need: Need, today: date) -> str:
     if need.decision == "nudge_later" and need.nudge_date:
         d = format_date(need.nudge_date)
         if need.occasion and need.occasion_date:
-            return f"Worth doing before {need.occasion} on {format_date(need.occasion_date)}, so the reminder is set for {d}."
+            return f"Worth doing before {rules.occasion_phrase(need.occasion)} on {format_date(need.occasion_date)}, so the reminder is set for {d}."
         return f"Based on the date in your note, the reminder is set for {d}."
     if need.decision == "nudge_now":
         if need.due_on is not None and need.due_on < today:
@@ -968,6 +968,12 @@ def _apply_rules(need: Need, x: dict, occasions: list[Need], today: date, cycles
     # "overdue" only for "now".
     if need.basis and need.decision in ("nudge_now", "nudge_later") and need.due_on is not None:
         need.reason, need.reason_locked = _basis_reason(need, today), True
+    elif linked and need.occasion and need.occasion_date and need.decision in ("nudge_now", "nudge_later"):
+        # A service tied to an occasion: the reason says so, in the code's words.
+        phrase, day = rules.occasion_phrase(need.occasion), format_date(need.occasion_date)
+        need.reason_locked = True
+        need.reason = (f"Worth doing before {phrase} on {day}, so the reminder is set for {format_date(need.nudge_date)}."
+                       if need.decision == "nudge_later" and need.nudge_date else f"Worth doing before {phrase} on {day}, so book soon.")
     else:
         need.reason = _consistent_reason(need, today)
 
@@ -1001,7 +1007,7 @@ def _apply_one_off(need: Need, x: dict, occasions: list[Need], today: date) -> N
         need.do_by = by if by and today <= by <= occ.next_need_date else occ.next_need_date
         need.decision = "nudge_now"
         need.can_wait_question = _wait_question(need, occ.need)
-        need.reason = f"You want this done before {_lower_first(occ.need)} on {format_date(occ.next_need_date)}, so book soon."
+        need.reason = f"You want this done before {rules.occasion_phrase(occ.need)} on {format_date(occ.next_need_date)}, so book soon."
     elif stated is not None or (x["do_by"] and x["do_by"] >= today):
         by = stated or x["do_by"]
         need.next_need_date, need.do_by, need.decision = by, by, "nudge_now"

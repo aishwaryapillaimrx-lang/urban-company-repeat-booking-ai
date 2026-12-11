@@ -71,7 +71,7 @@ def test_a_repair_before_an_occasion_keeps_its_deadline_reason(tmp_path):
     needs = [raw("Guests arriving", "occasion", decision="nudge_later", next_need_date="2026-12-20", date_from_note=True),
              raw("Jammed study window", "repair", before_occasion=True, occasion_name="Guests arriving")]
     n = by_name(run(note, needs, tmp_path))["Jammed study window"]
-    assert n.decision == "nudge_now" and "before guests arriving on 20 Dec 2026" in n.reason and "Book it soon" not in n.reason
+    assert n.decision == "nudge_now" and "before the guests arrive on 20 Dec 2026" in n.reason and "Book it soon" not in n.reason
 
 
 # ---------------------------------------------------------------- FIX 2: seasonal dates stay inside the cycle range

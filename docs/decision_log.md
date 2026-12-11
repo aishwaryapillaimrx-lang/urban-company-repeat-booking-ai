@@ -1099,3 +1099,7 @@ same facts, produce identical plans field by field.
 model can still disagree with itself about facts (what the last service date was, whether something is a repair or an
 emergency), and the code cannot fix that.
 
+
+**Addendum to D31.** A service tied to an occasion now also gets a reason written by the code ("Worth doing before the
+relatives visit on 20 Dec 2026, so book soon."), and the one-off and repair reasons use the same corrected wording, so
+"before guests visiting" no longer appears anywhere.

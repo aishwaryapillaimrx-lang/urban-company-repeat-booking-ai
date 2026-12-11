@@ -647,7 +647,7 @@ def test_rebuilt_reason_without_a_range_still_says_where_the_date_comes_from(tmp
     linked = service("Sofa deep clean", decision="nudge_later", nudge_date="2027-02-05", do_by="2027-02-20",
                      reason="Due in September 2026.")
     n = plan2([far, linked], tmp_path).needs[0]
-    assert n.reason == "Worth doing before Guests visiting on 1 Mar 2027, so the reminder is set for 5 Feb 2027."
+    assert n.reason == "Worth doing before the guests visit on 1 Mar 2027, so the reminder is set for 5 Feb 2027."
     dated = need(type="cycle", decision="nudge_later", nudge_date="2027-03-14", reason="Overdue.")
     n = plan2([dated], tmp_path).needs[0]
     assert n.reason == "Based on the date in your note, the reminder is set for 14 Mar 2027."
@@ -690,7 +690,7 @@ def test_hinglish_note_one_offs_and_sofa_with_a_deadline_are_remind_now(tmp_path
     for name in ("Fix cabinet door", "Organising help"):
         n = by[name]
         assert n.decision == "nudge_now" and n.type == "one_off"
-        assert n.reason == "You want this done before guests visiting on 22 Dec 2026, so book soon."
+        assert n.reason == "You want this done before the guests visit on 22 Dec 2026, so book soon."
         assert "already happening" not in n.reason
         assert n.cycle_note is None and n.window_note == "" and n.followup_question is None
     assert by["Sofa deep clean"].decision == "nudge_now"
