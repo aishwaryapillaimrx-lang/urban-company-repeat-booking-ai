@@ -658,3 +658,56 @@ def test_a_rebuilt_reason_is_never_just_a_reminder_date(tmp_path):
         reason = reason_of(raw, tmp_path).reason
         assert not re.fullmatch(r"Reminder set for [^.]*\.", reason), reason
         assert len(reason.split()) >= 8, reason  # a real sentence with context, not a bare date
+
+
+# ---------------------------------------------------------------- one-off wants
+def one_off(name, **kw):
+    base = need(need=name, type="one_off", decision="skip", nudge_date=None, next_need_date=None,
+                last_service_date=None, date_from_note=False, reason="Something the person wants done.")
+    base.update(kw)
+    return base
+
+
+HINGLISH = "Guests aa rahe hain 22 Dec ko. Sofa clean karwana hai, cabinet ka door kaafi time se toota hai, organising help bhi chahiye. Tap leak ho raha hai."
+
+
+def test_hinglish_note_one_offs_and_sofa_with_a_deadline_are_remind_now(tmp_path):
+    raws = [occasion_need(next_need_date="2026-12-22", date_from_note=True),
+            service("Sofa deep clean"),
+            one_off("Fix cabinet door", before_occasion=True, occasion_name="Guests visiting", do_by="2026-12-20"),
+            one_off("Organising help", before_occasion=True, occasion_name="Guests visiting"),
+            need(need="Leaking tap", type="reactive", decision="nudge_now", nudge_date=None, reason="Fix it")]
+    r = plan(HINGLISH, fake(raws), tmp_path)
+    by = {n.need: n for n in r.needs}
+    for name in ("Fix cabinet door", "Organising help"):
+        n = by[name]
+        assert n.decision == "nudge_now" and n.type == "one_off"
+        assert n.reason == "You want this done before guests visiting on 22 Dec 2026, so book soon."
+        assert "already happening" not in n.reason
+        assert n.cycle_note is None and n.window_note == "" and n.followup_question is None
+    assert by["Sofa deep clean"].decision == "nudge_now"
+    tap = by["Leaking tap"]
+    assert tap.decision == "skip" and "already happening" in tap.reason
+
+
+def test_one_off_without_a_deadline_is_nothing_to_schedule_and_has_no_cycle(tmp_path):
+    cyc = {"cabinet": {"label": "x", "typical_range_days": [10, 20], "source_url": "u"}}
+    raws = [one_off("Fix cabinet door", decision="nudge_now", nudge_date="2027-01-05", service_key="cabinet",
+                    next_need_date="2027-01-05", reason="Overdue since March")]
+    r = plan2(raws, tmp_path, cycles=cyc)
+    n = r.needs[0]
+    assert n.decision == "skip" and n.reason == "No repeat cycle. Book it when you're ready."
+    assert n.nudge_date is None and n.next_need_date is None and n.service_key is None and n.cycle_note is None
+
+
+def test_one_off_with_a_stated_date_is_remind_now_and_the_tap_case_still_skips(tmp_path):
+    raws = [one_off("Organising help", next_need_date="2027-01-10", date_from_note=True),
+            need(need="Dripping tap", type="reactive", decision="nudge_now", nudge_date=None, reason="x")]
+    r = plan2(raws, tmp_path)
+    assert r.needs[0].decision == "nudge_now" and "by 10 Jan 2027, so book soon" in r.needs[0].reason
+    assert r.needs[1].decision == "skip" and "already happening" in r.needs[1].reason
+
+
+def test_one_off_is_not_in_the_cycle_file_and_the_prompt_defines_it():
+    assert "one_off" in advisor.TYPES and "one_off" in advisor.build_system_prompt(TODAY, {})
+    assert "one_off" not in (ROOT / "mvp" / "services_cycles.json").read_text(encoding="utf-8")

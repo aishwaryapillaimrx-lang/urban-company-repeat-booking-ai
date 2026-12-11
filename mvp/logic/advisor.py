@@ -30,7 +30,7 @@ MVP_DIR = Path(__file__).resolve().parents[1]
 CYCLES_PATH = MVP_DIR / "services_cycles.json"
 LOG_DIR = MVP_DIR / "logs"
 
-TYPES = ("cycle", "occasion", "reactive")
+TYPES = ("cycle", "occasion", "reactive", "one_off")
 DECISIONS = ("nudge_now", "nudge_later", "skip", "ask_followup")
 CONFIDENCE = ("low", "medium", "high")
 
@@ -112,7 +112,7 @@ Today's date is {today.isoformat()} ({today:%A}). Resolve phrases like "last sum
 For each need give:
 - need: a short plain name.
 - service_key: one of the known keys below, or null. Never invent a key.
-- type: "cycle" (a service that repeats on a schedule), "occasion" (tied to an event such as guests, a festival or moving) or "reactive" (something broken or urgent that the person already knows about).
+- type: "cycle" (a service that repeats on a schedule), "occasion" (tied to an event such as guests, a festival or moving) "reactive" (an urgent breakdown such as a leak, a dripping tap or no power, with no earlier action described) or "one_off" (something the person wants done once that does not repeat and is not an emergency, such as a long-broken cabinet door or organising help).
 - decision: "nudge_now" (remind them now), "nudge_later" (remind them on nudge_date), "skip" (a reminder adds nothing) or "ask_followup" (you need one more fact).
 - nudge_date: YYYY-MM-DD when decision is nudge_later, else null.
 - followup_question: one short question when decision is ask_followup, else null.
@@ -132,7 +132,7 @@ Known typical ranges (the ONLY ones you may use):
 
 Rules you must follow:
 1. Never invent a service cycle or a typical interval. If a cycle service has no known range above, do not estimate when it is next due. Use ask_followup, or say so in the reason.
-2. A reactive need (something broken or urgent) is always "skip". Its reason should say it is a repair that is already happening, not something to schedule. Do not say a reminder "adds nothing".
+2. A reactive need (an urgent breakdown with no earlier action described) is always "skip". Its reason should say it is a repair that is already happening, not something to schedule. Do not say a reminder "adds nothing".
 3. You never book anything, never contact anyone, and never take any action. You only advise.
 4. Never repeat phone numbers, emails, addresses or names from the note.
 5. If the note has no home-service needs, set off_topic to true and return no needs.
@@ -142,7 +142,8 @@ Rules you must follow:
 8. The note may end with "Follow-up answers": these are facts from the person. Use them and do not ask the same thing again.
 9. Every occasion in the note (guests, a festival, a move) gets its own card of type "occasion". Never fold an occasion into another need's reason.
 10. Do not put dates or month names in a reason unless they are the reminder date. Never call something overdue unless the decision is nudge_now.
-11. Report your answer only by calling the report_needs tool."""
+11. A one-off want is never given a cycle or a typical interval. If the note ties it to an occasion or a deadline date, set before_occasion, occasion_name and do_by as in rule 6 (or next_need_date with date_from_note true for a stated date); otherwise leave them empty. The app decides the rest.
+12. Report your answer only by calling the report_needs tool."""
 
 
 TOOL = {
@@ -226,6 +227,7 @@ def call_model(note: str, today: date, cycles: dict) -> dict:
 
 # ---------------------------------------------------------------- parsing and rules
 REACTIVE_REASON = "This is a repair that is already happening, not something to schedule."
+ONE_OFF_NO_DEADLINE_REASON = "No repeat cycle. Book it when you're ready."
 
 
 @dataclass
@@ -557,6 +559,11 @@ def _apply_rules(need: Need, x: dict, occasions: list[Need], today: date, cycles
         need.reason = REACTIVE_REASON
         return
 
+    # A one-off want has no cycle (none is invented). With a deadline it is worth booking now; without, nothing to set.
+    if need.type == "one_off":
+        _apply_one_off(need, x, occasions, today)
+        return
+
     entry = cycles.get(need.service_key) if need.service_key else None
 
     # Cross-need link: a repeating service worth doing before an occasion named in the same note.
@@ -615,6 +622,25 @@ def _apply_rules(need: Need, x: dict, occasions: list[Need], today: date, cycles
 
     # The reason may not contradict the badge: no other date or month, and "overdue" only for "now".
     need.reason = _consistent_reason(need, today)
+
+
+def _apply_one_off(need: Need, x: dict, occasions: list[Need], today: date) -> None:
+    need.service_key, need.cycle_note, need.window_note, need.followup_question = None, None, "", None
+    need.nudge_date, need.last_service_date = None, None
+    occ = _pick_occasion(x["occasion_name"], occasions) if x["before_occasion"] else None
+    stated = need.next_need_date if x["date_from_note"] and need.next_need_date and need.next_need_date >= today else None
+    if occ is not None:
+        need.occasion, need.occasion_date = occ.need, occ.next_need_date
+        by = x["do_by"]
+        need.do_by = by if by and today <= by <= occ.next_need_date else occ.next_need_date
+        need.decision = "nudge_now"
+        need.reason = f"You want this done before {_lower_first(occ.need)} on {format_date(occ.next_need_date)}, so book soon."
+    elif stated is not None or (x["do_by"] and x["do_by"] >= today):
+        by = stated or x["do_by"]
+        need.next_need_date, need.do_by, need.decision = by, by, "nudge_now"
+        need.reason = f"You want this done by {format_date(by)}, so book soon."
+    else:
+        need.next_need_date, need.decision, need.reason = None, "skip", ONE_OFF_NO_DEADLINE_REASON
 
 
 SOON_DAYS = 14  # a reminder date this close counts as "now"

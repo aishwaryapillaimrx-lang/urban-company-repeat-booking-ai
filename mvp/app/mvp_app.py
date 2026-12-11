@@ -29,6 +29,7 @@ TYPE_LABELS = {
     "cycle": "Repeats on a schedule",
     "occasion": "Tied to an occasion",
     "reactive": "Broken or urgent",
+    "one_off": "One-off want",
 }
 
 ss = st.session_state

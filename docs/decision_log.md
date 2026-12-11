@@ -813,3 +813,22 @@ yet been run through the deployed page.
 dashboard setting to 100. The code's own default is still 100 and applies only when the variable is not set. At
 300 requests a day, every plan or update is one Anthropic request, so the spending limit on the Anthropic account
 matters more.
+
+## D21. One-off wants are their own category in the advisor
+
+**What I changed.** The advisor now has a fourth type, "one-off want": something I say I want done that does not
+repeat and is not an emergency (a long-broken cabinet door, organising help). Before this, such items were pushed
+into "repair already happening", which was wrong for something that has been waiting for months.
+
+**Rules.** With a deadline (an occasion date or a date stated in the note) the card says "Remind you now" with
+"You want this done before <occasion> on <date>, so book soon." Without a deadline it says "Nothing to schedule":
+"No repeat cycle. Book it when you're ready." The words "already happening" stay only for urgent breakdowns (a leak,
+a dripping tap, no power) where no earlier action is described. A one-off never gets a cycle, a typical range or a
+window line, and nothing is added to `services_cycles.json`.
+
+**Why.** The old label told me a months-old problem was "already happening", which is not true. Giving one-offs a
+deadline-driven plan matches how I actually use a reminder: before the occasion, not on a cycle.
+
+**Tests.** Hinglish note with guests: cabinet door, organising help and sofa all "Remind you now"; the tap still
+"Nothing to schedule"; no-deadline and stated-date cases; no cycle on one-offs. 87 tests pass.
+
