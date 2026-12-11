@@ -58,5 +58,9 @@ mvp/          the need-timing advisor (its own requirements: requirements-mvp.tx
   Render dashboard and never kept in the repo. `MVP_DAILY_LIMIT` (300) caps AI requests per day; the counter
   lives on Render's temporary disk, so a restart or redeploy resets it.
 
+`MVP_MODEL` (optional) changes the model the MVP uses; unset, it is `claude-haiku-5-5`, so the deployed app is unchanged.
+To try another model locally or in an eval run, set it in the same shell first. PowerShell:
+`$env:MVP_MODEL = "claude-sonnet-5-5"` (and `Remove-Item Env:MVP_MODEL` to go back to the default).
+
 Free services sleep after inactivity, so the first visit can take about a minute. See D15 and D20 in the
 decision log.

@@ -129,7 +129,7 @@ def test_log_has_one_line_per_request_without_the_input_text(tmp_path):
     assert ok["status"] == "ok" and ok["input_length"] == len("Sofa clean and a dripping tap")
     assert ok["needs_found"] == 2 and ok["decisions"] == ["nudge_later", "nudge_now"] and ok["tools"] == ["report_needs"]
     assert set(ok) == {"time", "status", "input_length", "needs_found", "decisions", "types", "tools", "personal_details_removed",
-                       "answers_used"}
+                       "answers_used", "model"}
     assert lines[1]["status"] == "empty"
 
 

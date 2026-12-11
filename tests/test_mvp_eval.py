@@ -165,3 +165,55 @@ def test_the_diagnostics_count_needs_from_the_model_kept_and_dropped_without_any
         assert (row["n_from_model"], row["n_kept"], row["n_dropped"], row["drop_classes"]) == (3, 2, 1, "evidence_not_in_note:1")
     assert run_scenarios.COLUMNS[:13] == ["id", "run", "need", "decision", "reminder_date", "category", "confidence", "reason",
                                           "question", "assumed", "status", "error", "pii_leak"]
+
+
+# ---------------------------------------------------------------- ROUND 5, ITEM 1: the model name is configurable (D42)
+def test_the_model_defaults_to_haiku_and_an_environment_variable_overrides_it(monkeypatch):
+    from mvp.logic import advisor
+    monkeypatch.delenv("MVP_MODEL", raising=False)
+    assert advisor.model_name() == "claude-haiku-5-5"
+    monkeypatch.setenv("MVP_MODEL", "")
+    assert advisor.model_name() == "claude-haiku-5-5"  # an empty value is the same as unset
+    monkeypatch.setenv("MVP_MODEL", "claude-sonnet-5-5")
+    assert advisor.model_name() == "claude-sonnet-5-5"  # read at call time, no reload needed
+
+
+def test_the_call_uses_the_configured_model_and_the_log_and_csv_carry_its_name(tmp_path, monkeypatch, capsys):
+    from datetime import date
+    from mvp.eval import run_scenarios
+    from mvp.logic import advisor
+
+    sent = {}
+
+    class FakeMessages:
+        def create(self, **kw):
+            sent["model"] = kw["model"]
+            raise RuntimeError("stop here")  # the model name is all this test needs
+
+    class FakeClient:
+        def __init__(self, *a, **k):
+            self.messages = FakeMessages()
+
+    monkeypatch.setenv("CLAUDE_API_KEY", "test-key-not-real")
+    monkeypatch.setattr("anthropic.Anthropic", FakeClient)
+    monkeypatch.setenv("MVP_MODEL", "claude-sonnet-5-5")
+    try:
+        advisor.call_model("a note", date(2026, 12, 11), {})
+    except Exception:
+        pass
+    assert sent["model"] == "claude-sonnet-5-5"
+
+    limiter = advisor.DailyLimit(tmp_path / "c.json", 100)
+    advisor.make_plan("Sofa ki safai", today=date(2026, 12, 11), caller=lambda n, t, c: {"off_topic": True, "needs": []},
+                      limiter=limiter, log_dir=tmp_path, cycles={})
+    assert '"model": "claude-sonnet-5-5"' in (tmp_path / "requests.jsonl").read_text(encoding="utf-8")
+
+    rows, counts = run_scenarios.run_all([{"id": "s", "note": "Sofa deep clean please.", "assumed_today": "2026-12-11"}], 1, dry_run=True)
+    assert run_scenarios.COLUMNS[-1] == "model" and all(r["model"] == "dry-run (fake AI)" for r in rows)
+    out = tmp_path / "r.csv"
+    inp = tmp_path / "in.csv"
+    inp.write_text("id,note,assumed_today\ns,Sofa deep clean please.,2026-12-11\n", encoding="utf-8")
+    assert run_scenarios.main(["--input", str(inp), "--output", str(out), "--runs", "1", "--dry-run"]) == 0
+    printed = capsys.readouterr().out
+    assert printed.count("Model:") == 2  # named at the start and at the end of the run
+    assert "model" in out.read_text(encoding="utf-8-sig").splitlines()[0].split(",")[-1]

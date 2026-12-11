@@ -11,7 +11,7 @@ A web page where someone types what home services they've had and what's coming 
 
 ## Decisions
 - Text input first, because the AI's judgement is what is being tested and voice adds accuracy risk and hosting work. Voice comes after the core works.
-- Model: claude-haiku-5-5, chosen because it is cheap and is already used in the engine. The key is a secret environment variable, with a daily request cap.
+- Model: claude-haiku-5-5 by default, chosen because it is cheap and is already used in the engine. The environment variable `MVP_MODEL` overrides it (PowerShell: `$env:MVP_MODEL = "claude-sonnet-5-5"`; unset or empty means the default). It is read on every call, named at the start and end of each eval run, and written to the `model` column of the results CSV and to the request log. The key is a secret environment variable, with a daily request cap.
 - The look is my own: plain and neutral, with the line "An independent prototype, not affiliated with Urban Company". No Urban Company colours or logo, so nobody mistakes it for an official product.
 - No login, no email, no account, to keep personal data out of the test.
 

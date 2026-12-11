@@ -1284,3 +1284,17 @@ a deadline in three languages as one-off and cycle types; a named service still 
 
 **Not done.** The vague-request and occasion-word lists are not complete, and occasion labels from Hinglish and Hindi use a small
 word map; anything outside it keeps the model's own label.
+
+
+## D42. The model name is set by an environment variable
+
+**What.** `MVP_MODEL` chooses the model; unset or empty it is `claude-haiku-5-5`, so the deployed app behaves as before. It is
+read at call time, used by the advisor's call and so by the eval runner. The runner prints the model at the start and end of
+each run and adds a `model` column as the last CSV column. The request log gets the model name (the name only).
+
+**Why.** To compare models on the same scenario sets without editing code or redeploying.
+
+**Test.** The default is haiku; an override is honoured, also empty means default; the call is made with the override; the log
+and the CSV carry the name.
+
+**Not done.** The name is not validated: a wrong name shows up as the model call failing.

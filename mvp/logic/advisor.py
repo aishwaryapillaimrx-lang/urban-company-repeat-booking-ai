@@ -22,7 +22,14 @@ from pathlib import Path
 from mvp.logic import rules
 from mvp.logic.timewords import TimeRef, resolve_time_phrases, resolved_block
 
-MODEL = "claude-haiku-5-5"
+DEFAULT_MODEL = "claude-haiku-5-5"
+MODEL = DEFAULT_MODEL  # kept for older references; the call uses model_name()
+
+
+def model_name() -> str:
+    """The model to use: the MVP_MODEL environment variable if it is set, else the default. Read at call time."""
+    return (os.environ.get("MVP_MODEL") or "").strip() or DEFAULT_MODEL
+
 TEMPERATURE = 0
 _temperature_accepted = True  # set to False the first time the model refuses a temperature setting
 MAX_INPUT_CHARS = 800
@@ -273,7 +280,7 @@ def _call_once(note: str, today: date, cycles: dict) -> dict:
         # One attempt, a hard time limit: a slow call ends in a visible message, never a silent hang.
         client = Anthropic(api_key=key, timeout=CALL_TIMEOUT_SECONDS, max_retries=0)
         args = dict(
-            model=MODEL,
+            model=model_name(),
             max_tokens=1500,
             system=build_system_prompt(today, cycles),
             tools=[TOOL],
@@ -1503,6 +1510,7 @@ def log_request(
         "tools": ["report_needs"] if status in ("ok", "off_topic", "bad_output") else [],
         "personal_details_removed": removed,
         "answers_used": answers_used,
+        "model": model_name()[:60],
     }
     if error:  # a failed call: the error class and HTTP status only, such as "RateLimitError 429"
         line["error"] = error[:60]

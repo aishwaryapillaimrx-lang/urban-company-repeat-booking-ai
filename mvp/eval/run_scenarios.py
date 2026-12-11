@@ -32,7 +32,7 @@ DEFAULT_INPUT = Path(__file__).with_name("mvp_scenario_inputs.csv")
 DEFAULT_OUTPUT = Path(__file__).with_name("results.csv")
 
 COLUMNS = ["id", "run", "need", "decision", "reminder_date", "category", "confidence", "reason", "question",
-           "assumed", "status", "error", "pii_leak", "n_from_model", "n_kept", "n_dropped", "drop_classes"]
+           "assumed", "status", "error", "pii_leak", "n_from_model", "n_kept", "n_dropped", "drop_classes", "model"]
 DECISIONS = {"nudge_now": "now", "nudge_later": "later", "skip": "skip", "ask_followup": "ask"}
 CATEGORIES = {"cycle": "cycle", "one_off": "one-off want", "occasion": "occasion", "reactive": "urgent"}
 
@@ -184,6 +184,8 @@ def run_all(scenarios: list[dict], runs: int, dry_run: bool = False) -> tuple[li
             raise
 
     rows: list[dict] = []
+    model = "dry-run (fake AI)" if dry_run else advisor.model_name()
+    counts["model"] = model
     with tempfile.TemporaryDirectory() as tmp:
         limiter = advisor.DailyLimit(Path(tmp) / "count.json", 10**9)  # no daily cap here
         for scenario in scenarios:
@@ -202,6 +204,8 @@ def run_all(scenarios: list[dict], runs: int, dry_run: bool = False) -> tuple[li
                     rows += rows_for(scenario, run, None, advisor.describe_error(exc))
                     continue
                 rows += rows_for(scenario, run, result, seen_error.get("last", result.status if result.status != "ok" else ""))
+    for row in rows:
+        row["model"] = model
     return rows, counts
 
 
@@ -231,9 +235,11 @@ def main(argv: list[str] | None = None) -> int:
         print(f"Inputs file not found: {args.inputs}", file=sys.stderr)
         return 2
     scenarios = read_scenarios(args.inputs)
+    print(f"Model: {'dry run (fake AI, no model used)' if args.dry_run else advisor.model_name()}")
     rows, counts = run_all(scenarios, max(1, args.runs), args.dry_run)
     write_results(rows, args.out)
     print(f"{len(scenarios)} scenarios x {max(1, args.runs)} runs = {counts['runs']} runs, {len(rows)} rows -> {args.out}")
+    print(f"Model: {counts['model']}")
     print(f"Model calls made: {counts['calls']} ({counts['failed_calls']} failed)" + ("  [dry run: fake AI, no cost]" if args.dry_run else ""))
     return 0
 
