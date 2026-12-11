@@ -478,3 +478,103 @@ def test_every_later_badge_has_a_date_and_dates_are_never_iso():
     iso = re.compile(r"\d{4}-\d{2}-\d{2}")
     assert not iso.search(advisor.format_date(date(2027, 2, 1))) and advisor.format_date(date(2027, 2, 1)) == "1 Feb 2027"
     assert advisor.format_date(date(2026, 12, 9)) == "9 Dec 2026"  # day, month name, year; no zero padding
+
+
+# ---------------------------------------------------------------- relative time words, reasons, occasion cards
+from mvp.logic import timewords  # noqa: E402
+
+
+def test_relative_time_words_are_resolved_in_code():
+    t = date(2026, 12, 11)
+    summer = timewords.resolve_time_phrases("AC serviced last summer", t)[0]
+    assert summer.label == "summer 2026" and (summer.start, summer.end) == (date(2026, 3, 1), date(2026, 6, 30))
+    # "last summer" is the most recent summer that has already passed: mid-summer, that is the year before
+    in_summer = timewords.resolve_time_phrases("AC serviced last summer", date(2026, 5, 10))[0]
+    assert in_summer.label == "summer 2025"
+    assert timewords.resolve_time_phrases("last year", t)[0].label == "2025"
+    assert timewords.resolve_time_phrases("last month", t)[0].label == "November 2026"
+    assert timewords.resolve_time_phrases("last month", date(2027, 1, 5))[0].label == "December 2026"
+    two_weeks = timewords.resolve_time_phrases("Guests in two weeks", t)[0]
+    assert two_weeks.kind == "future" and two_weeks.start == date(2026, 12, 25)
+    ago = timewords.resolve_time_phrases("cleaned 3 months ago", t)[0]
+    assert ago.kind == "past" and date(2026, 8, 25) <= ago.start <= ago.end <= date(2026, 9, 30)
+    # an unqualified month has two readings; "last September" has one
+    both = timewords.resolve_time_phrases("sofa in September", t)[0]
+    assert both.label == "September 2026" and both.alt.label == "September 2027"
+    assert timewords.resolve_time_phrases("last September", t)[0].alt is None
+    assert timewords.resolve_time_phrases("the tap is dripping", t) == []  # no time word, nothing invented
+
+
+def test_ac_serviced_last_summer_resolves_to_summer_2026_and_gives_a_february_reminder(tmp_path):
+    # The AI gets the year wrong (2025) and says "now"; the app's reading of "last summer" wins.
+    ac = sofa_need(need="AC service", service_key="ac_servicing", decision="nudge_now", last_service_date="2025-06-15",
+                   time_phrase="last summer")
+    caller = fake([ac])
+    limiter = advisor.DailyLimit(tmp_path / "count.json", 50)
+    r = advisor.make_plan("AC serviced last summer", today=TODAY2, caller=caller, limiter=limiter,
+                          log_dir=tmp_path, cycles=CYCLES)
+    sent = caller.calls[0]
+    assert '"last summer" = summer 2026 (1 Mar 2026 to 30 Jun 2026)' in sent  # the AI is told the resolved year
+    n = r.needs[0]
+    assert n.time_note == 'Assuming "last summer" means summer 2026.'  # shown on the card
+    assert n.decision == "nudge_later" and n.nudge_date == date(2027, 2, 1)
+    assert advisor.format_date(n.nudge_date) == "1 Feb 2027"
+
+
+def test_guests_in_two_weeks_gets_its_own_card_with_a_question_about_services(tmp_path):
+    guests = need(need="Guests visiting", type="occasion", decision="nudge_now", nudge_date=None,
+                  next_need_date="2027-01-01", last_service_date=None, date_from_note=True,
+                  time_phrase="in two weeks", reason="Guests arrive soon.")
+    sofa = sofa_need(decision="nudge_now", last_service_date=None, before_occasion=True,
+                     occasion_name="Guests visiting", do_by="2026-12-23", time_phrase=None)
+    r = plan2([guests, sofa], tmp_path, note="Guests in two weeks. Sofa deep clean.")
+    occasion = [n for n in r.needs if n.type == "occasion"]
+    assert len(occasion) == 1 and occasion[0].need == "Guests visiting"  # its own card, not folded into the sofa
+    assert occasion[0].next_need_date == date(2026, 12, 25)  # two weeks from 11 Dec, worked out in code
+    assert occasion[0].time_note == 'Assuming "in two weeks" means 25 Dec 2026.'
+    assert "sofa" not in occasion[0].reason.lower()
+    assert advisor.occasion_questions(occasion[0], r.needs) == ["Do you want any sofa deep clean before guests visiting?"]
+    service = [n for n in r.needs if n.type == "cycle"][0]
+    assert service.occasion == "Guests visiting" and service.need == "Sofa deep clean"  # still its own card too
+
+
+def test_month_with_two_readings_asks_only_when_they_lead_to_different_plans(tmp_path):
+    # "in September": 2026 gives a March 2027 reminder (later), 2027 is later too: same decision, no question.
+    same = sofa_need(decision="nudge_now", last_service_date=None, time_phrase="in september")
+    n = plan2([same], tmp_path, note="sofa deep clean in September").needs[0]
+    assert n.followup_question is None and n.decision == "nudge_later" and n.nudge_date == date(2027, 3, 14)
+    assert n.time_note == 'Assuming "in september" means September 2026.'
+    # "in June": June 2026 means the sofa is already due (now); June 2027 means later: different, so ask one question
+    differ = sofa_need(decision="nudge_now", last_service_date=None, time_phrase="in june")
+    n = plan2([differ], tmp_path, note="sofa deep clean in June").needs[0]
+    assert n.decision == "ask_followup" and n.followup_question == "Do you mean June 2026 or June 2027?"
+    assert n.assumed and n.assumed_decision == "nudge_now" and "June 2026" in n.assumption
+
+
+def reason_for(decision, reason, nudge_date=None, tmp_path=None):
+    n = need(type="occasion", decision=decision, nudge_date=nudge_date, reason=reason)
+    return plan2([n], tmp_path).needs[0]
+
+
+def test_reason_never_contradicts_the_badge_date(tmp_path):
+    later = lambda reason: reason_for("nudge_later", reason, "2027-03-14", tmp_path)  # noqa: E731
+    # a different month, day or year is rebuilt from the badge date
+    n = later("Due again in September 2026.")
+    assert n.decision == "nudge_later" and n.reason == "Reminder set for 14 Mar 2027."
+    assert later("Due on 20 March 2027.").reason == "Reminder set for 14 Mar 2027."
+    assert later("Due in March 2028.").reason == "Reminder set for 14 Mar 2027."
+    # a matching month or date is kept
+    assert later("Due around March 2027.").reason == "Due around March 2027."
+    assert later("Due on 14 March 2027.").reason == "Due on 14 March 2027."
+    # "overdue" is only allowed with a "Remind you now" badge
+    assert "overdue" not in later("Overdue since June.").reason.lower()
+    now = lambda reason: reason_for("nudge_now", reason, None, tmp_path)  # noqa: E731
+    assert now("Overdue since August.").reason == "Overdue since August."
+    assert now("Serviced in June, so check it now.").reason == "Serviced in June, so check it now."
+    assert now("Due in March 2027.").reason == "Worth doing soon."  # a "now" badge cannot say it is due later
+    assert now("Next one is due in September.").reason == "Worth doing soon."
+    for decision in ("skip", "ask_followup"):
+        n = reason_for(decision, "This is overdue.", None, tmp_path)
+        assert "overdue" not in n.reason.lower()
+    # "may" the verb and bare abbreviations are not read as months
+    assert later("It may need a clean; the mar on the wall is small.").reason.startswith("It may need")

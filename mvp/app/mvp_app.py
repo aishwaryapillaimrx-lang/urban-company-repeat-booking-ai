@@ -49,13 +49,15 @@ def request_update() -> None:
     ss["do_update"] = True
 
 
-def show_card(need: advisor.Need, index: int) -> None:
+def show_card(need: advisor.Need, index: int, needs: list[advisor.Need]) -> None:
     label, colour = DECISION_LABELS[need.decision]
     with st.container(border=True):
         # The decision comes first.
         st.markdown(f":{colour}-badge[{decision_text(need.decision, need.nudge_date)}]" + ("  :gray-badge[assumed]" if need.assumed and need.decision != "ask_followup" else ""))
         st.markdown(f"**{need.need}**")
         st.write(need.reason)
+        if need.time_note:  # how a relative time word such as "last summer" was read
+            st.caption(need.time_note)
         if need.assumed and need.decision != "ask_followup" and need.assumption:
             st.caption(f"Assumed: {need.assumption}")
         if need.occasion and need.occasion_date and need.do_by:
@@ -63,6 +65,13 @@ def show_card(need: advisor.Need, index: int) -> None:
                 st.markdown(f"Worth doing before **{need.occasion}** ({nice_date(need.occasion_date)}): aim to have it done by **{nice_date(need.do_by)}**.")
             else:
                 st.markdown(f"Worth doing before **{need.occasion}** ({nice_date(need.occasion_date)}).")
+        if need.type == "occasion":  # the occasion keeps its own card; services linked to it become short questions
+            for j, question in enumerate(advisor.occasion_questions(need, needs)):
+                st.markdown(f"*{question}*")
+                box = f"occ_{index}_{j}"
+                st.text_input("Your answer", key=box, max_chars=advisor.MAX_ANSWER_CHARS, label_visibility="collapsed",
+                              placeholder="Type your answer here")
+                ss["question_keys"].append((box, question))
         if need.decision == "ask_followup" and need.followup_question:
             st.markdown(f"*{need.followup_question}*")
             # Every question has somewhere to answer.
@@ -133,7 +142,7 @@ if result is not None:
             )
             st.markdown(f"**Before {occasion} ({nice_date(when)}):** {parts}")
         for i, need in enumerate(result.needs):
-            show_card(need, i)
+            show_card(need, i, result.needs)
         if ss["question_keys"]:
             if update_message:
                 st.warning(update_message)

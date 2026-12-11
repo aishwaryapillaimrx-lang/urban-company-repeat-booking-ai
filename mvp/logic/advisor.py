@@ -18,6 +18,8 @@ from dataclasses import dataclass, field
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 
+from mvp.logic.timewords import TimeRef, resolve_time_phrases, resolved_block
+
 MODEL = "claude-haiku-5-5"
 MAX_INPUT_CHARS = 800
 MAX_NEEDS = 8
@@ -114,6 +116,7 @@ For each need give:
 - decision: "nudge_now" (remind them now), "nudge_later" (remind them on nudge_date), "skip" (a reminder adds nothing) or "ask_followup" (you need one more fact).
 - nudge_date: YYYY-MM-DD when decision is nudge_later, else null.
 - followup_question: one short question when decision is ask_followup, else null.
+- time_phrase: the exact words from the note that say when it was last done or when it is needed (for example "last summer" or "in two weeks"), else null. The app resolves such words itself; use the meanings listed after the note.
 - answer_changes_plan: when you ask a question, true only if different answers would lead to a different decision. If the plan would be the same either way, do not ask: decide instead.
 - assumed_decision, assumed_date, assumption: when decision is ask_followup, ALWAYS also give a best-effort plan in case the person does not answer: assumed_decision ("nudge_now", "nudge_later" or "skip"), assumed_date (only for nudge_later, else null) and assumption (ONE plain sentence starting "Assuming ..."). Otherwise null.
 - before_occasion, occasion_name, do_by: see rule 6.
@@ -137,7 +140,9 @@ Rules you must follow:
 7. The app, not you, works out reminder dates and whether a reminder is "now" or "later": it uses the service history you report and the known typical ranges. Do not judge "now" or "later" from your own sense of urgency. Report the service history as accurately as the note allows.
    Do not end with only questions. If you ask a question, also give the best-effort plan and state the assumption plainly (assumed_decision, assumption). Ask a question only if the possible answers would lead to a different decision or a noticeably different date (more than about a month apart); otherwise decide and state the assumption. A rough last-service date ("in September") is not worth a question.
 8. The note may end with "Follow-up answers": these are facts from the person. Use them and do not ask the same thing again.
-9. Report your answer only by calling the report_needs tool."""
+9. Every occasion in the note (guests, a festival, a move) gets its own card of type "occasion". Never fold an occasion into another need's reason.
+10. Do not put dates or month names in a reason unless they are the reminder date. Never call something overdue unless the decision is nudge_now.
+11. Report your answer only by calling the report_needs tool."""
 
 
 TOOL = {
@@ -164,6 +169,7 @@ TOOL = {
                         "last_service_date": {"type": ["string", "null"]},
                         "next_need_date": {"type": ["string", "null"]},
                         "date_from_note": {"type": "boolean"},
+                        "time_phrase": {"type": ["string", "null"]},
                         "last_service_earliest": {"type": ["string", "null"]},
                         "last_service_latest": {"type": ["string", "null"]},
                         "answer_changes_plan": {"type": "boolean"},
@@ -245,6 +251,10 @@ class Need:
     occasion: str | None = None
     occasion_date: date | None = None
     do_by: date | None = None
+    # How a relative time word in the note was read, for example 'Assuming "last summer" means summer 2026.'
+    time_note: str | None = None
+    # The reminder date behind the badge (kept even when the badge is "now").
+    due_on: date | None = None
 
 
 @dataclass
@@ -271,7 +281,7 @@ def _clean(value, limit: int = 300) -> str:
     return text[:limit]
 
 
-def parse_plan(raw, today: date, cycles: dict) -> tuple[bool, list[Need]]:
+def parse_plan(raw, today: date, cycles: dict, refs: list[TimeRef] | None = None) -> tuple[bool, list[Need]]:
     """Turn the AI's JSON (a dict or a JSON string) into needs, then apply the code-side rules.
 
     Returns (off_topic, needs). Raises ValueError if the answer is not usable.
@@ -308,6 +318,7 @@ def parse_plan(raw, today: date, cycles: dict) -> tuple[bool, list[Need]]:
             "before_occasion": bool(item.get("before_occasion")),
             "occasion_name": _clean(item.get("occasion_name"), 120) or None,
             "do_by": _date(item.get("do_by")),
+            "time_phrase": _clean(item.get("time_phrase"), 80).lower(),
             "last_early": _date(item.get("last_service_earliest")),
             "last_late": _date(item.get("last_service_latest")),
             "answer_changes_plan": item.get("answer_changes_plan") is not False,  # missing means "keep the question"
@@ -316,12 +327,158 @@ def parse_plan(raw, today: date, cycles: dict) -> tuple[bool, list[Need]]:
             "assumption": _clean(item.get("assumption")),
         }
         parsed.append((need, extra))
+    for need, extra in parsed:  # relative time words are resolved first, so dates are final before linking
+        _apply_time_ref(need, extra, refs or [], cycles.get(need.service_key) if need.service_key else None, today)
     occasions = [n for n, _ in parsed if n.type == "occasion" and n.next_need_date and n.next_need_date >= today]
     needs = []
     for need, extra in parsed:
         _apply_rules(need, extra, occasions, today, cycles)
         needs.append(need)
     return bool(raw.get("off_topic")), needs
+
+
+def _match_ref(phrase: str, refs: list[TimeRef]) -> TimeRef | None:
+    """The resolved meaning of the phrase the AI says it used, if the app recognised that phrase."""
+    phrase = " ".join((phrase or "").lower().split())
+    if len(phrase) < 4:
+        return None
+    for ref in refs:
+        if ref.phrase == phrase or ref.phrase in phrase or phrase in ref.phrase:
+            return ref
+    return None
+
+
+def _apply_time_ref(need: Need, x: dict, refs: list[TimeRef], entry: dict | None, today: date) -> None:
+    """Override the AI's dates with the app's reading of a relative time word ("last summer", "in two weeks").
+
+    An unqualified month ("in September") has two readings. The question "which one?" is asked only when the
+    two readings lead to different badges for a service with a known range; otherwise the first is used.
+    """
+    ref = _match_ref(x.get("time_phrase", ""), refs)
+    if ref is None or need.type == "reactive":
+        return
+    if need.type == "occasion":  # an occasion is still to come
+        reading = ref if ref.kind == "future" else ref.alt
+        if reading is None:
+            return
+        need.next_need_date, x["date_from_note"] = reading.start, True
+        if need.nudge_date is not None and need.nudge_date > reading.start:
+            need.nudge_date = None
+            if need.decision == "nudge_later":
+                need.decision = "nudge_now"
+        need.time_note = f'Assuming "{ref.phrase}" means {reading.label}.'
+        return
+    if ref.kind == "future" and ref.alt is None:  # a repeating service planned for a date in the note
+        need.next_need_date, need.nudge_date, x["date_from_note"] = ref.start, ref.start, True
+        need.decision = "nudge_later" if need.decision not in ("nudge_now", "nudge_later") else need.decision
+        need.time_note = f'Assuming "{ref.phrase}" means {ref.label}.'
+        return
+    # the last service happened in the past
+    x["last_early"], x["last_late"], need.last_service_date = ref.start, ref.end, None
+    need.time_note = f'Assuming "{ref.phrase}" means {ref.label}.'
+    if ref.alt is not None and entry:
+        due = _due_date(entry, ref.start + (ref.end - ref.start) / 2, today)
+        if due is not None and badge_for(due, today) != badge_for(ref.alt.start, today):
+            need.decision = "ask_followup"  # the two readings lead to different plans, so ask one question
+            need.followup_question = f"Do you mean {ref.label} or {ref.alt.label}?"
+            x["answer_changes_plan"], x["keep_question"] = True, True
+            x["assumed_decision"], x["assumed_date"] = badge_for(due, today), due
+            x["assumption"] = f"Assuming {ref.label}."
+
+
+_MONTH_NAMES = ["january", "february", "march", "april", "may", "june", "july", "august", "september", "october",
+                "november", "december"]
+_MONTH_TOKEN = re.compile(
+    r"\b(?:(\d{1,2})(?:st|nd|rd|th)?\s+)?(january|february|march|april|may|june|july|august|september|october|november"
+    r"|december|jan|feb|mar|apr|jun|jul|aug|sept|sep|oct|nov|dec)\b\.?(?:\s+(\d{4}))?",
+    re.I,
+)
+_ISO_TOKEN = re.compile(r"\b(\d{4})-(\d{2})-(\d{2})\b")
+_OVERDUE = re.compile(r"\boverdue\b|\bpast due\b", re.I)
+# "due in March", "next in June", "remind me around October": wording that points to a later month
+_FUTURE_CUE = re.compile(
+    r"\b(?:due|next|again|remind\w*|scheduled|planned|aim\w*)\b[^.;]{0,25}?\b"
+    r"(january|february|march|april|may|june|july|august|september|october|november|december)\b",
+    re.I,
+)
+
+
+def _month_number(word: str) -> int:
+    word = word.lower()
+    return next(i for i, name in enumerate(_MONTH_NAMES, start=1) if name.startswith(word[:3]))
+
+
+def _mentions(text: str) -> list[tuple[int, int | None, int | None]]:
+    """(month, day, year) for each month or date the text states. Looks only at real date wording."""
+    found = []
+    for m in _MONTH_TOKEN.finditer(text):
+        day, word, year = m.group(1), m.group(2), m.group(3)
+        full = len(word) > 3 and word.lower() != "sept"
+        before = text[: m.start()].rstrip().lower().split(" ")[-1:] or [""]
+        if word.lower() == "may" and not (day or year or before[0] in ("in", "by", "around", "before", "until", "of", "from", "since", "mid", "early", "late")):
+            continue  # "may" the verb
+        if not full and not (day or year):
+            continue  # "mar" or "dec" alone is not a date
+        found.append((_month_number(word), int(day) if day else None, int(year) if year else None))
+    for m in _ISO_TOKEN.finditer(text):
+        found.append((int(m.group(2)), int(m.group(3)), int(m.group(1))))
+    return found
+
+
+def _consistent_reason(need: Need, today: date) -> str:
+    """Keep the reason from contradicting the badge. Rebuild it from the badge date if it does.
+
+    - "Remind you later": any other month, day or year in the reason is a mismatch.
+    - "Remind you now": a month far from today (and not the date it fell due) is a mismatch.
+    - "Overdue" is only allowed when the badge says "Remind you now".
+    """
+    reason = need.reason
+    if need.decision != "nudge_now" and _OVERDUE.search(reason):
+        return _rebuilt_reason(need, today)
+    if need.decision == "nudge_later" and need.nudge_date:
+        d = need.nudge_date
+        for month, day, year in _mentions(reason):
+            if month != d.month or (year is not None and year != d.year) or (day is not None and day != d.day):
+                return _rebuilt_reason(need, today)
+    elif need.decision == "nudge_now":
+        # History ("serviced in June") is fine. A date that points to later is not: it contradicts "now".
+        limit = today + timedelta(days=SOON_DAYS)
+        near = {(today + timedelta(days=i)).month for i in range(SOON_DAYS + 1)}
+        if need.due_on is not None:
+            near.add(need.due_on.month)
+        for month, day, year in _mentions(reason):
+            if year is not None and date(year, month, min(day or 1, 28)) > limit:
+                return _rebuilt_reason(need, today)
+        for m in _FUTURE_CUE.finditer(reason):
+            if _month_number(m.group(1)) not in near:
+                return _rebuilt_reason(need, today)
+    return reason
+
+
+def _rebuilt_reason(need: Need, today: date) -> str:
+    if need.decision == "nudge_later" and need.nudge_date:
+        return f"Reminder set for {format_date(need.nudge_date)}."
+    if need.decision == "nudge_now":
+        if need.due_on is not None and need.due_on < today:
+            return "Overdue: the usual timing for this one has passed."
+        return "Worth doing soon."
+    if need.decision == "ask_followup":
+        return "I need one more detail to time this one."
+    return "Nothing to schedule for this one right now."
+
+
+def _lower_first(text: str) -> str:
+    first, _, rest = text.partition(" ")
+    return text if first.isupper() and len(first) > 1 else first[:1].lower() + first[1:] + (" " + rest if rest else "")
+
+
+def occasion_questions(occasion: Need, needs: list[Need]) -> list[str]:
+    """Short questions on an occasion's own card: 'Do you want any [service] before [occasion]?'"""
+    return [
+        f"Do you want any {_lower_first(n.need)} before {_lower_first(occasion.need)}?"
+        for n in needs
+        if n.occasion == occasion.need and n is not occasion
+    ]
 
 
 def _pick_occasion(name: str | None, occasions: list[Need]) -> Need | None:
@@ -385,6 +542,7 @@ def _apply_rules(need: Need, x: dict, occasions: list[Need], today: date, cycles
     # The badge comes from the reminder date, never from the AI's wording: "now" if the date is today or
     # within 14 days, "later" (with the date) if it is further away.
     if need.decision in ("nudge_now", "nudge_later") and need.nudge_date is not None:
+        need.due_on = need.nudge_date
         need.decision = badge_for(need.nudge_date, today)
     elif need.decision == "nudge_later":  # "later" with no date is not allowed
         need.decision = "ask_followup"
@@ -399,6 +557,9 @@ def _apply_rules(need: Need, x: dict, occasions: list[Need], today: date, cycles
 
     # The 90-day window line is only for repeating needs with enough dates.
     need.window_note = window_note(need.last_service_date, need.next_need_date) if need.type == "cycle" else ""
+
+    # The reason may not contradict the badge: no other date or month, and "overdue" only for "now".
+    need.reason = _consistent_reason(need, today)
 
 
 SOON_DAYS = 14  # a reminder date this close counts as "now"
@@ -448,6 +609,8 @@ def _set_plan(need: Need, due: date, today: date) -> None:
 
 def _plan_from_range(need: Need, x: dict, entry: dict, today: date) -> None:
     """Compute the reminder date and badge, and keep a question only if the answers would change the plan."""
+    if need.decision == "ask_followup" and x.get("keep_question"):
+        return  # an unqualified month could mean two different years that lead to different plans: ask
     lo, hi = x["last_early"], x["last_late"]
     if lo is None and hi is None:
         lo = hi = need.last_service_date
@@ -483,7 +646,7 @@ def _plan_from_range(need: Need, x: dict, entry: dict, today: date) -> None:
             x["assumed_decision"], x["assumed_date"], x["assumption"] = badge_for(due_mid, today), due_mid, note
         return
     _set_plan(need, due_mid, today)
-    if asked or lo != hi:  # the history was rough, so say what the plan assumes
+    if (asked or lo != hi) and not need.time_note:  # the history was rough, so say what the plan assumes
         need.assumed, need.assumption = True, note
 
 
@@ -646,16 +809,18 @@ def make_plan(
     length += answer_chars
     clean, n_removed = redact(text)
     removed = n_removed > 0
+    refs = resolve_time_phrases(clean, today)  # relative time words are resolved here, not by the AI
+    for_model = clean + resolved_block(refs)
     if not limiter.take(today):
         return finish("limit", removed=removed)
     try:
-        raw = caller(clean, today, cycles)
+        raw = caller(for_model, today, cycles)
     except ModelError as exc:
         return finish(exc.kind if exc.kind in MESSAGES else "error", removed=removed)
     except Exception:
         return finish("error", removed=removed)
     try:
-        off_topic, needs = parse_plan(raw, today, cycles)
+        off_topic, needs = parse_plan(raw, today, cycles, refs)
     except (ValueError, TypeError):
         return finish("bad_output", removed=removed)
     if off_topic or not needs:

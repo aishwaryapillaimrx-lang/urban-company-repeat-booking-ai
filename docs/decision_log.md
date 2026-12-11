@@ -752,3 +752,30 @@ stop trusting the AI's wording for timing.
 **Limits.** The 14-day, 28-day and 31-day thresholds are my choices, not evidence. A service whose history is
 fully unknown still gets a question when it is seasonal, since the answer would change the plan. Whether the
 AI reports service history accurately is for the stage 3 scoring.
+
+
+## D19. Advisor: time words resolved in code, reasons checked against the badge, occasions kept separate (2026-12-11)
+
+The AI was reading "last summer" as the wrong year and writing reasons that disagreed with the badge. Code now
+owns those decisions.
+
+- **Relative time words are resolved in code** (`mvp/logic/timewords.py`): "last summer", "last year", "last
+  month", "N weeks ago", "in two weeks", "next month", "in September". The resolved meaning is added after the
+  note for the AI, which only has to copy the phrase into `time_phrase`. If the AI gives dates for a phrase the
+  app recognises, the app's dates win. The card shows the reading, for example *Assuming "last summer" means
+  summer 2026.* "Last summer" is the most recent summer that has already passed.
+- **Seasons are my definition for India:** summer 1 Mar to 30 Jun, monsoon 1 Jul to 30 Sep, winter 1 Nov to the
+  end of Feb. These are not from a source.
+- **Two readings, one question at most.** An unqualified month ("in September") could be the one just gone or
+  the one coming. For a service with a known range, code works out the badge for both. It asks "Do you mean June
+  2026 or June 2027?" only if the badges differ; otherwise it uses the past reading and shows the assumption.
+- **The reason cannot contradict the badge.** For "Remind you later", any month, day or year in the reason that
+  differs from the badge date makes code rebuild the sentence from that date. "Overdue" is allowed only with
+  "Remind you now". For "now" I only flag wording that points later ("due in March"); history such as "serviced
+  in June" is kept, because rewriting it would throw away useful context. That is a judgement call.
+- **An occasion is its own card.** The prompt says so, and a test checks it. A service linked to an occasion
+  shows as a short question on the occasion's card, "Do you want any sofa deep clean before guests visiting?",
+  with an answer box that feeds the update button.
+
+**Limits.** Phrase matching covers a fixed list of patterns; other phrasing ("end of last monsoon", "around
+Diwali") falls back to the AI's own dates. The 14-day and one-month thresholds from D18 still apply.

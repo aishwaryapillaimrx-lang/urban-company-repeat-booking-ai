@@ -115,7 +115,8 @@ def test_page_shows_the_occasion_link_and_hides_the_window_line_when_unknown(tmp
     assert "aim to have it done by **5 Jun 2030**" in page
     assert "repair that is already happening, not something to schedule" in page
     assert not any("Window check" in c.value for c in at.caption)  # no repeating need has enough dates
-    assert len(at.text_input) == 0  # no question was asked, so no answer box
+    assert "Do you want any sofa deep clean before guests visiting?" in page  # the occasion card's own question
+    assert len(at.text_input) == 1  # ...with somewhere to answer it
 
 
 def test_later_cards_show_a_human_date_and_no_iso_dates_appear(tmp_path, monkeypatch):
@@ -135,3 +136,24 @@ def test_later_cards_show_a_human_date_and_no_iso_dates_appear(tmp_path, monkeyp
     assert "Remind you later: 14 Jul 2030" in page  # 15 Jan 2030 + 180 days, computed, with the date
     assert "If you don't answer: **Remind you later: 5 Aug 2030**" in page
     assert not re.search(r"\d{4}-\d{2}-\d{2}", page)  # no ISO dates anywhere on the page
+
+
+def test_page_shows_how_a_time_word_was_read_and_keeps_the_occasion_as_its_own_card(tmp_path, monkeypatch):
+    needs = [
+        _need(need="AC service", service_key="ac_servicing", decision="nudge_now", last_service_date="2019-06-01",
+              time_phrase="last summer"),
+        _need(need="Guests visiting", type="occasion", decision="nudge_now", time_phrase="in two weeks",
+              date_from_note=True, reason="Guests arrive soon."),
+        _need(need="Sofa deep clean", service_key="sofa_deep_clean", before_occasion=True, occasion_name="Guests visiting",
+              do_by="2099-01-01"),
+    ]
+    sent = _fake_ai(monkeypatch, tmp_path, [{"off_topic": False, "needs": needs}])
+    at = _run()
+    at.text_area[0].set_value("AC serviced last summer. Guests in two weeks. Sofa deep clean.").run()
+    at.button[0].click().run()
+    assert not at.exception
+    page = " ".join(m.value for m in at.markdown) + " " + " ".join(c.value for c in at.caption)
+    assert 'Assuming "last summer" means summer ' in page and 'Assuming "in two weeks" means ' in page
+    assert "Time words resolved by the app" in sent[0]  # the AI was given the resolved meanings
+    assert "**Guests visiting**" in page and "**Sofa deep clean**" in page and "**AC service**" in page  # separate cards
+    assert "Do you want any sofa deep clean before guests visiting?" in page
