@@ -45,4 +45,4 @@ The original 24 synthetic fixtures are archived in `data/seed/fixtures/` and rem
 
 **Excel tags not imported:** my Excel theme/sentiment columns are keyword-matched and star-derived, so they are not used as labels. They are a candidate seed for the Phase 6 golden set.
 
-**Scope (my decision, 2026-11-27):** non-commercial academic project. All sources collected so far are kept, including the unofficial Google Play scraper and the one-time App Store RSS exception; the residual terms-of-service risk is accepted and disclosed. A commercial version would need licensed or first-party data and a legal review of each source (see `docs/deck_notes.md` section 9).
+**Scope (my decision, 2026-11-27):** non-commercial academic project. All sources collected so far are kept, including the unofficial Google Play scraper and the one-time App Store RSS exception; the residual terms-of-service risk is accepted and disclosed. A commercial version would need licensed or first-party data and a legal review of each source.

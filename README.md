@@ -142,7 +142,6 @@ The daily counter lives on Render's temporary disk, so a restart resets it. Free
 | [`docs/mvp_plan.md`](docs/mvp_plan.md) | What the MVP is, what is built and what is not |
 | [`docs/decision_log.md`](docs/decision_log.md) | Every choice and why |
 | [`docs/engine_build_plan.md`](docs/engine_build_plan.md) | Historical plan for the engine build |
-| [`docs/deck_notes.md`](docs/deck_notes.md) | Working notes for the deck |
 | [`docs/deck_material/`](docs/deck_material/) | Metric breakdown and other tab content moved out of the engine |
 | [`research/`](research/) | Interview screener, guide and coded answers |
 | [`evidence_log/`](evidence_log/) | Source access log, terms review, hand-check workbooks |
