@@ -101,7 +101,7 @@ Rebuilding the engine data from scratch needs `requirements-prep.txt` and a priv
 | Setting | What it does | Where it is set |
 |---|---|---|
 | `CLAUDE_API_KEY` | Key for the MVP's model calls | Render dashboard (secret); locally an environment variable |
-| `MVP_MODEL` | Model the MVP uses. Default `claude-haiku-5-5`. The deployed MVP uses `claude-sonnet-5-5`. | Environment variable. On Render, set in the dashboard. |
+| `MVP_MODEL` | Model the MVP uses. Default `claude-haiku-5-5`. The deployed MVP uses `claude-sonnet-5-5`. | Environment variable. On Render, set in `render.yaml`. |
 | `MVP_DAILY_LIMIT` | Model requests allowed per day. 300 on Render. | `render.yaml` |
 | `PYTHON_VERSION` | Python version for both Render services. 3.11.9. | `render.yaml` |
 
@@ -121,7 +121,7 @@ These scores measure agreement with my labels, not whether people rebook more. E
 `render.yaml` creates two free web services from the same branch.
 
 - `uc-discovery-engine` installs `requirements-engine.txt` and needs no secrets.
-- `uc-repeat-booking-mvp` installs `requirements-mvp.txt` and needs the secret `CLAUDE_API_KEY`, entered in the Render dashboard. `MVP_MODEL` is set there too.
+- `uc-repeat-booking-mvp` installs `requirements-mvp.txt` and needs the secret `CLAUDE_API_KEY`, entered in the Render dashboard. `render.yaml` sets `MVP_MODEL` to `claude-sonnet-5-5` and `MVP_DAILY_LIMIT` to 300.
 
 The daily counter lives on Render's temporary disk, so a restart resets it. Free services sleep after inactivity, so the first visit can take about a minute.
 
