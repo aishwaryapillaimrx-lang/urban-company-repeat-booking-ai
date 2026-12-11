@@ -1,0 +1,4 @@
+{
+  "note": "Empty on purpose. The owner will fill this from public sources before launch. Each entry is keyed by a short service name, for example \"ac_service\", and looks like: {\"label\": \"AC service\", \"typical_range_days\": [min, max], \"source_url\": \"the public page the range came from\"}. The app never fetches pages at runtime and the AI is never allowed to invent a range. If a service has no entry here, the app says \"no typical range known\".",
+  "services": {}
+}

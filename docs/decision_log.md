@@ -673,3 +673,31 @@ out of `render.yaml`; a Blueprint now creates only the engine. A comment marks w
 
 **Known limits.** Free services sleep when idle, so the first visit can take about a minute. Memory grows a
 little with each open session. No data or numbers changed.
+
+
+## D16. MVP stage 1: need-timing advisor, built text-only (2026-12-11)
+
+Stage 1 of `docs/mvp_plan.md` is built in `mvp/`: one page, one AI call (claude-haiku-5-5, key read from the
+environment), one card per need with the decision first and the reason visible, and a note on whether the
+next need falls inside 90 days of the last service. It is judged on the quality of the AI's timing
+judgement, not on whether people rebook more.
+
+**Rules that code enforces, not only the prompt.** A reactive need (broken or urgent) is always "skip",
+because the person already knows. A repeating service with no entry in `services_cycles.json` gets "no
+typical range known" and no guessed date; a "remind later" without a date from the person's own note becomes
+a follow-up question. The file is empty on purpose and the owner fills it from public sources.
+
+**Personal details.** Phone numbers, emails and address-like text are removed before the AI sees the note,
+scrubbed again from the AI's answer, and never logged. This is best effort, so the page also asks people
+not to type them. The note text is never stored: the log keeps one line per request with time, input length,
+needs found, decisions and types only, in `mvp/logs/` (git-ignored).
+
+**Limits.** 800 characters, and a daily request cap (default 100, set by `MVP_DAILY_LIMIT`) kept in a small
+file. Empty, off-topic, over-limit and API-error cases each show a plain message.
+
+**Cannot book or contact anyone.** The code imports no network, email or messaging library; a test checks
+this. The only outbound call is the single AI request. The page says it is an independent prototype, with
+neutral styling and no Urban Company colours or logo.
+
+**Not yet:** feedback buttons, calendar file, deploy (stage 2); the 20-scenario score (stage 3); user tests
+(stage 4). The MVP service is not in `render.yaml` yet (D15).

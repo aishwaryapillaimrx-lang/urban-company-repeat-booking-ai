@@ -238,3 +238,6 @@ __marimo__/
 
 # Raw interview form exports (timestamps); commit only the coded file
 research/*(Responses)*.xlsx
+
+# MVP request logs and daily counter (no note text is stored, but keep them out of git)
+mvp/logs/
