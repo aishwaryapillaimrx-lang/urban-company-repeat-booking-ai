@@ -560,3 +560,18 @@ _NOT_SURE = re.compile(
     r"|(?:क्या|कौन\s+सा)[^.;।]{0,25}(?:पता\s+नहीं|समझ\s+नहीं)",
     re.I,
 )
+
+
+# ---------------------------------------------------------------- which language a note is written in (D38)
+_DEVANAGARI = re.compile(r"[\u0900-\u097F]")
+_HINGLISH_WORDS = {"hai", "hain", "hu", "hoon", "ghar", "ka", "ki", "ke", "ko", "mein", "me", "nahi", "nahin", "kya", "karwana",
+                   "karna", "karwani", "chahiye", "sab", "theek", "abhi", "aur", "bhi", "se", "pehle", "hua", "hui", "kab",
+                   "kuch", "mujhe", "humein", "hum", "plan", "karun", "karu", "karoon", "lagta", "raha", "rahi", "rahe"}
+
+
+def note_language(note: str) -> str:
+    """'hi' for Devanagari, 'hinglish' for Hindi in Latin letters (several common Hindi words), else 'en'."""
+    if len(_DEVANAGARI.findall(note or "")) >= 3:
+        return "hi"
+    words = set(normalise_text(note).split())
+    return "hinglish" if len(words & (_HINGLISH_WORDS - {"plan", "me", "se", "hu", "kab"})) >= 2 else "en"

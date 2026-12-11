@@ -447,9 +447,11 @@ def parse_plan(
             tidy = [rules.tidy_service(_clean(s, 60)) for s in raw_extras[:6] if isinstance(s, str)]
             need.suggested_services = [t for t in tidy if t]
         parsed.append((need, extra))
-    if not parsed and not raw.get("off_topic") and not rules.situation(note):
-        # Not off topic, yet nothing usable: bad structure (missing or malformed needs). make_plan retries once.
-        raise ValueError("no usable needs")
+    given = raw.get("needs")
+    if not raw.get("off_topic") and (not isinstance(given, list) or (given and not parsed)):
+        # A failure: the "needs" list is missing, or it has entries but none is usable. make_plan retries once.
+        # A valid, empty list is not a failure: it becomes one question below.
+        raise ValueError("invalid structure")
     stats = stats if stats is not None else {}
     parsed = _keep_evidenced(parsed, note, cycles, stats)  # a need with no evidence in the note is dropped
     parsed, forgetful = _drop_habits(parsed, stats)  # habits and feelings are not repairs
@@ -471,7 +473,7 @@ def parse_plan(
     if forgetful:
         needs.append(_forgetful_card())
     if not needs and not raw.get("off_topic"):
-        needs.append(_which_service_card())  # never an empty plan, and never "off topic" unless the model said so
+        needs.append(_which_service_card() if given else _nothing_to_schedule_card(note))  # never an empty plan, and never "off topic" unless the model said so
     for n in needs:
         n.confidence = _confidence(n)
     # One fixed order, so the same note gives the same cards run to run: services, repairs, one-offs, then occasions.
@@ -655,6 +657,25 @@ def _forgetful_card() -> Need:
         reason="You said you often forget or put off booking.",
         followup_question="Which services do you most often forget to book?",
         assumed=True, assumed_decision="skip", assumption="Assuming nothing is due until you tell me which ones.",
+    )
+
+
+_ASK_NOTHING = {
+    "en": "Which home services are you thinking about, and when were they last done?",
+    "hinglish": "Aap kin home services ke baare mein soch rahe hain, aur woh aakhri baar kab hui thi?",
+    "hi": "आप किन होम सर्विस के बारे में सोच रहे हैं, और वे आखिरी बार कब हुई थीं?",
+}
+
+
+def _nothing_to_schedule_card(note: str) -> Need:
+    """A valid answer with no needs, not marked off topic ("all fine at home, should I plan anything?"): nothing failed,
+    so one question in the person's language, not an error and not a retry."""
+    q = _ASK_NOTHING[rules.note_language(note)]
+    return Need(
+        need="What to plan", type="unclear", decision="ask_followup", reason_locked=True, confidence="low",
+        reason="Your note doesn't mention a particular service, so there is nothing to schedule yet.",
+        followup_question=q, assumed=True, assumed_decision="skip",
+        assumption="Assuming nothing needs scheduling until you tell me which services.",
     )
 
 

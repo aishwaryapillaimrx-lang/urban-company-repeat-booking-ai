@@ -1210,3 +1210,21 @@ person never sees the glitch.
 back; an off-topic answer making one call only.
 
 **Not done.** Two bad answers in a row still end in the message. There is no third try, to keep cost and wait time down.
+
+
+## D38. An empty but valid answer asks a question; only a real failure retries
+
+**What.** D37 treated "the model returned no needs and did not say off topic" as a failure, so a note like "all fine at home,
+should I plan anything?" was retried and then answered with "Something went wrong". Nothing had failed. Now a failure is only
+invalid structure: bad JSON, no "needs" list, or entries none of which is usable. Those retry once, then show the friendly
+error. A valid empty list gives one question card, "Which home services are you thinking about, and when were they last
+done?", in English, Hinglish or Hindi depending on the note, and no retry.
+
+**Why.** An error message on a perfectly good note makes the app look broken and wastes a model call; a question is the
+helpful answer.
+
+**Test.** Empty valid answers for notes in three languages (one call, one question card); invalid JSON twice, and a missing
+"needs" list twice, still end in the friendly message.
+
+**Not done.** Language is guessed from the script and a short list of common Hinglish words; a note in another language
+gets the English question.

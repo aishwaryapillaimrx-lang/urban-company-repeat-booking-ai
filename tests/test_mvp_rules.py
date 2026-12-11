@@ -732,7 +732,7 @@ def _log(tmp_path):
 
 
 def test_an_invalid_answer_is_retried_once_and_the_second_answer_is_used(tmp_path):
-    for bad in ("{not json", {"needs": "not a list"}, {"off_topic": False, "needs": []}, {"off_topic": False, "needs": [{"need": "x"}]}):
+    for bad in ("{not json", {"needs": "not a list"}, {"off_topic": False}, {"off_topic": False, "needs": [{"need": "x"}]}):
         caller = _flaky([bad, GOOD])
         r, limiter = _go(caller, tmp_path)
         assert r.status == "ok" and [n.need for n in r.needs] == ["Sofa deep clean"], bad
@@ -744,7 +744,7 @@ def test_an_invalid_answer_is_retried_once_and_the_second_answer_is_used(tmp_pat
 
 
 def test_two_invalid_answers_give_the_friendly_message_and_never_an_empty_plan(tmp_path):
-    caller = _flaky(["{not json", {"off_topic": False, "needs": []}])
+    caller = _flaky(["{not json", {"off_topic": False, "needs": [{"need": "x"}]}])
     r, _ = _go(caller, tmp_path)
     assert len(caller.calls) == 2 and r.status == "bad_output" and r.needs == []
     assert r.message == "Something went wrong, please try again."
@@ -764,3 +764,29 @@ def test_a_failed_pair_is_given_back_to_the_cap_and_an_off_topic_answer_is_not_r
     off = _flaky([{"off_topic": True, "needs": []}])
     r, _ = _go(off, tmp_path)
     assert r.status == "off_topic" and len(off.calls) == 1
+
+
+# ---------------------------------------------------------------- ROUND 4, FIX 1: an empty valid answer asks, it does not fail (D38)
+def test_a_valid_empty_answer_asks_one_question_in_the_notes_language_and_is_not_retried(tmp_path):
+    cases = [
+        ("Everything is fine at home, should I plan anything?", "Which home services are you thinking about, and when were they last done?"),
+        ("Ghar mein sab theek hai, kya mujhe kuch plan karna chahiye?", "Aap kin home services ke baare mein soch rahe hain, aur woh aakhri baar kab hui thi?"),
+        ("घर में सब ठीक है, क्या मुझे कुछ प्लान करना चाहिए?", "आप किन होम सर्विस के बारे में सोच रहे हैं, और वे आखिरी बार कब हुई थीं?"),
+    ]
+    for note, question in cases:
+        caller = _flaky([{"off_topic": False, "needs": []}])
+        limiter = advisor.DailyLimit(tmp_path / "cap.json", 100)
+        r = advisor.make_plan(note, today=TODAY, caller=caller, limiter=limiter, log_dir=tmp_path, cycles=REAL)
+        assert len(caller.calls) == 1, note  # no retry: nothing failed
+        assert r.status == "ok" and len(r.needs) == 1, note
+        card = r.needs[0]
+        assert card.decision == "ask_followup" and card.followup_question == question, note
+        assert not any(l.get("invalid_retries") for l in _log(tmp_path))
+
+
+def test_invalid_json_twice_still_shows_the_friendly_error(tmp_path):
+    caller = _flaky(["{broken", "[1, 2"])
+    r, _ = _go(caller, tmp_path)
+    assert len(caller.calls) == 2 and r.status == "bad_output" and r.message == "Something went wrong, please try again."
+    r2, _ = _go(_flaky([{"off_topic": False}, {"off_topic": False}]), tmp_path)  # no "needs" list at all: a failure too
+    assert r2.status == "bad_output"

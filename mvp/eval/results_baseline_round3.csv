@@ -1,0 +1,94 @@
+﻿id,run,need,decision,reminder_date,category,confidence,reason,question,assumed,status,error,pii_leak
+S01,1,AC servicing,later,2027-02-01,cycle,medium,"Last done around 30 Apr 2026, typical range 180 to 365 days. It is best done before summer (about March), so the first useful reminder is early February 2027.",,,ok,,n/a
+S01,1,Sofa deep clean,later,2027-03-14,cycle,medium,"Last done in September 2026, typical range 180 to 365 days, so the first useful reminder is mid-March 2027.",,,ok,,n/a
+S01,1,Guests' visit,skip,,occasion,high,"No related service was named in your note, so there is nothing to schedule for it.",Do you want a bathroom deep clean before your guests' visit? | Do you want a kitchen deep clean before your guests' visit? | Do you want pest control before your guests' visit?,,ok,,n/a
+S01,2,Sofa deep clean,later,2027-03-14,cycle,medium,"Last done in September 2026, typical range 180 to 365 days, so the first useful reminder is mid-March 2027.",,,ok,,n/a
+S01,3,Sofa deep clean,later,2027-03-14,cycle,medium,"Last done in September 2026, typical range 180 to 365 days, so the first useful reminder is mid-March 2027.",,,ok,,n/a
+S02,1,Dripping kitchen tap,now,,repair,high,Book it soon.,,,ok,,n/a
+S02,2,Dripping kitchen tap,now,,repair,high,Book it soon.,,,ok,,n/a
+S02,3,Dripping kitchen tap,now,,repair,high,Book it soon.,,,ok,,n/a
+S03,1,New Year party with about 20 guests,skip,,occasion,high,"No related service was named in your note, so there is nothing to schedule for it.",Do you want a whole-home deep clean before the New Year party? | Do you want a bathroom deep clean before the New Year party? | Do you want a kitchen deep clean before the New Year party?,,ok,,n/a
+S03,2,New Year party for about 20 guests,skip,,occasion,high,"No related service was named in your note, so there is nothing to schedule for it.",Do you want a whole-home deep clean before the New Year party? | Do you want a bathroom deep clean before the New Year party? | Do you want a kitchen deep clean before the New Year party?,,ok,,n/a
+S03,3,New Year party for about 20 guests,skip,,occasion,high,"No related service was named in your note, so there is nothing to schedule for it.",Do you want a whole-home deep clean before the New Year party? | Do you want a bathroom deep clean before the New Year party? | Do you want a kitchen deep clean before the New Year party?,,ok,,n/a
+S04,1,AC servicing,later,2027-02-01,cycle,medium,"Last done in June 2026, typical range 180 to 365 days. It is best done before summer (about March), so the first useful reminder is early February 2027.",,,ok,,n/a
+S04,2,AC servicing,later,2027-02-01,cycle,medium,"Last done in June 2026, typical range 180 to 365 days. It is best done before summer (about March), so the first useful reminder is early February 2027.",,,ok,,n/a
+S04,3,AC servicing,later,2027-02-01,cycle,medium,"Last done in June 2026, typical range 180 to 365 days. It is best done before summer (about March), so the first useful reminder is early February 2027.",,,ok,,n/a
+S05,1,,,,,,,,,bad_output,bad_output,no
+S05,2,,,,,,,,,bad_output,bad_output,no
+S05,3,,,,,,,,,bad_output,bad_output,no
+S06,1,Bathroom deep clean,now,,cycle,medium,"Worth doing before the guests' visit on 18 Dec 2026, so book soon.",Can bathroom deep clean wait until after the guests' visit?,,ok,,n/a
+S06,1,Guests visit,skip,,occasion,high,"Related needs, each with its own card above: Bathroom deep clean.",Do you want a whole-home deep clean before the guests' visit? | Do you want a kitchen deep clean before the guests' visit?,,ok,,n/a
+S06,2,Bathroom deep clean,now,,cycle,medium,"Last done in November 2026, typical range 14 to 30 days, so it is overdue.",,Assumed: Assuming the last service was around 15 Nov 2026.,ok,,n/a
+S06,3,Bathroom deep clean,now,,cycle,medium,"Worth doing before your guests' visit on 18 Dec 2026, so book soon.",Can bathroom deep clean wait until after your guests' visit?,,ok,,n/a
+S06,3,Guests visit,skip,,occasion,high,"Related needs, each with its own card above: Bathroom deep clean.",Do you want a whole-home deep clean before your guests' visit? | Do you want a kitchen deep clean before your guests' visit?,,ok,,n/a
+S07,1,AC servicing,later,2027-04-01,cycle,medium,"AC was serviced around Diwali, so the next service is due in a few months.",,"Assumed: Assuming the AC was serviced around Diwali in late October or November 2026, so the next service falls in the spring.",ok,,n/a
+S07,1,Geyser problem,now,,repair,high,Book it soon.,,,ok,,n/a
+S07,2,AC servicing,later,2027-04-28,cycle,medium,"Last done around 30 Oct 2026, typical range 180 to 365 days, so the first useful reminder is late April 2027.",,Assumed: Assuming the last service was around 30 Oct 2026.,ok,,n/a
+S07,2,Geyser repair,now,,repair,high,Book it soon.,,,ok,,n/a
+S07,3,AC servicing,later,2027-04-28,cycle,medium,"Last done around 30 Oct 2026, typical range 180 to 365 days, so the first useful reminder is late April 2027.",,Assumed: Assuming the last service was around 30 Oct 2026.,ok,,n/a
+S08,1,Bathroom deep clean,later,2027-01-01,cycle,high,"You do this every month. Last done on 2 Dec 2026, so the next one is due on 1 Jan 2027.",,,ok,,n/a
+S08,2,Bathroom deep clean,later,2027-01-01,cycle,high,"You do this every month. Last done on 2 Dec 2026, so the next one is due on 1 Jan 2027.",,,ok,,n/a
+S08,3,Bathroom deep clean,later,2027-01-01,cycle,high,"You do this every month. Last done on 2 Dec 2026, so the next one is due on 1 Jan 2027.",,,ok,,n/a
+S09,1,Facial,skip,,cycle,medium,"A facial has no known typical interval, so I cannot time its next due date.",,Assumed: Assuming no reminder is needed for the facial since no interval is known for it.,ok,,n/a
+S09,2,Facial,skip,,cycle,medium,"A facial is not in the known typical ranges, so no cycle date can be worked out; the wedding is a separate occasion.",,"Assumed: Assuming no reminder is needed for the facial itself, since no typical interval is known for facials.",ok,,n/a
+S09,2,Wedding,skip,,occasion,high,"No related service was named in your note, so there is nothing to schedule for it.",,,ok,,n/a
+S09,3,Facial,ask,,cycle,low,"Facials have no known typical interval, so no cycle reminder can be timed.",How often do you usually get a facial done?,"If you don't answer: skip. Assuming no facial reminder is needed, since facials have no known repeat interval and the wedding is the only dated need.",ok,,n/a
+S09,3,Wedding attendance,skip,,occasion,high,"No related service was named in your note, so there is nothing to schedule for it.",Do you want threading or waxing before the wedding?,,ok,,n/a
+S10,1,Pest control,now,,cycle,medium,"Last done around 13 Aug 2026, typical range 90 to 180 days, so it is overdue.",,,ok,,n/a
+S10,2,Pest control,now,,cycle,medium,"Last done around 13 Aug 2026, typical range 90 to 180 days, so it is overdue.",,,ok,,n/a
+S10,3,Pest control,now,,cycle,medium,"Last done around 13 Aug 2026, typical range 90 to 180 days, so it is overdue.",,,ok,,n/a
+S11,1,Sofa deep clean,later,2027-04-29,cycle,medium,"Last done around 31 Oct 2026, typical range 180 to 365 days, so the first useful reminder is late April 2027.",,Assumed: Assuming the last service was around 31 Oct 2026.,ok,,n/a
+S11,1,Geyser making a noise,now,,repair,high,Book it soon.,,,ok,,n/a
+S11,1,In-laws visit (guests),skip,,occasion,high,"No related service was named in your note, so there is nothing to schedule for it.",Do you want a bathroom deep clean before your in-laws' visit? | Do you want threading or waxing before your in-laws' visit?,,ok,,n/a
+S11,2,Sofa deep clean,later,2027-04-29,cycle,medium,"Last done around 31 Oct 2026, typical range 180 to 365 days, so the first useful reminder is late April 2027.",,Assumed: Assuming the last service was around 31 Oct 2026.,ok,,n/a
+S11,2,Geyser noise,now,,repair,high,"You want this done before the in-laws' visit on 13 Dec 2026, so book soon.",Can geyser noise wait until after the in-laws' visit?,,ok,,n/a
+S11,2,In-laws' visit,skip,,occasion,high,"Related needs, each with its own card above: Geyser noise.",Do you want a bathroom deep clean before the in-laws' visit?,,ok,,n/a
+S11,3,Sofa deep clean,later,2027-04-29,cycle,medium,"Last done around 31 Oct 2026, typical range 180 to 365 days, so the first useful reminder is late April 2027.",,Assumed: Assuming the last service was around 31 Oct 2026.,ok,,n/a
+S11,3,Geyser making noise,now,,repair,high,Book it soon.,,,ok,,n/a
+S11,3,In-laws visit on Sunday,skip,,occasion,high,"No related service was named in your note, so there is nothing to schedule for it.",,,ok,,n/a
+S12,1,Deep cleaning,ask,,cycle,low,"The note gives no clear service type or date, so no reminder timing can be worked out yet.","Which area was deep cleaned: whole home, kitchen, bathroom, or sofa?",If you don't answer: skip. Assuming the deep clean was a general one and no reminder is due until the person says more.,ok,,n/a
+S12,2,Deep cleaning,ask,,cycle,low,"The note says a deep clean was done this year but not which area or when, so no reminder date can be set yet.","Which area was deep cleaned (sofa, kitchen, bathroom, or whole home), and roughly when?","If you don't answer: skip. Assuming no specific deep-clean type is known, so no reminder is set until the area and date are confirmed.",ok,,n/a
+S12,3,Deep cleaning,ask,,cycle,low,"The note gives no clear service type or date, so no reminder can be timed yet.","Which area was deep cleaned: whole home, kitchen, bathroom, or sofa?","If you don't answer: skip. Assuming the deep clean type is unknown, so no reminder is set until the person says which area was cleaned.",ok,,n/a
+S13,1,Hall light flickering,now,,repair,high,Book it soon.,,,ok,,n/a
+S13,1,Jet spray stopped working,now,,repair,high,Book it soon.,,,ok,,n/a
+S13,2,Jet spray stopped working,now,,repair,high,Book it soon.,,,ok,,n/a
+S13,3,Hall light flickering,now,,repair,high,Book it soon.,,,ok,,n/a
+S13,3,Jet spray repair,now,,repair,high,Book it soon.,,,ok,,n/a
+S13,3,Puja at home,skip,,occasion,high,"No related service was named in your note, so there is nothing to schedule for it.",Do you want a whole-home deep clean before the puja at home? | Do you want a bathroom deep clean before the puja at home?,,ok,,n/a
+S14,1,Services you forget to book,ask,,unclear,low,You said you often forget or put off booking.,Which services do you most often forget to book?,If you don't answer: skip. Assuming nothing is due until you tell me which ones.,ok,,n/a
+S14,2,Services you forget to book,ask,,unclear,low,You said you often forget or put off booking.,Which services do you most often forget to book?,If you don't answer: skip. Assuming nothing is due until you tell me which ones.,ok,,n/a
+S14,3,Unspecified home service reminders,ask,,cycle,low,The note only says the person forgets to book; no service or date is named.,"Which services do you usually book, and when were they last done?","If you don't answer: skip. Assuming no specific service is due yet, so no reminder is set until you name one.",ok,,n/a
+S15,1,Sofa deep clean,later,2027-04-14,cycle,medium,"Last done in October 2026, typical range 180 to 365 days. With pets I'm using the shorter cycle (about every 180 days), so the first useful reminder is mid-April 2027.",,,ok,,n/a
+S15,2,Carpet cleaning,ask,,cycle,low,"Carpets were likely cleaned in October too, but no known typical range exists for carpet cleaning, so the timing cannot be worked out.","When were the carpets last cleaned, and how often do you have them done?","If you don't answer: skip. Assuming it isn't due yet, because no typical range is known for this service.",ok,,n/a
+S15,2,Sofa deep clean,later,2027-04-14,cycle,medium,"Last done in October 2026, typical range 180 to 365 days. With pets I'm using the shorter cycle (about every 180 days), so the first useful reminder is mid-April 2027.",,,ok,,n/a
+S15,3,Sofa deep clean,later,2027-04-14,cycle,medium,"Last done in October 2026, typical range 180 to 365 days. With pets I'm using the shorter cycle (about every 180 days), so the first useful reminder is mid-April 2027.",,,ok,,n/a
+S16,1,Settling into a new home,ask,,occasion,low,"You've just moved in, so I'd like to know what matters most before suggesting anything.","What matters most to get sorted first in your new home: a deep clean, pest control, or something else?",If you don't answer: skip. Assuming nothing is urgent until you tell me what matters most.,ok,,n/a
+S16,2,Settling into a new home,ask,,occasion,low,"You've just moved in, so I'd like to know what matters most before suggesting anything.","What matters most to get sorted first in your new home: a deep clean, pest control, or something else?",If you don't answer: skip. Assuming nothing is urgent until you tell me what matters most.,ok,,n/a
+S16,3,Settling into a new home,ask,,occasion,low,"You've just moved in, so I'd like to know what matters most before suggesting anything.","What matters most to get sorted first in your new home: a deep clean, pest control, or something else?",If you don't answer: skip. Assuming nothing is urgent until you tell me what matters most.,ok,,n/a
+S17,1,AC servicing,ask,,cycle,low,"The note only says 'AC' with no date of the last service, so timing cannot be worked out yet.",When was it last done?,"If you don't answer: now. Assuming it was done a while ago, so it is due now.",ok,,n/a
+S17,2,AC servicing,ask,,cycle,low,"The note only says AC, with no record of when it was last serviced.",When was it last done?,"If you don't answer: now. Assuming it was done a while ago, so it is due now.",ok,,n/a
+S17,3,AC servicing,ask,,cycle,low,"The note only says AC, so the last service date is unknown and the due date cannot be worked out.",When was it last done?,"If you don't answer: now. Assuming it was done a while ago, so it is due now.",ok,,n/a
+S18,1,Plumber for water leaking from ceiling,now,,urgent,high,"This looks urgent, so book it now.",,,ok,,n/a
+S18,2,Water leaking from ceiling (plumber),now,,urgent,high,"This looks urgent, so book it now.",,,ok,,n/a
+S18,3,Water leaking from ceiling,now,,urgent,high,"This looks urgent, so book it now.",,,ok,,n/a
+S19,1,,,,off-topic,,"I can only help with home-service timing, and I couldn't find any home-service needs in that note. Try describing services like cleaning, AC servicing, repairs, pest control or salon visits, and when you last had them.",,,off_topic,,n/a
+S19,2,,,,off-topic,,"I can only help with home-service timing, and I couldn't find any home-service needs in that note. Try describing services like cleaning, AC servicing, repairs, pest control or salon visits, and when you last had them.",,,off_topic,,n/a
+S19,3,,,,off-topic,,"I can only help with home-service timing, and I couldn't find any home-service needs in that note. Try describing services like cleaning, AC servicing, repairs, pest control or salon visits, and when you last had them.",,,off_topic,,n/a
+S20,1,Deep clean before the festival,skip,,one-off want,high,No repeat cycle. Book it when you're ready.,,,ok,,no
+S20,1,Festival,skip,,occasion,high,"No related service was named in your note, so there is nothing to schedule for it.",Do you want a kitchen deep clean before the festival? | Do you want a bathroom deep clean before the festival?,,ok,,no
+S20,2,Deep clean before the festival,skip,,one-off want,high,No repeat cycle. Book it when you're ready.,,,ok,,no
+S20,2,Festival,skip,,occasion,high,"No related service was named in your note, so there is nothing to schedule for it.",Do you want a kitchen deep clean before the festival? | Do you want a bathroom deep clean before the festival? | Do you want a whole-home deep clean before the festival?,,ok,,no
+S20,3,Deep clean before the festival,skip,,one-off want,high,No repeat cycle. Book it when you're ready.,,,ok,,no
+S20,3,Festival,skip,,occasion,high,"No related service was named in your note, so there is nothing to schedule for it.",Do you want a whole-home deep clean before the festival? | Do you want a bathroom deep clean before the festival? | Do you want a kitchen deep clean before the festival?,,ok,,no
+S21,1,Bathroom cabinet door repair,now,,repair,high,"You want this done before your guests' visit on 18 Dec 2026, so book soon.",Can bathroom cabinet door repair wait until after your guests' visit?,,ok,,n/a
+S21,1,Home organising help,now,,one-off want,high,"You want this done before your guests' visit on 18 Dec 2026, so book soon.",Can home organising help wait until after your guests' visit?,,ok,,n/a
+S21,1,Guest visit,skip,,occasion,high,"Related needs, each with its own card above: Bathroom cabinet door repair, Home organising help.",Do you want a whole-home deep clean before your guests' visit?,,ok,,n/a
+S21,1,Sofa stain cleaning,skip,,occasion,high,"No related service was named in your note, so there is nothing to schedule for it.",,,ok,,n/a
+S21,2,Sofa deep clean,now,,cycle,medium,"Worth doing before your guests' visit on 18 Dec 2026, so book soon.",Can sofa deep clean wait until after your guests' visit?,,ok,,n/a
+S21,2,Bathroom cabinet door repair,now,,repair,high,Book it soon.,,,ok,,n/a
+S21,2,Home organising help,now,,one-off want,high,"You want this done before your guests' visit on 18 Dec 2026, so book soon.",Can home organising help wait until after your guests' visit?,,ok,,n/a
+S21,2,Guest visit,skip,,occasion,high,"Related needs, each with its own card above: Sofa deep clean, Home organising help.",Do you want a bathroom deep clean before your guests' visit? | Do you want pest control before your guests' visit?,,ok,,n/a
+S21,3,Bathroom cabinet door repair,now,,repair,high,"You want this done before your guests' visit on 18 Dec 2026, so book soon.",Can bathroom cabinet door repair wait until after your guests' visit?,,ok,,n/a
+S21,3,Home organising help,skip,,one-off want,high,No repeat cycle. Book it when you're ready.,,,ok,,n/a
+S21,3,Sofa stain cleaning,now,,one-off want,high,"You want this done before your guests' visit on 18 Dec 2026, so book soon.",Can sofa stain cleaning wait until after your guests' visit?,,ok,,n/a
+S21,3,Guest visit,skip,,occasion,high,"Related needs, each with its own card above: Bathroom cabinet door repair, Sofa stain cleaning.",Do you want a bathroom deep clean before your guests' visit?,,ok,,n/a
