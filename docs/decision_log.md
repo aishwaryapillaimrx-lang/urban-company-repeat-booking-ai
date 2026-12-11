@@ -701,3 +701,29 @@ neutral styling and no Urban Company colours or logo.
 
 **Not yet:** feedback buttons, calendar file, deploy (stage 2); the 20-scenario score (stage 3); user tests
 (stage 4). The MVP service is not in `render.yaml` yet (D15).
+
+
+## D17. Advisor: making the plan more useful without breaking the rules (2026-12-11)
+
+General changes to the MVP, none tuned to one example. The rules in `docs/mvp_plan.md` still hold: it never
+books or contacts anyone, never invents a cycle range, removes personal details, caps input and requests, and
+logs no note text.
+
+- **Follow-up answers.** Every question card has an answer box, and an "Update my plan" button re-runs the plan
+  with the answers added to the note. Answers are cleaned of personal details, capped at 200 characters each
+  (the 800-character cap stays on the note), and never logged; only a count is.
+- **Cross-need reasoning.** When the note has a dated occasion and also names repeating services, the AI can
+  link a service to it ("worth doing before the occasion, by roughly this date"). Code accepts a link only if
+  the plan contains a dated occasion, keeps the date on or before it, and keeps any reminder date on or before
+  the "do by" date. The timing comes from the occasion date, so no typical range is needed or invented.
+- **No plan made only of questions.** A question now comes with a best-effort plan and a plainly stated
+  assumption, marked "assumed". Code drops an assumed plan that states no assumption, and an assumed reminder
+  date for a repeating service with no known range is replaced by "skip" (no guessed date).
+- **No pointless questions.** The AI must say whether the answer would change the plan. If not, code drops the
+  question and shows the decision with its assumption. A linked service never asks about its cycle.
+- **Reactive needs** stay "skip", but the reason now says it is a repair already happening, not something to
+  schedule, instead of saying a reminder "adds nothing".
+- **The 90-day window line** shows only for repeating needs that have both dates.
+
+**Limit.** There is no automatic retry if the AI returns only bare questions; the prompt and the display rules
+carry that. Whether the AI follows them is for the stage 3 scoring to show.

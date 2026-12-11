@@ -37,3 +37,82 @@ def test_empty_note_and_missing_key_show_plain_messages(tmp_path, monkeypatch):
     at.text_area[0].set_value("Sofa deep clean next month").run()
     at.button[0].click().run()
     assert not at.exception and any("API key" in w.value for w in at.warning)
+
+
+# ---------------------------------------------------------------- follow-up answers and linked plans
+def _need(**kw):
+    base = {
+        "need": "AC service", "service_key": None, "type": "cycle", "decision": "nudge_now", "nudge_date": None,
+        "followup_question": None, "reason": "Worth checking now.", "confidence": "medium",
+        "last_service_date": None, "next_need_date": None, "date_from_note": False,
+    }
+    base.update(kw)
+    return base
+
+
+def _fake_ai(monkeypatch, tmp_path, replies):
+    """Swap the real AI call for a fake that returns each reply in turn and remembers what it was sent."""
+    monkeypatch.setattr(advisor, "LOG_DIR", tmp_path)
+    monkeypatch.setattr(advisor, "_default_limit", advisor.DailyLimit(tmp_path / "count.json", 50))
+    sent = []
+
+    def fake_call(note, today, cycles):
+        sent.append(note)
+        return replies[min(len(sent), len(replies)) - 1]
+
+    monkeypatch.setattr(advisor, "call_model", fake_call)
+    return sent
+
+
+def _buttons(at, label):
+    return [b for b in at.button if b.label == label]
+
+
+def test_every_question_has_an_answer_box_and_update_reruns_the_plan(tmp_path, monkeypatch):
+    ask = _need(decision="ask_followup", followup_question="When was it last serviced?", assumed_decision="nudge_now",
+                assumption="Assuming it was a while ago.")
+    done = _need(decision="nudge_now", reason="Serviced in June, so check it now.")
+    sent = _fake_ai(monkeypatch, tmp_path, [{"off_topic": False, "needs": [ask]}, {"off_topic": False, "needs": [done]}])
+    at = _run()
+    at.button[0].click().run()
+    assert not at.exception
+    assert len(at.text_input) == 1 and len(_buttons(at, "Update my plan")) == 1  # a box under the question
+    page = " ".join(m.value for m in at.markdown)
+    assert "When was it last serviced?" in page and "assumed" in page and "Assuming it was a while ago." in page
+
+    at.text_input[0].set_value("In June").run()
+    _buttons(at, "Update my plan")[0].click().run()
+    assert not at.exception and len(sent) == 2
+    assert "Follow-up answers" in sent[1] and "In June" in sent[1] and "When was it last serviced?" in sent[1]
+    assert len(at.text_input) == 0 and not _buttons(at, "Update my plan")  # no question left, nothing to answer
+    assert any("Serviced in June" in m.value for m in at.markdown) or any("Serviced in June" in t.value for t in at.text)
+
+
+def test_update_with_no_answer_asks_for_one_and_does_not_call_the_ai(tmp_path, monkeypatch):
+    ask = _need(decision="ask_followup", followup_question="Which room?", assumed_decision="skip", assumption="Assuming the hall.")
+    sent = _fake_ai(monkeypatch, tmp_path, [{"off_topic": False, "needs": [ask]}])
+    at = _run()
+    at.button[0].click().run()
+    _buttons(at, "Update my plan")[0].click().run()
+    assert not at.exception and len(sent) == 1
+    assert any("Type an answer in at least one box first." in w.value for w in at.warning)
+
+
+def test_page_shows_the_occasion_link_and_hides_the_window_line_when_unknown(tmp_path, monkeypatch):
+    needs = [
+        _need(need="Guests visiting", type="occasion", decision="nudge_later", nudge_date="2030-06-01",
+              next_need_date="2030-06-10", date_from_note=True, reason="They arrive on the 10th."),
+        _need(need="Sofa deep clean", before_occasion=True, occasion_name="Guests visiting", do_by="2030-06-05",
+              reason="Do it before they arrive."),
+        _need(need="Dripping tap", type="reactive", decision="nudge_now", reason="Fix it."),
+    ]
+    _fake_ai(monkeypatch, tmp_path, [{"off_topic": False, "needs": needs}])
+    at = _run()
+    at.button[0].click().run()
+    assert not at.exception
+    page = " ".join(m.value for m in at.markdown)
+    assert "Before Guests visiting (10 Jun 2030):** Sofa deep clean (by 5 Jun 2030)" in page
+    assert "aim to have it done by **5 Jun 2030**" in page
+    assert "repair that is already happening, not something to schedule" in page
+    assert not any("Window check" in c.value for c in at.caption)  # no repeating need has enough dates
+    assert len(at.text_input) == 0  # no question was asked, so no answer box

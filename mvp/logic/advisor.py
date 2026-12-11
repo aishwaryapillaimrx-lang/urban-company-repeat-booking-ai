@@ -114,6 +114,9 @@ For each need give:
 - decision: "nudge_now" (remind them now), "nudge_later" (remind them on nudge_date), "skip" (a reminder adds nothing) or "ask_followup" (you need one more fact).
 - nudge_date: YYYY-MM-DD when decision is nudge_later, else null.
 - followup_question: one short question when decision is ask_followup, else null.
+- answer_changes_plan: when you ask a question, true only if different answers would lead to a different decision. If the plan would be the same either way, do not ask: decide instead.
+- assumed_decision, assumed_date, assumption: when decision is ask_followup, ALWAYS also give a best-effort plan in case the person does not answer: assumed_decision ("nudge_now", "nudge_later" or "skip"), assumed_date (only for nudge_later, else null) and assumption (ONE plain sentence starting "Assuming ..."). Otherwise null.
+- before_occasion, occasion_name, do_by: see rule 6.
 - reason: ONE short plain sentence on why.
 - confidence: "low", "medium" or "high".
 - last_service_date: the date of the last service if the note gives it (or clearly implies it), else null.
@@ -125,11 +128,14 @@ Known typical ranges (the ONLY ones you may use):
 
 Rules you must follow:
 1. Never invent a service cycle or a typical interval. If a cycle service has no known range above, do not estimate when it is next due. Use ask_followup, or say so in the reason.
-2. A reactive need (something broken or urgent) is always "skip": the person already knows, so a reminder adds nothing.
+2. A reactive need (something broken or urgent) is always "skip". Its reason should say it is a repair that is already happening, not something to schedule. Do not say a reminder "adds nothing".
 3. You never book anything, never contact anyone, and never take any action. You only advise.
 4. Never repeat phone numbers, emails, addresses or names from the note.
 5. If the note has no home-service needs, set off_topic to true and return no needs.
-6. Report your answer only by calling the report_needs tool."""
+6. Link services to occasions. If the note names an occasion with a date (guests, a festival, a move) and also names repeating services, say which of those services are worth doing before the occasion: set before_occasion to true, occasion_name to the occasion's name, and do_by to a date on or before the occasion date, using only the occasion's date. This needs no typical interval, so do not use or invent one. Only link a service that really matters for that occasion; leave the rest unlinked.
+7. Do not end with only questions. If you ask a question, also give the best-effort plan and state the assumption plainly (assumed_decision, assumption). Ask a question only if the answer would change what you tell the person; otherwise decide and state the assumption.
+8. The note may end with "Follow-up answers": these are facts from the person. Use them and do not ask the same thing again.
+9. Report your answer only by calling the report_needs tool."""
 
 
 TOOL = {
@@ -156,6 +162,13 @@ TOOL = {
                         "last_service_date": {"type": ["string", "null"]},
                         "next_need_date": {"type": ["string", "null"]},
                         "date_from_note": {"type": "boolean"},
+                        "answer_changes_plan": {"type": "boolean"},
+                        "assumed_decision": {"type": ["string", "null"], "enum": ["nudge_now", "nudge_later", "skip", None]},
+                        "assumed_date": {"type": ["string", "null"]},
+                        "assumption": {"type": ["string", "null"]},
+                        "before_occasion": {"type": "boolean"},
+                        "occasion_name": {"type": ["string", "null"]},
+                        "do_by": {"type": ["string", "null"]},
                     },
                     "required": ["need", "type", "decision", "reason", "confidence"],
                 },
@@ -202,6 +215,9 @@ def call_model(note: str, today: date, cycles: dict) -> dict:
 
 
 # ---------------------------------------------------------------- parsing and rules
+REACTIVE_REASON = "This is a repair that is already happening, not something to schedule."
+
+
 @dataclass
 class Need:
     need: str
@@ -216,6 +232,15 @@ class Need:
     service_key: str | None = None
     cycle_note: str | None = None
     window_note: str = ""
+    # A best-effort plan, shown with the word "assumed". Next to a question it is the fallback if unanswered.
+    assumed: bool = False
+    assumption: str | None = None
+    assumed_decision: str | None = None
+    assumed_date: date | None = None
+    # A link to an occasion named in the same note ("worth doing before it, by roughly this date").
+    occasion: str | None = None
+    occasion_date: date | None = None
+    do_by: date | None = None
 
 
 @dataclass
@@ -224,6 +249,7 @@ class Result:
     message: str = ""
     needs: list[Need] = field(default_factory=list)
     removed_personal_details: bool = False
+    answers_used: int = 0
 
 
 def _date(value) -> date | None:
@@ -250,7 +276,7 @@ def parse_plan(raw, today: date, cycles: dict) -> tuple[bool, list[Need]]:
         raw = json.loads(raw)
     if not isinstance(raw, dict) or not isinstance(raw.get("needs", []), list):
         raise ValueError("unexpected shape")
-    needs: list[Need] = []
+    parsed: list[tuple[Need, dict]] = []
     for item in raw.get("needs", [])[:MAX_NEEDS]:
         if not isinstance(item, dict):
             continue
@@ -273,52 +299,130 @@ def parse_plan(raw, today: date, cycles: dict) -> tuple[bool, list[Need]]:
             next_need_date=_date(item.get("next_need_date")),
             service_key=key if isinstance(key, str) and key in cycles else None,
         )
-        _apply_rules(need, bool(item.get("date_from_note")), today, cycles)
+        extra = {
+            "date_from_note": bool(item.get("date_from_note")),
+            "before_occasion": bool(item.get("before_occasion")),
+            "occasion_name": _clean(item.get("occasion_name"), 120) or None,
+            "do_by": _date(item.get("do_by")),
+            "answer_changes_plan": item.get("answer_changes_plan") is not False,  # missing means "keep the question"
+            "assumed_decision": str(item.get("assumed_decision") or "").lower(),
+            "assumed_date": _date(item.get("assumed_date")),
+            "assumption": _clean(item.get("assumption")),
+        }
+        parsed.append((need, extra))
+    occasions = [n for n, _ in parsed if n.type == "occasion" and n.next_need_date and n.next_need_date >= today]
+    needs = []
+    for need, extra in parsed:
+        _apply_rules(need, extra, occasions, today, cycles)
         needs.append(need)
     return bool(raw.get("off_topic")), needs
 
 
-def _apply_rules(need: Need, date_from_note: bool, today: date, cycles: dict) -> None:
-    # Rule: a reactive need is always skipped. The person already knows about it.
-    if need.type == "reactive" and need.decision != "skip":
+def _pick_occasion(name: str | None, occasions: list[Need]) -> Need | None:
+    """The occasion a service is linked to: the one the AI named, else the soonest dated one."""
+    if not occasions:
+        return None
+    if name:
+        wanted = name.lower()
+        for occ in occasions:
+            if wanted in occ.need.lower() or occ.need.lower() in wanted:
+                return occ
+    return min(occasions, key=lambda o: o.next_need_date)
+
+
+def _apply_rules(need: Need, x: dict, occasions: list[Need], today: date, cycles: dict) -> None:
+    # Rule: a reactive need is always skipped. It is a repair already happening, not something to schedule.
+    if need.type == "reactive":
         need.decision = "skip"
         need.nudge_date = None
         need.followup_question = None
-        need.reason = "Something here is already broken or urgent, so you know about it and a reminder adds nothing."
-    if need.type == "reactive":
-        need.nudge_date = None
+        need.reason = REACTIVE_REASON
+        return
+
+    entry = cycles.get(need.service_key) if need.service_key else None
+
+    # Cross-need link: a repeating service worth doing before an occasion named in the same note.
+    # The date comes from the occasion, so no typical range is needed (and none is invented).
+    linked = False
+    if need.type == "cycle" and x["before_occasion"]:
+        occ = _pick_occasion(x["occasion_name"], occasions)
+        if occ is not None:
+            linked = True
+            need.occasion, need.occasion_date = occ.need, occ.next_need_date
+            by = x["do_by"]
+            need.do_by = by if by and today <= by <= occ.next_need_date else occ.next_need_date
+            keep_date = need.decision == "nudge_later" and need.nudge_date and today < need.nudge_date <= need.do_by
+            if not keep_date:
+                need.decision, need.nudge_date = "nudge_now", None
+            need.followup_question = None  # the plan does not depend on a cycle, so there is nothing to ask
 
     # Rule: never invent a service cycle. Without an entry in services_cycles.json, no date may be guessed.
     if need.type == "cycle":
-        entry = cycles.get(need.service_key) if need.service_key else None
         if entry:
             low_high = entry.get("typical_range_days")
             need.cycle_note = f"Typical range: {low_high[0]}–{low_high[1]} days." if _is_range(low_high) else None
         else:
-            need.cycle_note = NO_RANGE.capitalize()
-            if not date_from_note:
+            need.cycle_note = NO_RANGE.capitalize() + (
+                "; this timing comes from the occasion date, not from a service cycle." if linked else "."
+            )
+            if not x["date_from_note"]:
                 need.next_need_date = None
-                if need.decision == "nudge_later":
-                    need.decision = "ask_followup"
-                    need.nudge_date = None
+                if need.decision == "nudge_later" and not linked:
+                    need.decision, need.nudge_date = "ask_followup", None
                     need.followup_question = need.followup_question or "When is it next due, or how often do you usually have it done?"
 
-    # A date for "nudge_later" must be real and in the future.
+    # A "remind later" needs a real future date.
     if need.decision == "nudge_later":
         if need.nudge_date is None:
             need.decision = "ask_followup"
             need.followup_question = need.followup_question or "When would you like to be reminded?"
         elif need.nudge_date <= today:
-            need.decision = "nudge_now"
-            need.nudge_date = None
+            need.decision, need.nudge_date = "nudge_now", None
     else:
         need.nudge_date = None
-    if need.decision == "ask_followup" and not need.followup_question:
-        need.followup_question = "Can you tell me a little more about this one?"
-    if need.decision != "ask_followup":
+
+    if need.decision == "ask_followup":
+        _resolve_question(need, x, today, entry is not None)
+    else:
         need.followup_question = None
 
-    need.window_note = window_note(need.last_service_date, need.next_need_date)
+    # The 90-day window line is only for repeating needs with enough dates.
+    need.window_note = window_note(need.last_service_date, need.next_need_date) if need.type == "cycle" else ""
+
+
+def _resolve_question(need: Need, x: dict, today: date, has_range: bool) -> None:
+    """Attach the best-effort (assumed) plan to a question, and drop questions that would not change the plan."""
+    decision, when, text = x["assumed_decision"], x["assumed_date"], x["assumption"]
+    if decision not in ("nudge_now", "nudge_later", "skip"):
+        decision, when = None, None
+    # Never guess a cycle: without a known range, an assumed reminder date is not allowed.
+    if decision == "nudge_later" and need.type == "cycle" and not has_range and not x["date_from_note"]:
+        decision, when = "skip", None
+        text = "Assuming it isn't due yet, because no typical range is known for this service."
+    if decision == "nudge_later":
+        if when is None:
+            decision = None
+        elif when <= today:
+            decision, when = "nudge_now", None
+    if decision != "nudge_later":
+        when = None
+    if not text:
+        decision = None  # an assumed plan must state its assumption plainly
+    if decision:
+        need.assumed_decision, need.assumed_date, need.assumption = decision, when, text
+
+    if not x["answer_changes_plan"]:
+        # Rule: do not ask a question whose answer would not change the plan. Decide instead.
+        need.followup_question = None
+        if decision:
+            need.decision, need.nudge_date, need.assumed = decision, when, True
+            need.assumed_decision = need.assumed_date = None
+        else:
+            need.decision = "skip"
+        return
+    if need.followup_question is None:
+        need.followup_question = "Can you tell me a little more about this one?"
+    need.assumed = decision is not None
 
 
 def _is_range(value) -> bool:
@@ -326,14 +430,21 @@ def _is_range(value) -> bool:
 
 
 def window_note(last: date | None, nxt: date | None) -> str:
-    """Does the next need fall inside 90 days of the last service?"""
-    if last is None or nxt is None:
-        return "Window check: can't tell, because the note doesn't give both the last service and the next need."
+    """For a repeating need: does the next need fall inside 90 days of the last service? Empty if unknown."""
+    if last is None or nxt is None or nxt < last:
+        return ""
     days = (nxt - last).days
-    if days < 0:
-        return "Window check: can't tell, because the dates in the note don't line up."
     inside = "inside" if days <= WINDOW_DAYS else "outside"
     return f"Window check: the next need falls {days} days after the last service, {inside} the {WINDOW_DAYS}-day window."
+
+
+def occasion_groups(needs: list[Need]) -> list[tuple[str, date, list[Need]]]:
+    """Services linked to each occasion, soonest occasion first, for the 'before the occasion' summary."""
+    groups: dict[tuple[str, date], list[Need]] = {}
+    for n in needs:
+        if n.occasion and n.occasion_date:
+            groups.setdefault((n.occasion, n.occasion_date), []).append(n)
+    return [(name, d, items) for (name, d), items in sorted(groups.items(), key=lambda kv: kv[0][1])]
 
 
 # ---------------------------------------------------------------- daily cap and logging
@@ -360,8 +471,10 @@ class DailyLimit:
             return True
 
 
-def log_request(log_dir: Path, status: str, input_length: int, needs: list[Need], removed: bool) -> None:
-    """One line per request. Never the note text, and never the AI's wording."""
+def log_request(
+    log_dir: Path, status: str, input_length: int, needs: list[Need], removed: bool, answers_used: int = 0
+) -> None:
+    """One line per request. Never the note text, the answers, or the AI's wording."""
     line = {
         "time": datetime.now(timezone.utc).isoformat(timespec="seconds"),
         "status": status,
@@ -371,6 +484,7 @@ def log_request(log_dir: Path, status: str, input_length: int, needs: list[Need]
         "types": [n.type for n in needs],
         "tools": ["report_needs"] if status in ("ok", "off_topic", "bad_output") else [],
         "personal_details_removed": removed,
+        "answers_used": answers_used,
     }
     try:
         Path(log_dir).mkdir(parents=True, exist_ok=True)
@@ -382,33 +496,59 @@ def log_request(log_dir: Path, status: str, input_length: int, needs: list[Need]
 
 _default_limit = DailyLimit()
 
+MAX_ANSWER_CHARS = 200
+MAX_ANSWERS = 6
+
+
+def _with_answers(note: str, answers: list[tuple[str, str]] | None) -> tuple[str, int, int]:
+    """Add the person's follow-up answers to the note. Returns (text, answers used, answer characters)."""
+    lines = []
+    chars = 0
+    for question, answer in (answers or [])[:MAX_ANSWERS]:
+        answer = (answer or "").strip()[:MAX_ANSWER_CHARS]
+        if answer:
+            chars += len(answer)
+            lines.append(f"- Q: {(question or '').strip()[:MAX_ANSWER_CHARS]} A: {answer}")
+    if not lines:
+        return note, 0, 0
+    return note + "\n\nFollow-up answers (the person's own words):\n" + "\n".join(lines), len(lines), chars
+
 
 def make_plan(
     note: str,
     today: date | None = None,
-    caller=call_model,
+    caller=None,
     limiter: DailyLimit | None = None,
     log_dir: Path | None = None,
     cycles: dict | None = None,
+    answers: list[tuple[str, str]] | None = None,
 ) -> Result:
-    """Validate the note, remove personal details, make the one AI call, apply the rules, log the request."""
+    """Validate the note, remove personal details, make the one AI call, apply the rules, log the request.
+
+    `answers` are the person's replies to earlier follow-up questions; they are added to the note (and
+    cleaned of personal details) so the plan can be re-run.
+    """
     today = today or date.today()
+    caller = caller or call_model  # looked up at call time, so tests can swap it
     log_dir = Path(log_dir) if log_dir else LOG_DIR
     limiter = limiter or _default_limit
     cycles = load_cycles() if cycles is None else cycles
     raw_note = note or ""
     length = len(raw_note)
+    used = 0
 
     def finish(status: str, needs: list[Need] | None = None, removed: bool = False) -> Result:
         needs = needs or []
-        log_request(log_dir, status, length, needs, removed)
-        return Result(status, MESSAGES.get(status, ""), needs, removed)
+        log_request(log_dir, status, length, needs, removed, used)
+        return Result(status, MESSAGES.get(status, ""), needs, removed, used)
 
     if not raw_note.strip():
         return finish("empty")
-    if length > MAX_INPUT_CHARS:
+    if length > MAX_INPUT_CHARS:  # the cap applies to the note itself; answers have their own small cap
         return finish("too_long")
-    clean, n_removed = redact(raw_note.strip())
+    text, used, answer_chars = _with_answers(raw_note.strip(), answers)
+    length += answer_chars
+    clean, n_removed = redact(text)
     removed = n_removed > 0
     if not limiter.take(today):
         return finish("limit", removed=removed)

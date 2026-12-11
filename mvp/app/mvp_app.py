@@ -1,4 +1,4 @@
-"""Need-timing advisor, stage 1: one page, text in, one card per need.
+"""Need-timing advisor: one page, text in, one card per need.
 
 An independent prototype. It only advises: it never books, never contacts anyone, and never touches an
 account. All logic lives in `mvp/logic/advisor.py`.
@@ -31,29 +31,57 @@ TYPE_LABELS = {
     "reactive": "Broken or urgent",
 }
 
+ss = st.session_state
+for key, default in (("result", None), ("base_note", ""), ("answers", []), ("question_keys", []), ("do_update", False)):
+    ss.setdefault(key, default)
+
 
 def nice_date(d: date) -> str:
     return f"{d.day} {d:%b %Y}"
 
 
-def show_card(need: advisor.Need) -> None:
+def decision_text(decision: str, when: date | None) -> str:
+    label = DECISION_LABELS[decision][0]
+    return f"{label}: {nice_date(when)}" if decision == "nudge_later" and when else label
+
+
+def request_update() -> None:
+    ss["do_update"] = True
+
+
+def show_card(need: advisor.Need, index: int) -> None:
     label, colour = DECISION_LABELS[need.decision]
     with st.container(border=True):
         # The decision comes first.
-        headline = label
-        if need.decision == "nudge_later" and need.nudge_date:
-            headline += f": {nice_date(need.nudge_date)}"
-        st.markdown(f":{colour}-badge[{headline}]")
+        st.markdown(f":{colour}-badge[{decision_text(need.decision, need.nudge_date)}]" + ("  :gray-badge[assumed]" if need.assumed and need.decision != "ask_followup" else ""))
         st.markdown(f"**{need.need}**")
         st.write(need.reason)
+        if need.assumed and need.decision != "ask_followup" and need.assumption:
+            st.caption(f"Assumed: {need.assumption}")
+        if need.occasion and need.occasion_date and need.do_by:
+            if need.do_by < need.occasion_date:
+                st.markdown(f"Worth doing before **{need.occasion}** ({nice_date(need.occasion_date)}): aim to have it done by **{nice_date(need.do_by)}**.")
+            else:
+                st.markdown(f"Worth doing before **{need.occasion}** ({nice_date(need.occasion_date)}).")
         if need.decision == "ask_followup" and need.followup_question:
             st.markdown(f"*{need.followup_question}*")
-        st.caption(
-            f"{TYPE_LABELS[need.type]}  ·  Confidence: {need.confidence}"
-        )
+            # Every question has somewhere to answer.
+            box = f"ans_{index}_{abs(hash(need.followup_question)) % 10**8}"
+            st.text_input(
+                "Your answer", key=box, max_chars=advisor.MAX_ANSWER_CHARS, label_visibility="collapsed",
+                placeholder="Type your answer here",
+            )
+            ss["question_keys"].append((box, need.followup_question))
+            if need.assumed and need.assumption:
+                when = need.assumed_date
+                st.markdown(
+                    f":gray-badge[assumed] If you don't answer: **{decision_text(need.assumed_decision, when)}**. {need.assumption}"
+                )
+        st.caption(f"{TYPE_LABELS[need.type]}  ·  Confidence: {need.confidence}")
         if need.cycle_note:
             st.caption(need.cycle_note)
-        st.caption(need.window_note)
+        if need.window_note:  # only for repeating needs with enough dates
+            st.caption(need.window_note)
 
 
 st.title("Home-service timing advisor")
@@ -72,15 +100,42 @@ note = st.text_area(
 )
 st.caption("Please don't type phone numbers, emails or addresses. If you do, they're removed before the AI sees the note, and the note itself is never stored.")
 
+update_message = ""
 if st.button("Make my plan", type="primary"):
+    ss["do_update"] = False
+    ss["answers"], ss["base_note"] = [], note
     with st.spinner("Reading your note…"):
-        result = advisor.make_plan(note)
+        ss["result"] = advisor.make_plan(note)
+elif ss["do_update"]:
+    ss["do_update"] = False
+    given = {q: ss.get(k, "").strip() for k, q in ss["question_keys"] if ss.get(k, "").strip()}
+    if not given:
+        update_message = "Type an answer in at least one box first."
+    else:
+        merged = dict(ss["answers"])
+        merged.update(given)
+        ss["answers"] = list(merged.items())[-advisor.MAX_ANSWERS:]
+        with st.spinner("Updating your plan…"):
+            ss["result"] = advisor.make_plan(ss["base_note"], answers=ss["answers"])
+
+result = ss["result"]
+ss["question_keys"] = []
+if result is not None:
     if result.status != "ok":
         st.warning(result.message)
     else:
         if result.removed_personal_details:
             st.info("Some personal details were removed from your note before it was read.")
         st.markdown(f"### Your plan ({len(result.needs)} {'need' if len(result.needs) == 1 else 'needs'} found)")
-        for need in result.needs:
-            show_card(need)
+        for occasion, when, items in advisor.occasion_groups(result.needs):
+            parts = ", ".join(
+                f"{n.need} (by {nice_date(n.do_by)})" if n.do_by and n.do_by < when else n.need for n in items
+            )
+            st.markdown(f"**Before {occasion} ({nice_date(when)}):** {parts}")
+        for i, need in enumerate(result.needs):
+            show_card(need, i)
+        if ss["question_keys"]:
+            if update_message:
+                st.warning(update_message)
+            st.button("Update my plan", on_click=request_update)
         st.caption("This is the AI's judgement, not a fact. Check it against what you know about your home.")

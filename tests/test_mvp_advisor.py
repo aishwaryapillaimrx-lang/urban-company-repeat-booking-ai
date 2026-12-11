@@ -48,24 +48,28 @@ def plan(note, caller, tmp_path, limit=50):
 
 def test_json_is_parsed_into_cards_with_window_note(tmp_path):
     as_text = json.dumps({"off_topic": False, "needs": [need()]})  # a JSON string works as well as a dict
+    as_text = json.dumps({"off_topic": False, "needs": [need(type="cycle")]})
     r = plan("Sofa clean, guests soon", lambda n, t, c: as_text, tmp_path)
     assert r.status == "ok" and len(r.needs) == 1
     n = r.needs[0]
-    assert (n.need, n.type, n.decision, n.confidence) == ("Sofa deep clean", "occasion", "nudge_later", "medium")
+    assert (n.need, n.type, n.decision, n.confidence) == ("Sofa deep clean", "cycle", "nudge_later", "medium")
     assert n.nudge_date == date(2026, 12, 20) and n.reason == "Guests are coming."
     assert "112 days" in n.window_note and "outside the 90-day window" in n.window_note
 
 
 def test_window_note_inside_and_unknown():
     assert "inside the 90-day window" in advisor.window_note(date(2026, 10, 1), date(2026, 12, 1))
-    assert "can't tell" in advisor.window_note(None, date(2026, 12, 1))
+    assert advisor.window_note(None, date(2026, 12, 1)) == ""  # not enough dates: no line at all
+    assert advisor.window_note(date(2026, 12, 1), date(2026, 10, 1)) == ""
 
 
 def test_reactive_need_always_gets_skip(tmp_path):
     bad = need(need="Dripping tap", type="reactive", decision="nudge_now", nudge_date=None, reason="Fix it!")
     r = plan("the tap is dripping", fake([bad]), tmp_path)
     assert r.status == "ok" and r.needs[0].decision == "skip"
-    assert "already" in r.needs[0].reason
+    reason = r.needs[0].reason
+    assert "repair that is already happening" in reason and "not something to schedule" in reason
+    assert "adds nothing" not in reason and r.needs[0].window_note == ""
 
 
 def test_cycle_without_a_known_range_is_never_guessed(tmp_path):
@@ -75,7 +79,7 @@ def test_cycle_without_a_known_range_is_never_guessed(tmp_path):
     n = r.needs[0]
     assert n.decision == "ask_followup" and n.nudge_date is None and n.next_need_date is None
     assert advisor.NO_RANGE in n.cycle_note.lower() and n.followup_question
-    assert "can't tell" in n.window_note
+    assert n.window_note == ""  # no dates, so no window line
 
 
 def test_daily_cap_stops_further_requests(tmp_path):
@@ -118,7 +122,8 @@ def test_log_has_one_line_per_request_without_the_input_text(tmp_path):
     ok = lines[0]
     assert ok["status"] == "ok" and ok["input_length"] == len("Sofa clean and a dripping tap")
     assert ok["needs_found"] == 2 and ok["decisions"] == ["nudge_later", "skip"] and ok["tools"] == ["report_needs"]
-    assert set(ok) == {"time", "status", "input_length", "needs_found", "decisions", "types", "tools", "personal_details_removed"}
+    assert set(ok) == {"time", "status", "input_length", "needs_found", "decisions", "types", "tools", "personal_details_removed",
+                       "answers_used"}
     assert lines[1]["status"] == "empty"
 
 
@@ -223,3 +228,130 @@ def test_real_call_path_uses_the_right_model_forced_tool_and_env_key(monkeypatch
     assert seen["api_key"] == "test-key-not-real" and seen["model"] == "claude-haiku-5-5"
     assert seen["tool_choice"] == {"type": "tool", "name": "report_needs"}
     assert seen["messages"] == [{"role": "user", "content": "sofa clean"}]
+
+
+# ---------------------------------------------------------------- the usefulness changes
+def occasion_need(**kw):
+    base = need(need="Guests visiting", type="occasion", decision="nudge_later", nudge_date="2026-12-15",
+                next_need_date="2026-12-22", last_service_date=None, reason="They arrive on the 22nd.")
+    base.update(kw)
+    return base
+
+
+def service(name, **kw):
+    base = need(need=name, type="cycle", decision="skip", nudge_date=None, next_need_date=None,
+                last_service_date=None, date_from_note=False, before_occasion=True, occasion_name="Guests visiting",
+                do_by="2026-12-18", reason="Worth having done before guests arrive.")
+    base.update(kw)
+    return base
+
+
+def test_services_are_linked_to_the_occasion_without_inventing_a_cycle(tmp_path):
+    needs = [occasion_need(), service("Sofa deep clean"), service("Pest control", do_by="2026-12-20"),
+             service("AC service", before_occasion=False, decision="skip")]
+    r = plan("guests on 22 Dec, sofa, pest control, AC", fake(needs), tmp_path)
+    by_name = {n.need: n for n in r.needs}
+    sofa, pest, ac = by_name["Sofa deep clean"], by_name["Pest control"], by_name["AC service"]
+    for n in (sofa, pest):
+        assert n.occasion == "Guests visiting" and n.occasion_date == date(2026, 12, 22)
+        assert n.decision == "nudge_now" and n.followup_question is None  # no question: the occasion sets the timing
+        assert "no typical range known" in n.cycle_note.lower() and "occasion date" in n.cycle_note
+    assert sofa.do_by == date(2026, 12, 18) and pest.do_by == date(2026, 12, 20)
+    assert ac.occasion is None  # the AI did not link it, and code does not link it for the AI
+    groups = advisor.occasion_groups(r.needs)
+    assert len(groups) == 1 and groups[0][0] == "Guests visiting"
+    assert {n.need for n in groups[0][2]} == {"Sofa deep clean", "Pest control"}
+
+
+def test_link_dates_are_kept_inside_the_occasion_and_need_a_real_occasion(tmp_path):
+    late = service("Sofa deep clean", do_by="2027-02-01")  # after the occasion: not allowed
+    r = plan("guests", fake([occasion_need(), late]), tmp_path)
+    assert r.needs[1].do_by == date(2026, 12, 22)  # falls back to the occasion date itself
+    # no occasion in the note: a link cannot be made up
+    r = plan("sofa", fake([service("Sofa deep clean")]), tmp_path)
+    n = r.needs[0]
+    assert n.occasion is None and n.do_by is None and n.decision == "skip"
+    # a reminder date for a linked service must fall on or before do_by
+    later = service("Sofa deep clean", decision="nudge_later", nudge_date="2026-12-30")
+    assert plan("guests", fake([occasion_need(), later]), tmp_path).needs[1].decision == "nudge_now"
+    ok = service("Sofa deep clean", decision="nudge_later", nudge_date="2026-12-12")
+    n = plan("guests", fake([occasion_need(), ok]), tmp_path).needs[1]
+    assert n.decision == "nudge_later" and n.nudge_date == date(2026, 12, 12)
+
+
+def test_a_question_always_comes_with_an_assumed_best_effort_plan(tmp_path):
+    q1 = need(need="Sofa deep clean", type="occasion", decision="ask_followup", nudge_date=None,
+              followup_question="Which month do you mean?", assumed_decision="nudge_later",
+              assumed_date="2027-01-10", assumption="Assuming you mean next month.")
+    q2 = need(need="Pest control", type="occasion", decision="ask_followup", nudge_date=None,
+              followup_question="Is it for the kitchen?", assumed_decision="nudge_now",
+              assumption="Assuming it is for the kitchen.")
+    r = plan("sofa and pest control", fake([q1, q2]), tmp_path)
+    assert [n.decision for n in r.needs] == ["ask_followup", "ask_followup"]
+    assert all(n.assumed and n.assumption and n.followup_question for n in r.needs)  # never only bare questions
+    assert r.needs[0].assumed_decision == "nudge_later" and r.needs[0].assumed_date == date(2027, 1, 10)
+    assert r.needs[1].assumed_decision == "nudge_now" and r.needs[1].assumed_date is None
+
+
+def test_an_assumed_plan_cannot_guess_a_cycle_date(tmp_path):
+    q = need(need="AC service", type="cycle", decision="ask_followup", nudge_date=None, date_from_note=False,
+             followup_question="When was it last done?", assumed_decision="nudge_later",
+             assumed_date="2027-03-01", assumption="Assuming it is due in March.")
+    n = plan("AC serviced", fake([q]), tmp_path).needs[0]
+    assert n.assumed_decision == "skip" and n.assumed_date is None
+    assert "no typical range is known" in n.assumption and "March" not in n.assumption
+    # an "assumed" plan with no plainly stated assumption is dropped rather than shown
+    bare = need(type="occasion", decision="ask_followup", nudge_date=None, followup_question="Which one?",
+                assumed_decision="nudge_now", assumption="")
+    n = plan("x", fake([bare]), tmp_path).needs[0]
+    assert n.assumed_decision is None and not n.assumed and n.followup_question == "Which one?"
+
+
+def test_questions_that_would_not_change_the_plan_are_not_asked(tmp_path):
+    useless = need(need="Sofa deep clean", type="occasion", decision="ask_followup", nudge_date=None,
+                   followup_question="Is the sofa fabric or leather?", answer_changes_plan=False,
+                   assumed_decision="nudge_now", assumption="Assuming either kind needs the same visit.")
+    n = plan("sofa", fake([useless]), tmp_path).needs[0]
+    assert n.decision == "nudge_now" and n.followup_question is None and n.assumed
+    assert "Assuming either kind" in n.assumption
+    no_plan = need(type="occasion", decision="ask_followup", nudge_date=None, followup_question="Anything else?",
+                   answer_changes_plan=False)
+    n = plan("x", fake([no_plan]), tmp_path).needs[0]
+    assert n.decision == "skip" and n.followup_question is None
+    # when the field is missing, the question is kept (the safe default)
+    kept = need(type="occasion", decision="ask_followup", nudge_date=None, followup_question="Which month?")
+    assert plan("x", fake([kept]), tmp_path).needs[0].followup_question == "Which month?"
+
+
+def test_window_line_only_for_repeating_needs_with_enough_dates(tmp_path):
+    full = need(need="AC service", type="cycle", decision="nudge_now", nudge_date=None,
+                last_service_date="2026-09-01", next_need_date="2026-10-15", date_from_note=True)
+    one_date = need(need="Sofa", type="cycle", decision="nudge_now", nudge_date=None,
+                    last_service_date="2026-09-01", next_need_date=None, date_from_note=True)
+    occ = occasion_need(last_service_date="2026-09-01")
+    reactive = need(need="Tap", type="reactive", decision="skip", nudge_date=None,
+                    last_service_date="2026-09-01", next_need_date="2026-10-01")
+    r = plan("x", fake([full, one_date, occ, reactive]), tmp_path)
+    notes = {n.need: n.window_note for n in r.needs}
+    assert "44 days after the last service, inside the 90-day window" in notes["AC service"]
+    assert notes["Sofa"] == "" and notes["Guests visiting"] == "" and notes["Tap"] == ""
+
+
+def test_follow_up_answers_are_added_cleaned_capped_and_not_logged(tmp_path):
+    caller = fake([need(type="cycle")])
+    limiter = advisor.DailyLimit(tmp_path / "count.json", 50)
+    answers = [("When was the AC last serviced?", "Around June, call me on 98765 43210"), ("Empty one", "  "),
+               ("Long", "x" * 500)]
+    r = advisor.make_plan("AC serviced last summer", today=TODAY, caller=caller, limiter=limiter,
+                          log_dir=tmp_path, cycles={}, answers=answers)
+    sent = caller.calls[0]
+    assert "Follow-up answers" in sent and "Around June" in sent and "98765" not in sent
+    assert "x" * 201 not in sent and "Empty one" not in sent  # each answer capped; blank answers skipped
+    assert r.answers_used == 2 and r.removed_personal_details
+    logged = (tmp_path / "requests.jsonl").read_text(encoding="utf-8")
+    assert "Around June" not in logged and "98765" not in logged and '"answers_used": 2' in logged
+    # the 800-character cap is about the note; a note at the cap plus answers is accepted
+    note = "a" * advisor.MAX_INPUT_CHARS
+    r = advisor.make_plan(note, today=TODAY, caller=caller, limiter=limiter, log_dir=tmp_path, cycles={},
+                          answers=[("q", "short answer")])
+    assert r.status == "ok"
