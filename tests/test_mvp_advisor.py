@@ -237,6 +237,7 @@ def test_real_call_path_uses_the_right_model_forced_tool_and_env_key(monkeypatch
             self.messages = FakeMessages()
 
     monkeypatch.setattr(anthropic, "Anthropic", FakeClient)
+    monkeypatch.delenv("CLAUDE_API_KEY", raising=False)
     monkeypatch.setenv("ANTHROPIC_API_KEY", "test-key-not-real")
     out = advisor.call_model("sofa clean", TODAY, {})
     assert out["needs"][0]["need"] == "Sofa deep clean"
