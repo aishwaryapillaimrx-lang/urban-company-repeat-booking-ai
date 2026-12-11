@@ -72,8 +72,8 @@ File: `discovery_engine/data/processed/company_facts.json` (20 facts). Each fact
 - Reading: a cohort typically spends ~70–90% in year 2 of what it spent in year 1, then partly recovers. The newest cohort (Sep'25, 88.7%) is the strongest recent first-year figure shown; management reads this as growth being "structural".
 - Other verified facts: InstaHelp monthly user retention 30–33% with ~2.5 orders/month for retained users (Q4 FY26 letter p.13); annual transacting users "almost 10 million" (Q2 FY27 call p.2); market "unorganized and fragmented, with less than 1% online penetration" (Q2 FY26 call p.3); TTM penetration in largest categories in the top 8 cities "below 10%" (Q2 FY27 letter p.6).
 
-**What the filings do NOT give us (important for slides 3 and 5):**
-1. **No customer-level 90-day rebook rate.** The brief's metric is the share of anchor customers who rebook within 90 days. Company figures are NTV-weighted (dominated by heavy repeat users) and annual. They cannot tell us what fraction of new users ever return.
+**What the filings do NOT give me (important for slides 3 and 5):**
+1. **No customer-level 90-day rebook rate.** The brief's metric is the share of anchor customers who rebook within 90 days. Company figures are NTV-weighted (dominated by heavy repeat users) and annual. They cannot tell me what fraction of new users ever return.
 2. **"Retained user" is not defined** in the passages found. Check the definition before quoting it as "repeat customers".
 3. **Essentially nothing on switching to local providers.** Only a general statement that the market is unorganised. The silent-leaver pool is not measured by the company.
 4. **Company claims, not ground truth.** Label as such on any slide.
@@ -140,7 +140,7 @@ Golden set (~20 hand-labelled items), agreement rate, and failure list: **not bu
 **Why it can score:** the brief says "use only sources you are permitted to access" and "do not scrape logged-in Urban Company pages or the app". Evidence a reviewer can open: `evidence_log/source_access_log.md` (re-runnable: `python -m discovery_engine.ingest.verify_sources`; first checked 2026-11-26 19:38 UTC).
 
 **Headline (use this):**
-> "Of 10 sources checked, 7 block crawlers. We collected nothing by script from 5 of them, used YouTube's official API for a 6th, and made one small, disclosed exception (Apple RSS, 50 reviews). Every check is logged and re-runnable."
+> "Of 10 sources checked, 7 block crawlers. I collected nothing by script from 5 of them, used YouTube's official API for a 6th, and made one small, disclosed exception (Apple RSS, 50 reviews). Every check is logged and re-runnable."
 
 *(The 5 = Reddit, X, Trustpilot, Quora, Facebook. Counts come from `source_access_log.json`; re-count before printing if rows change.)*
 
@@ -148,7 +148,7 @@ Golden set (~20 hand-labelled items), agreement rate, and failure list: **not bu
 
 | Claim | Where to check |
 |---|---|
-| Reddit, X, Trustpilot, Facebook, Quora: `robots.txt` blocks crawlers; we collected no data by script from any of them | `evidence_log/source_access_log.md` |
+| Reddit, X, Trustpilot, Facebook, Quora: `robots.txt` blocks crawlers; I collected no data by script from any of them | `evidence_log/source_access_log.md` |
 | Reddit threads were saved by me from my own browser; code only parses saved files and never calls Reddit | `ingest/connectors/reddit_manual.py` (no network imports) |
 | YouTube collected through the official Data API under its quota, not by crawling | `ingest/connectors/youtube.py` |
 | No calls to Urban Company's site, app or any logged-in page | code search: no `urbancompany.com` request anywhere |
@@ -163,9 +163,9 @@ Golden set (~20 hand-labelled items), agreement rate, and failure list: **not bu
 **Disclosed exceptions (say these yourself before a reviewer finds them):**
 1. **Google Play, 1,293 rows (38% of the data), via an unofficial scraper library.** There is no official API for reading another app's reviews. `robots.txt` allows the app page but disallows a legacy reviews endpoint and is silent on the one the library uses. Terms-of-service risk was accepted and recorded.
 2. **App Store RSS, 50 reviews.** `robots.txt` disallows `/*/rss/*`. One slow pass, recorded in `sources_manifest.md`. A further 463 reviews were captured by hand into a spreadsheet.
-3. **Early probes.** During source verification, single requests to Trustpilot (HTTP 403) and Reddit (blocked) were made to see what was reachable; we stopped there and collected nothing. Do not claim we never requested those sites.
+3. **Early probes.** During source verification, single requests to Trustpilot (HTTP 403) and Reddit (blocked) were made to see what was reachable; I stopped there and collected nothing. Do not claim I never requested those sites.
 
-**Do not claim:** "everything we used was permitted", "we never touched a disallowed site", or "robots.txt compliance means legal compliance" (it is crawler-access evidence for one date; terms of service are separate. Terms were read for ConsumerComplaints only (grey: no scraping clause, but "personal use only"); Quora and MouthShut terms returned HTTP 403 to a script and are unread; see `evidence_log/terms_review.md`).
+**Do not claim:** "everything I used was permitted", "I never touched a disallowed site", or "robots.txt compliance means legal compliance" (it is crawler-access evidence for one date; terms of service are separate. Terms were read for ConsumerComplaints only (grey: no scraping clause, but "personal use only"); Quora and MouthShut terms returned HTTP 403 to a script and are unread; see `evidence_log/terms_review.md`).
 
 **Cost to state on the limitations slide:** respecting these policies removed Reddit crawling, X and Trustpilot (named in the brief) from the data, so public volume is smaller and skews to app stores. That trade-off was deliberate.
 
@@ -176,7 +176,7 @@ Today the engine is built for a graduation project. A commercial version would r
 | Area | Today (this project) | Needed for a commercial product |
 |---|---|---|
 | **Play Store reviews** (38% of data) | Unofficial scraper library; no official API exists for another app's reviews; ToS risk accepted | Licensed review-data provider with usage rights, or **Urban Company's own review feed via its developer-console access** (first-party) |
-| **App Store reviews** | 50 via RSS (robots-disallowed) + 463 saved by hand | Apple's official App Store Connect API for the owner's app, or a licensed provider |
+| **App Store reviews** | 50 via RSS (robots-disallowed) + 463 saved by hand | Apple's official App Store Connect API for the company's own app, or a licensed provider |
 | **Reddit** | Threads saved by hand from the browser; no API | **Reddit's official Data API under a commercial agreement** (commercial use needs approval/licence) |
 | **Trustpilot, X** | Excluded | Official business/review API partnership (Trustpilot); paid API tier (X) |
 | **YouTube** | Official Data API, small quota | Same API but follow its terms on stored-data refresh/retention; request a quota extension if volume grows |

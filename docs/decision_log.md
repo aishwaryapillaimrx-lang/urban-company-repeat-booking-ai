@@ -74,7 +74,7 @@ e5-large (0.68). Higher k keeps splitting the same topics and gets unstable.
 text; do not present clusters as sharply separated. They are for exploration; every number
 on a slide comes from the code-based counts.
 
-**Deck impact:** `deck/deck.md` previously said "18 topical clusters"; updated to 10.
+**Deck impact:** `docs/deck_notes.md` previously said "18 topical clusters"; updated to 10.
 
 ---
 
