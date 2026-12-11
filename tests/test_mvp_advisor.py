@@ -1156,3 +1156,17 @@ def test_the_eval_csv_error_column_carries_the_bad_output_reason_class(monkeypat
     _scripted_client(monkeypatch, [_resp("max_tokens", tool_input={"needs": "cut"})])
     rows, _ = run_scenarios.run_all([{"id": "s1", "note": "Sofa deep clean please.", "assumed_today": "2026-12-11"}], 1)
     assert rows[0]["status"] == "bad_output" and "stop_reason=max_tokens" in rows[0]["error"] and "Sofa" not in rows[0]["error"]
+
+
+# ---------------------------------------------------------------- room for a long answer (D47)
+def test_every_model_is_given_room_for_a_long_answer_and_a_cut_off_answer_is_reported_as_such(monkeypatch, tmp_path):
+    calls = _scripted_client(monkeypatch, [_resp("end_turn", tool_input={"off_topic": True, "needs": []})])
+    for model in ("claude-haiku-5-5", "claude-sonnet-5-5", "claude-some-other-model"):
+        monkeypatch.setenv("MVP_MODEL", model)
+        advisor.call_model("n", TODAY2, {})
+        assert calls[-1]["max_tokens"] == advisor.MAX_TOKENS == 4096, model
+    # a long answer that is cut off at the limit is a bad answer with the class "max_tokens", not a silent success
+    _scripted_client(monkeypatch, [_resp("max_tokens", tool_input={"needs": "cut off in the middle"})])
+    limiter = advisor.DailyLimit(tmp_path / "c.json", 100)
+    r = advisor.make_plan("Sofa deep clean please", today=TODAY2, caller=None, limiter=limiter, log_dir=tmp_path, cycles={})
+    assert r.status == "bad_output" and "stop_reason=max_tokens" in r.error

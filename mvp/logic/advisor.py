@@ -31,6 +31,9 @@ def model_name() -> str:
     return (os.environ.get("MVP_MODEL") or "").strip() or DEFAULT_MODEL
 
 TEMPERATURE = 0
+# The answer for a long, mixed-language note with many needs (each with evidence, reasons and dates) can run past 1500
+# tokens and be cut off mid-JSON, so the limit is generous for every model. It costs nothing unless the model uses it.
+MAX_TOKENS = 4096
 _DROPPED_PARAMS: dict = {}  # model name -> request parameters that model refused, learned while running
 # Words in a 400 message that name a refused parameter, and the parameter to drop.
 _PARAM_WORDS = {"temperature": ("temperature",), "tool_choice": ("tool_choice", "tool choice", "forced tool")}
@@ -352,7 +355,7 @@ def _call_once(note: str, today: date, cycles: dict) -> dict:
         for _attempt in range(3):  # each unsupported parameter is dropped once, then the call is retried
             args = dict(
                 model=model,
-                max_tokens=1500,
+                max_tokens=MAX_TOKENS,
                 system=build_system_prompt(today, cycles) + (TOOL_CHOICE_AUTO_NOTE if "tool_choice" in dropped else ""),
                 tools=[TOOL],
                 tool_choice={"type": "auto"} if "tool_choice" in dropped else {"type": "tool", "name": TOOL["name"]},

@@ -1379,3 +1379,16 @@ differs for each.
 the CSV, and none contains any answer or note text.
 
 **Not done.** This only records the reason; D47 and D48 act on it.
+
+
+## D47. More room for the model's answer
+
+**What.** The request allowed 1500 tokens for the answer. A long note in mixed languages with many needs, each with quoted
+evidence, reasons and dates, can need more, and an answer cut off mid-JSON is unusable. The limit is now 4096 for every model.
+
+**Why.** Sonnet runs failed on long notes, and the stop reason class (D46) showed cut-off as a possible cause. A higher limit costs
+nothing unless the model uses it.
+
+**Test.** Every model is sent 4096; an answer that stops at the limit is reported with the class `max_tokens`.
+
+**Not done.** A note that needs even more still fails; D48 retries once with a higher limit.
