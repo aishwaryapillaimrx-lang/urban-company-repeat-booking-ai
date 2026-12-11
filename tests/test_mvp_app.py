@@ -134,7 +134,7 @@ def test_later_cards_show_a_human_date_and_no_iso_dates_appear(tmp_path, monkeyp
     ]
     _fake_ai(monkeypatch, tmp_path, [{"off_topic": False, "needs": needs}])
     at = _run()
-    at.text_area[0].set_value("Sofa deep clean and pest control please.").run()
+    at.text_area[0].set_value(f"Sofa deep clean in {last:%B} and pest control please.").run()
     at.button[0].click().run()
     assert not at.exception
     page = " ".join(m.value for m in at.markdown) + " " + " ".join(c.value for c in at.caption)

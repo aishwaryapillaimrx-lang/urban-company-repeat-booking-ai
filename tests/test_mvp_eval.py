@@ -63,7 +63,7 @@ def test_today_is_taken_from_assumed_today_and_a_later_card_has_its_date(tmp_pat
         return real(note, today=today, **kw)
 
     inputs = tmp_path / "in.csv"
-    write_inputs(inputs, [{"id": "A", "note": "Sofa deep clean", "assumed_today": "2026-12-11"}])
+    write_inputs(inputs, [{"id": "A", "note": "Sofa deep clean in September", "assumed_today": "2026-12-11"}])
     scenarios = rs.read_scenarios(inputs)
     original = advisor.make_plan
     advisor.make_plan = spy

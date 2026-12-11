@@ -586,6 +586,7 @@ def parse_plan(
     parsed, forgetful = _drop_habits(parsed, removed)  # habits and feelings are not repairs
     parsed, vague = _drop_vague(parsed, removed)  # a vague request is a question, not a "now" card
     for need, extra in parsed:
+        _distrust_invented_dates(need, extra, note, refs or [])
         _fix_years(need, extra, note, today)
     for need, extra in parsed:  # relative time words are resolved first, so dates are final before linking
         _apply_time_ref(need, extra, refs or [], cycles.get(need.service_key) if need.service_key else None, today)
@@ -715,6 +716,17 @@ def _keep_evidenced(parsed: list, note: str, cycles: dict, stats: dict, counts: 
         seen.add(ident)
         result.append((need, x))
     return result
+
+
+def _distrust_invented_dates(need: Need, x: dict, note: str, refs: list) -> None:
+    """A past service with no month, date or concrete span in the note ("sometime this year", "a while ago") has an unknown
+    last-done date, whatever date the model wrote. The model must not invent one: it is dropped and the card asks when."""
+    if need.type != "cycle" or _match_ref(x.get("time_phrase", ""), refs) is not None:
+        return  # a time word the code itself resolved ("last summer") is not the model's guess
+    given = [d for d in (need.last_service_date, x["last_early"], x["last_late"]) if d is not None]
+    if given and (note or "").strip() and not rules.date_supported(note, given):
+        need.last_service_date, x["last_early"], x["last_late"] = None, None, None
+        x["last_unclear"] = True
 
 
 def _fix_years(need: Need, x: dict, note: str, today: date) -> None:

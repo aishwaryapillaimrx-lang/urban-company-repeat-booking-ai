@@ -648,3 +648,37 @@ _HOME_LATIN = re.compile(r"\b(?:" + "|".join(HOME_WORDS_LATIN) + r")\b", re.I)
 
 def has_home_words(note: str) -> bool:
     return bool(_HOME_LATIN.search(note or "")) or any(w in (note or "") for w in HOME_WORDS_DEVANAGARI)
+
+
+# ---------------------------------------------------------------- does the note give a time for a past service? (D49)
+_MONTH_FULL = {k: v for k, v in _MONTH_LOOKUP.items() if k != "may"}
+_MONTH_WORD = re.compile(r"(?<![A-Za-z])(" + "|".join(sorted(_MONTH_FULL, key=len, reverse=True)) + r")\.?(?![A-Za-z])", re.I)
+_MAY = re.compile(r"\b(?:in|of|since|from|last|early|late|mid|end\s+of|during)\s+may\b|\bmay\s+\d|\d\s+may\b|मई", re.I)
+_NUMERIC_DATE = re.compile(r"\b\d{1,2}[/.-]\d{1,2}(?:[/.-]\d{2,4})?\b|\b\d{4}-\d{2}-\d{2}\b")
+_YEAR = re.compile(r"\b(20\d\d)\b")
+_CONCRETE_PAST = re.compile(
+    r"\byesterday\b|\blast\s+(?:week|month|year|summer|winter|monsoon|spring|autumn|fall)\b"
+    r"|\b(?:\d+|a|an|one|two|three|four|five|six|seven|eight|nine|ten|couple\s+of|few)\s+(?:days?|weeks?|months?|years?)\s+(?:ago|back)\b"
+    r"|\bpichle\s+(?:hafte|mahine|mahina|saal|sal)\b|\b(?:\d+|ek|do|teen|char|paanch|chhe)\s+(?:din|hafte|mahine|saal)\s+pehle\b|\bkal\b|\bparso\b"
+    r"|पिछले\s+(?:हफ्ते|महीने|साल|सप्ताह)|(?:\d+|एक|दो|तीन|चार|पांच|पाँच|छह)\s+(?:दिन|हफ्ते|महीने|साल)\s+पहले|\bकल\b"
+    r"|\b(?:summer|winter|monsoon|garmi|sardi|barish)\b",
+    re.I,
+)
+
+
+def months_in(text: str) -> set[int]:
+    found = {_MONTH_FULL[m.group(1).lower()] for m in _MONTH_WORD.finditer(text or "")}
+    if _MAY.search(text or ""):
+        found.add(5)
+    return found
+
+
+def date_supported(note: str, dates) -> bool:
+    """True if the note itself gives a time that the model's last-done date(s) could come from: a month name that matches,
+    a year that matches, a numeric date, or a concrete span ("last month", "two weeks ago", "pichle mahine"). Vague words
+    ("sometime this year", "a while ago", "kabhi") are not a time, so a date the model gives for them was invented."""
+    note = note or ""
+    if _NUMERIC_DATE.search(note) or _CONCRETE_PAST.search(note):
+        return True
+    months, years = months_in(note), {int(y) for y in _YEAR.findall(note)}
+    return any(d.month in months or d.year in years for d in dates)

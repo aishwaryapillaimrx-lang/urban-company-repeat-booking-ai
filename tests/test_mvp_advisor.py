@@ -44,7 +44,9 @@ def need(**kw):
 # The tests below use short placeholder notes. A need the note never names is now dropped (D31), so the helpers
 # add a line that names every service used in these tests. The name check has its own tests in test_mvp_rules.py.
 NAMED = (" Sofa deep clean. AC service. Pest control. Guests visiting. Dripping tap. Cabinet door. Organising help."
-         " Bathroom deep clean. Kitchen deep clean. Whole home deep clean.")
+         " Bathroom deep clean. Kitchen deep clean. Whole home deep clean."
+         # the placeholder notes also name the months the test dates use (a last-done date must come from the note, D49)
+         " Months mentioned: January, February, March, April, May 2026, June, July, August, September, October, November, December.")
 
 
 def plan(note, caller, tmp_path, limit=50, named=True):
@@ -121,12 +123,12 @@ def test_personal_details_are_removed_not_echoed_and_not_logged(tmp_path):
 
 def test_log_has_one_line_per_request_without_the_input_text(tmp_path):
     caller = fake([need(), need(need="Dripping tap", type="reactive", decision="skip", nudge_date=None)])
-    plan("Sofa clean and a dripping tap", caller, tmp_path, named=False)
+    plan("Sofa clean in September and a dripping tap", caller, tmp_path, named=False)
     plan("", caller, tmp_path, named=False)
     lines = [json.loads(x) for x in (tmp_path / "requests.jsonl").read_text(encoding="utf-8").splitlines()]
     assert len(lines) == 2
     ok = lines[0]
-    assert ok["status"] == "ok" and ok["input_length"] == len("Sofa clean and a dripping tap")
+    assert ok["status"] == "ok" and ok["input_length"] == len("Sofa clean in September and a dripping tap")
     assert ok["needs_found"] == 2 and ok["decisions"] == ["nudge_later", "nudge_now"] and ok["tools"] == ["report_needs"]
     assert set(ok) == {"time", "status", "input_length", "needs_found", "decisions", "types", "tools", "personal_details_removed",
                        "answers_used", "model"}

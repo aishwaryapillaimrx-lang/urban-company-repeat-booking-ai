@@ -1409,3 +1409,20 @@ good one gives a plan, with the tool-only instruction on the second request only
 failure with no further calls.
 
 **Not done.** A note that needs more than 8192 tokens still fails.
+
+
+## D49. A last-done date the note never gives is unknown, so ask
+
+**What.** For a repeating service, a last-done date from the model is kept only if the note itself could be its source: a month
+name that matches (English, Hinglish or Hindi), a matching year, a numeric date, or a concrete span ("last month", "two weeks
+ago", "pichle mahine", "दो महीने पहले", a season the code resolves itself). Vague wording such as "sometime this year", "a while
+ago", "kabhi", "कुछ समय पहले" gives no time, so any date the model wrote for it was invented: the date is dropped and the card asks
+"When was it last done?" with the assumption that it is due now. It is never skipped and never off topic.
+
+**Why.** A made-up date turns "I don't remember" into a confident "later" card with a wrong date.
+
+**Test.** Vague notes in English, Hinglish and Hindi with an invented model date give the ask card; notes with a month, a year, a
+numeric date or a span keep their date.
+
+**Not done.** The check looks at the whole note, so with several services a month named for one can make an invented date for
+another look supported. Many old tests used placeholder notes with no months; their notes now name the months they use.

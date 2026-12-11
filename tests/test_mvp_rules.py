@@ -939,3 +939,32 @@ def test_cards_removed_by_the_habit_and_vague_rules_are_counted_by_class_only(tm
     assert r.diagnostics["n_removed_after_check"] == 2
     assert r.diagnostics["removed_classes"] == {"habit_not_a_fault": 1, "vague_request": 1}
     assert "book things" not in str(r.diagnostics)
+
+
+# ---------------------------------------------------------------- ITEM 4: a last-done date the note never gives is unknown (D49)
+def test_a_last_done_date_the_model_invents_for_a_vague_time_is_dropped_and_the_card_asks(tmp_path):
+    cases = [
+        ("We had the bathroom deep cleaned sometime this year.", "had the bathroom deep cleaned sometime this year"),
+        ("Bathroom ki deep cleaning kuch samay pehle hui thi, yaad nahi kab.", "Bathroom ki deep cleaning kuch samay pehle hui thi"),
+        ("बाथरूम की सफाई कुछ समय पहले हुई थी, ठीक से याद नहीं।", "बाथरूम की सफाई कुछ समय पहले हुई थी"),
+        ("The bathroom was done a while ago.", "The bathroom was done a while ago"),
+    ]
+    for note, ev in cases:
+        n = run(note, [raw("Bathroom deep clean", service_key="bathroom_deep_clean", decision="nudge_later", last_service_date="2026-03-15",
+                           evidence=ev, last_done_unclear=False)], tmp_path, cycles=REAL).needs[0]
+        assert n.decision == "ask_followup" and n.followup_question == "When was it last done?", note
+        assert n.last_service_date is None and n.due_on is None and "Assuming" in n.assumption, note
+
+
+def test_a_date_the_note_does_support_is_kept(tmp_path):
+    cases = [
+        ("The bathroom deep clean was done in March.", "2026-03-15"),
+        ("Bathroom ki safai March mein hui thi.", "2026-03-15"),
+        ("बाथरूम की सफाई मार्च 2026 में हुई थी।", "2026-03-15"),
+        ("The bathroom was done two months ago.", "2026-10-11"),
+        ("The bathroom was cleaned on 15/03/2026.", "2026-03-15"),
+    ]
+    for note, last in cases:
+        n = run(note, [raw("Bathroom deep clean", service_key="bathroom_deep_clean", last_service_date=last,
+                           evidence=note.rstrip("."))], tmp_path, cycles=REAL).needs[0]
+        assert n.followup_question is None and n.decision != "ask_followup", note
