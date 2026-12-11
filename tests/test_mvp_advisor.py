@@ -283,7 +283,7 @@ def test_link_dates_are_kept_inside_the_occasion_and_need_a_real_occasion(tmp_pa
     # no occasion in the note: a link cannot be made up
     r = plan("sofa", fake([service("Sofa deep clean")]), tmp_path)
     n = r.needs[0]
-    assert n.occasion is None and n.do_by is None and n.decision == "skip"
+    assert n.occasion is None and n.do_by is None and n.decision == "ask_followup"  # no cycle, no date: asked (D44)
     # a reminder date for a linked service must fall on or before do_by
     later = service("Sofa deep clean", decision="nudge_later", nudge_date="2026-12-30")
     assert plan("guests", fake([occasion_need(), later]), tmp_path).needs[0].decision == "nudge_now"

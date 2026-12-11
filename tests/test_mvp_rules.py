@@ -887,3 +887,55 @@ def test_the_home_word_list_lives_in_one_place_and_is_short():
     assert rules.has_home_words("my flat") and rules.has_home_words("मेरा घर") and not rules.has_home_words("the weather is nice")
     prompt = advisor.build_system_prompt(TODAY, REAL)
     assert "A general question about planning, scheduling or maintaining the home" in prompt
+
+
+# ---------------------------------------------------------------- ROUND 5, ITEM 3: a kept need is shown (D44)
+def test_two_services_sharing_a_household_factor_each_get_a_card_and_the_unknown_one_asks(tmp_path):
+    cases = [
+        ("Our sofa and rugs get dirty fast because of the pets.", "Sofa deep clean", "sofa_deep_clean", "Rug cleaning",
+         "Our sofa and rugs get dirty fast because of the pets", "sofa and rugs get dirty fast"),
+        ("Pets ki wajah se sofa aur parde jaldi ganday hote hain.", "Sofa deep clean", "sofa_deep_clean", "Curtain cleaning",
+         "sofa aur parde jaldi ganday hote hain", "parde jaldi ganday hote hain"),
+        ("पालतू जानवरों की वजह से सोफा और गद्दे जल्दी गंदे होते हैं।", "Sofa deep clean", "sofa_deep_clean", "Mattress cleaning",
+         "सोफा और गद्दे जल्दी गंदे होते हैं", "गद्दे जल्दी गंदे होते हैं"),
+    ]
+    for note, a, key, b, ev_a, ev_b in cases:
+        needs = [raw(a, service_key=key, evidence=ev_a), raw(b, evidence=ev_b)]
+        r = run(note, needs, tmp_path, cycles=REAL, extra={"household_factors": ["pets"]})
+        assert sorted(n.need for n in r.needs) == sorted([a, b]), note  # two cards, none lost
+        other = [n for n in r.needs if n.need == b][0]
+        assert other.decision == "ask_followup" and other.followup_question == "When was it last done?", note
+        assert r.diagnostics["needs_from_model"] == 2 and r.diagnostics["needs_kept"] == 2
+        assert r.diagnostics["n_removed_after_check"] == 0, note
+
+
+def test_a_second_service_with_no_cycle_but_a_last_date_is_still_shown(tmp_path):
+    note = "The sofa and the carpets get dirty fast because of pets. Last cleaned in September."
+    needs = [raw("Sofa deep clean", service_key="sofa_deep_clean", last_service_date="2026-09-15", evidence="The sofa and the carpets get dirty fast"),
+             raw("Carpet cleaning", last_service_date="2026-09-15", evidence="the carpets get dirty fast because of pets")]
+    r = run(note, needs, tmp_path, cycles=REAL, extra={"household_factors": ["pets"]})
+    assert sorted(n.need for n in r.needs) == ["Carpet cleaning", "Sofa deep clean"]
+
+
+def test_two_cards_that_really_are_duplicates_are_one_and_the_merge_is_counted(tmp_path):
+    note = "The sofa needs a deep clean, yes the sofa deep clean please."
+    needs = [raw("Sofa deep clean", service_key="sofa_deep_clean", evidence="The sofa needs a deep clean"),
+             raw("Sofa Deep Cleaning", service_key="sofa_deep_clean", evidence="the sofa deep clean please")]
+    r = run(note, needs, tmp_path, cycles=REAL)
+    assert [n.need for n in r.needs] == ["Sofa deep clean"]
+    assert r.diagnostics["needs_kept"] == 2 and r.diagnostics["n_removed_after_check"] == 1
+    assert r.diagnostics["removed_classes"] == {"duplicate_merged": 1}
+    # the same name twice with no key is also one card
+    twice = run("Carpet cleaning please, carpet cleaning.", [raw("Carpet cleaning", evidence="Carpet cleaning please"),
+                raw("Carpet cleaning", evidence="carpet cleaning")], tmp_path, cycles=REAL)
+    assert len(twice.needs) == 1
+
+
+def test_cards_removed_by_the_habit_and_vague_rules_are_counted_by_class_only(tmp_path):
+    note = "I never remember to book things. I need help with a few things around the house."
+    needs = [raw("Forgetful booking", "repair", evidence="never remember to book things"),
+             raw("Help", "one_off", evidence="help with a few things around the house")]
+    r = run(note, needs, tmp_path, cycles=REAL)
+    assert r.diagnostics["n_removed_after_check"] == 2
+    assert r.diagnostics["removed_classes"] == {"habit_not_a_fault": 1, "vague_request": 1}
+    assert "book things" not in str(r.diagnostics)

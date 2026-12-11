@@ -393,7 +393,7 @@ def _clean(value, limit: int = 300) -> str:
 
 def parse_plan(
     raw, today: date, cycles: dict, refs: list[TimeRef] | None = None, answers: list | None = None, note: str = "",
-    stats: dict | None = None, counts: dict | None = None,
+    stats: dict | None = None, counts: dict | None = None, removed: dict | None = None,
 ) -> tuple[bool, list[Need]]:
     """Turn the AI's JSON (a dict or a JSON string) into needs, then apply the code-side rules.
 
@@ -469,9 +469,10 @@ def parse_plan(
     stats = stats if stats is not None else {}
     counts = counts if counts is not None else {}
     counts["from_model"] = len(parsed)
-    parsed = _keep_evidenced(parsed, note, cycles, stats, counts)  # a need with no evidence in the note is dropped
-    parsed, forgetful = _drop_habits(parsed, stats)  # habits and feelings are not repairs
-    parsed, vague = _drop_vague(parsed, stats)  # a vague request is a question, not a "now" card
+    removed = removed if removed is not None else {}  # needs removed by a later rule, by class name only
+    parsed = _keep_evidenced(parsed, note, cycles, stats, counts, removed)  # a need with no evidence in the note is dropped
+    parsed, forgetful = _drop_habits(parsed, removed)  # habits and feelings are not repairs
+    parsed, vague = _drop_vague(parsed, removed)  # a vague request is a question, not a "now" card
     for need, extra in parsed:
         _fix_years(need, extra, note, today)
     for need, extra in parsed:  # relative time words are resolved first, so dates are final before linking
@@ -484,7 +485,7 @@ def parse_plan(
     for (need, extra) in parsed:
         _apply_wait_answers(need, extra, answers or [], occasions, today)
     _finish_occasions(needs, cycles, note)
-    situation = _situation_card(needs, note)
+    situation = _situation_card(needs, note, removed)
     if not situation:
         _ask_occasion_date(needs, parsed, today)
     if forgetful:
@@ -522,7 +523,7 @@ def _confidence(need: Need) -> str:
     return need.confidence
 
 
-def _situation_card(needs: list[Need], note: str) -> bool:
+def _situation_card(needs: list[Need], note: str, removed: dict | None = None) -> bool:
     """A note that says I have just moved in, or just finished a renovation, and names nothing to schedule gets
     one question about my priorities instead of a skip. Returns True if the card was made."""
     kind = rules.situation(note)
@@ -534,6 +535,8 @@ def _situation_card(needs: list[Need], note: str) -> bool:
         return False
     for n in others:
         needs.remove(n)
+        if removed is not None:
+            removed["situation_replaced"] = removed.get("situation_replaced", 0) + 1
     card = next((n for n in needs if n.type == "occasion"), None)
     if card is None:
         card = Need(need=rules.SITUATION_NAMES[kind], type="occasion", decision="ask_followup", reason="", confidence="low")
@@ -554,7 +557,8 @@ def _alias_key(name: str, cycles: dict) -> str | None:
     return hits[0] if len(hits) == 1 else None
 
 
-def _keep_evidenced(parsed: list, note: str, cycles: dict, stats: dict, counts: dict | None = None) -> list:
+def _keep_evidenced(parsed: list, note: str, cycles: dict, stats: dict, counts: dict | None = None,
+                    removed: dict | None = None) -> list:
     """Keep a need only if the words it quotes from the note are really in the note.
 
     The evidence is compared after normalising (Unicode NFC, lower case, punctuation and spaces), as a substring or a
@@ -583,7 +587,9 @@ def _keep_evidenced(parsed: list, note: str, cycles: dict, stats: dict, counts: 
     result, seen = [], set()
     for need, x in kept:
         if need.type == "cycle" and not need.service_key:
-            need.service_key = _alias_key(need.need, cycles) or _alias_key(x["evidence"], cycles)
+            # The service is known by its own name only. Its quote may name another service ("our sofa and carpets get
+            # dirty"), and taking the key from the quote would merge two separate services into one.
+            need.service_key = _alias_key(need.need, cycles)
         entry = cycles.get(need.service_key) if need.service_key else None
         if need.type == "cycle" and entry and entry.get("card_name"):
             need.need = entry["card_name"]  # one canonical name per service, whatever the model called it
@@ -591,6 +597,8 @@ def _keep_evidenced(parsed: list, note: str, cycles: dict, stats: dict, counts: 
             need.need = _canonical(need.need)
         ident = ("key", need.service_key) if need.service_key and need.type == "cycle" else (need.type, need.need.lower())
         if ident in seen:
+            if removed is not None:
+                removed["duplicate_merged"] = removed.get("duplicate_merged", 0) + 1
             continue
         seen.add(ident)
         result.append((need, x))
@@ -1139,7 +1147,10 @@ def _apply_rules(need: Need, x: dict, occasions: list[Need], today: date, cycles
 
     # A service the note says was done, but not when ("had a deep clean sometime this year"): ask when. Never skip it
     # and never call the note off topic.
-    if (need.type == "cycle" and x["last_unclear"] and not own and not (need.last_service_date or x["last_early"] or x["last_late"])
+    # The same for a service the table has no cycle for and the note gives no last date for: ask, never remove or guess.
+    no_cycle_no_date = entry is None and not (x["date_from_note"] and need.next_need_date)
+    if (need.type == "cycle" and (x["last_unclear"] or no_cycle_no_date) and not own
+            and not (need.last_service_date or x["last_early"] or x["last_late"])
             and not (x["before_occasion"] and occasions)):
         need.decision = "ask_followup"
         need.followup_question = "When was it last done?"
@@ -1574,6 +1585,7 @@ def make_plan(
     length = len(raw_note)
     used = 0
     dropped: dict = {}  # how many needs the evidence check dropped, by reason class only
+    removed_after: dict = {}  # needs a later rule removed after the check kept them, by class name only
     counts: dict = {}  # how many needs the model gave and the check kept (numbers only)
     retried: dict = {"n": 0, "why": ""}  # invalid-structure retries, by error class only
 
@@ -1583,7 +1595,8 @@ def make_plan(
         message = UPDATE_FAILED if used and status in FAILED_STATUSES else MESSAGES.get(status, "")
         n_in, n_kept = counts.get("from_model", 0), counts.get("kept_by_check", 0)
         diag = {"needs_from_model": n_in, "needs_kept": n_kept, "needs_dropped_by_check": max(0, n_in - n_kept),
-                "drop_classes": {k: v for k, v in dropped.items() if k in ("no_evidence", "evidence_not_in_note")}}
+                "drop_classes": {k: v for k, v in dropped.items() if k in ("no_evidence", "evidence_not_in_note")},
+                "n_removed_after_check": sum(removed_after.values()), "removed_classes": dict(removed_after)}
         return Result(status, message, needs, removed, used, diag)
 
     if not raw_note.strip():
@@ -1610,7 +1623,8 @@ def make_plan(
         try:
             dropped.clear()
             counts.clear()
-            off_topic, needs = parse_plan(raw, today, cycles, refs, answers=list(answers or []), note=clean, stats=dropped, counts=counts)
+            removed_after.clear()
+            off_topic, needs = parse_plan(raw, today, cycles, refs, answers=list(answers or []), note=clean, stats=dropped, counts=counts, removed=removed_after)
             break
         except (ValueError, TypeError) as exc:
             why = "JSONDecodeError" if isinstance(exc, json.JSONDecodeError) else "InvalidStructure"

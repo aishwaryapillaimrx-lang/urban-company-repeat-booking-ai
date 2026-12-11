@@ -1316,3 +1316,23 @@ empty; weather, news and chit-chat in three languages still give the polite mess
 
 **Not done.** A chit-chat note that happens to contain a home word ("it is raining at home") now gets the ask card, not the polite
 refusal. I judged that the cheaper mistake.
+
+
+## D44. A need the check kept is never lost to a later rule
+
+**What.** A note said the sofa and the carpets get dirty fast because of pets. The model returned two needs and the evidence
+check kept both, yet one card was shown. The cause was my own rule from D33: a need with no service key took its key from its
+quote, the quote named the sofa, and so the carpet need was merged into the sofa card as a duplicate. A service is now known only
+by its own name; its quote never decides which service it is. The household-factor handling, the habit and vague-request cards
+and the occasion grouping were checked and did not remove it.
+- A service with no known cycle and no last-done date now becomes a question card ("When was it last done?", assuming it is due
+  now), not a removed or guessed one. With a last date it is still shown, with no invented cycle.
+- The diagnostics gain `n_removed_after_check` and `removed_classes`, counts and class names only (`duplicate_merged`,
+  `habit_not_a_fault`, `vague_request`, `situation_replaced`), and the eval CSV gets two more last columns with them.
+
+**Why.** Something the person named must not vanish silently, and I need to tell a merge from a drop.
+
+**Test.** Two services sharing a household factor in three languages give two cards, the unknown one asking; a service with a
+date but no cycle is shown; real duplicates give one card and one counted merge; habit and vague removals are counted by class.
+
+**Not done.** Two different services whose names both match the same table service are still merged, as designed.

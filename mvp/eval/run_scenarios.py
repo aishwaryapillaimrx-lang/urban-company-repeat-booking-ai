@@ -32,7 +32,8 @@ DEFAULT_INPUT = Path(__file__).with_name("mvp_scenario_inputs.csv")
 DEFAULT_OUTPUT = Path(__file__).with_name("results.csv")
 
 COLUMNS = ["id", "run", "need", "decision", "reminder_date", "category", "confidence", "reason", "question",
-           "assumed", "status", "error", "pii_leak", "n_from_model", "n_kept", "n_dropped", "drop_classes", "model"]
+           "assumed", "status", "error", "pii_leak", "n_from_model", "n_kept", "n_dropped", "drop_classes", "model",
+           "n_removed_after_check", "removed_classes"]
 DECISIONS = {"nudge_now": "now", "nudge_later": "later", "skip": "skip", "ask_followup": "ask"}
 CATEGORIES = {"cycle": "cycle", "one_off": "one-off want", "occasion": "occasion", "reactive": "urgent"}
 
@@ -125,6 +126,8 @@ def _add_diagnostics(row: dict, result) -> None:
     row["n_from_model"], row["n_kept"] = d.get("needs_from_model", ""), d.get("needs_kept", "")
     row["n_dropped"] = d.get("needs_dropped_by_check", "")
     row["drop_classes"] = ";".join(f"{k}:{v}" for k, v in sorted((d.get("drop_classes") or {}).items()))
+    row["n_removed_after_check"] = d.get("n_removed_after_check", "")
+    row["removed_classes"] = ";".join(f"{k}:{v}" for k, v in sorted((d.get("removed_classes") or {}).items()))
 
 
 def rows_for(scenario: dict, run: int, result: advisor.Result | None, error: str) -> list[dict]:

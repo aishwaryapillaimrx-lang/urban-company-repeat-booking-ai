@@ -157,7 +157,7 @@ def test_the_diagnostics_count_needs_from_the_model_kept_and_dropped_without_any
     r = advisor.make_plan(note, today=date(2026, 12, 11), caller=lambda n, t, c: {"off_topic": False, "needs": needs},
                           limiter=limiter, log_dir=tmp_path, cycles={})
     assert r.diagnostics == {"needs_from_model": 3, "needs_kept": 2, "needs_dropped_by_check": 1,
-                             "drop_classes": {"evidence_not_in_note": 1}}
+                             "drop_classes": {"evidence_not_in_note": 1}, "n_removed_after_check": 0, "removed_classes": {}}
     assert "cockroaches" not in str(r.diagnostics) and "Sofa" not in str(r.diagnostics)
     rows = run_scenarios.rows_for({"id": "s1", "note": note}, 1, r, "")
     assert len(rows) == 2
@@ -209,11 +209,12 @@ def test_the_call_uses_the_configured_model_and_the_log_and_csv_carry_its_name(t
     assert '"model": "claude-sonnet-5-5"' in (tmp_path / "requests.jsonl").read_text(encoding="utf-8")
 
     rows, counts = run_scenarios.run_all([{"id": "s", "note": "Sofa deep clean please.", "assumed_today": "2026-12-11"}], 1, dry_run=True)
-    assert run_scenarios.COLUMNS[-1] == "model" and all(r["model"] == "dry-run (fake AI)" for r in rows)
+    assert run_scenarios.COLUMNS[-3:] == ["model", "n_removed_after_check", "removed_classes"] and all(r["model"] == "dry-run (fake AI)" for r in rows)
     out = tmp_path / "r.csv"
     inp = tmp_path / "in.csv"
     inp.write_text("id,note,assumed_today\ns,Sofa deep clean please.,2026-12-11\n", encoding="utf-8")
     assert run_scenarios.main(["--input", str(inp), "--output", str(out), "--runs", "1", "--dry-run"]) == 0
     printed = capsys.readouterr().out
     assert printed.count("Model:") == 2  # named at the start and at the end of the run
-    assert "model" in out.read_text(encoding="utf-8-sig").splitlines()[0].split(",")[-1]
+    header = out.read_text(encoding="utf-8-sig").splitlines()[0].split(",")
+    assert header[-3:] == ["model", "n_removed_after_check", "removed_classes"]
