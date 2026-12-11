@@ -1193,3 +1193,20 @@ to someone who has just said they do not know where to start or when their event
 skippable one-off in all three languages plus a plain one-off still skipped.
 
 **Not done.** The label depends on the model; with none, the old name-based wording is used, tidied by the same rules.
+
+
+## D37. One automatic retry when the model's answer is unusable
+
+**What.** If the model's answer is not valid (bad JSON, the wrong shape, needs missing their name, type or decision, or no
+needs at all while not marked off topic), the app asks once more. The retry is not counted against the daily cap. If the
+second answer is also unusable, the person sees "Something went wrong, please try again." and never an empty plan; the
+failed run is given back to the cap. The log keeps only the error class (`InvalidStructure` or `JSONDecodeError`) and a
+count of retries, never any text. A note marked off topic by the model is not retried.
+
+**Why.** A model that sometimes returns nothing made whole evaluation runs unusable; a second try usually fixes it and the
+person never sees the glitch.
+
+**Test.** A model that fails once and then succeeds (four kinds of bad answer); one that fails twice; the cap being given
+back; an off-topic answer making one call only.
+
+**Not done.** Two bad answers in a row still end in the message. There is no third try, to keep cost and wait time down.

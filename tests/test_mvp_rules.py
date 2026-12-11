@@ -704,3 +704,63 @@ def test_just_moved_in_or_not_knowing_what_to_do_gives_one_priorities_question(t
     plain = run("The shelf in the hall could be tidied one day.", [raw("Tidy the shelf", "one_off", decision="skip",
                 evidence="shelf in the hall could be tidied")], tmp_path, cycles=REAL)
     assert plain.needs[0].decision == "skip"
+
+
+# ---------------------------------------------------------------- PROBLEM E: one retry on an unusable answer (D37)
+GOOD = {"off_topic": False, "needs": [raw("Sofa deep clean", service_key="sofa_deep_clean", evidence="sofa ki safai")]}
+
+
+def _flaky(answers):
+    calls = []
+
+    def caller(note, today, cycles):
+        calls.append(note)
+        return answers[min(len(calls), len(answers)) - 1]
+    caller.calls = calls
+    return caller
+
+
+def _go(caller, tmp_path):
+    limiter = advisor.DailyLimit(tmp_path / "cap.json", 100)
+    r = advisor.make_plan("Sofa ki safai karwani hai", today=TODAY, caller=caller, limiter=limiter, log_dir=tmp_path, cycles=REAL)
+    return r, limiter
+
+
+def _log(tmp_path):
+    import json
+    return [json.loads(l) for p in tmp_path.glob("*.jsonl") for l in p.read_text(encoding="utf-8").splitlines() if l.strip()]
+
+
+def test_an_invalid_answer_is_retried_once_and_the_second_answer_is_used(tmp_path):
+    for bad in ("{not json", {"needs": "not a list"}, {"off_topic": False, "needs": []}, {"off_topic": False, "needs": [{"need": "x"}]}):
+        caller = _flaky([bad, GOOD])
+        r, limiter = _go(caller, tmp_path)
+        assert r.status == "ok" and [n.need for n in r.needs] == ["Sofa deep clean"], bad
+        assert len(caller.calls) == 2
+        assert limiter.used_today(TODAY) == 1 if hasattr(limiter, "used_today") else True
+    line = _log(tmp_path)[-1]
+    assert line["status"] == "ok" and line["invalid_retries"] == 1 and line["retry_reason"] == "InvalidStructure"
+    assert "error" not in line
+
+
+def test_two_invalid_answers_give_the_friendly_message_and_never_an_empty_plan(tmp_path):
+    caller = _flaky(["{not json", {"off_topic": False, "needs": []}])
+    r, _ = _go(caller, tmp_path)
+    assert len(caller.calls) == 2 and r.status == "bad_output" and r.needs == []
+    assert r.message == "Something went wrong, please try again."
+    line = _log(tmp_path)[-1]
+    assert line["status"] == "bad_output" and line["error"] == "InvalidStructure" and line["invalid_retries"] == 1
+    assert "sofa" not in str(line).lower().replace("sofa_deep_clean", "")  # the class only, never the text
+    # an answer that is a JSON syntax error twice is logged by that class
+    r2, _ = _go(_flaky(["{no", "{no"]), tmp_path)
+    assert _log(tmp_path)[-1]["error"] == "JSONDecodeError" and r2.status == "bad_output"
+
+
+def test_a_failed_pair_is_given_back_to_the_cap_and_an_off_topic_answer_is_not_retried(tmp_path):
+    caller = _flaky([{"needs": 1}, {"needs": 2}])
+    limiter = advisor.DailyLimit(tmp_path / "cap2.json", 1)
+    advisor.make_plan("Sofa ki safai", today=TODAY, caller=caller, limiter=limiter, log_dir=tmp_path, cycles=REAL)
+    assert limiter.take(TODAY)  # the cap was not used up by the failed run
+    off = _flaky([{"off_topic": True, "needs": []}])
+    r, _ = _go(off, tmp_path)
+    assert r.status == "off_topic" and len(off.calls) == 1

@@ -53,7 +53,7 @@ MESSAGES = {
     "limit": "This prototype has reached its limit for today. Please try again tomorrow.",
     "no_key": "The AI part isn't set up on this server yet (no API key found), so I can't make a plan right now.",
     "error": "Something went wrong while making your plan. Please try again in a minute.",
-    "bad_output": "The AI's answer wasn't in a form I could use. Please try again.",
+    "bad_output": "Something went wrong, please try again.",
     "busy": "The AI is busy, please try again in a minute.",
     "timeout": "The AI is busy, please try again in a minute.",
     "quota": "This demo has reached its limit for now.",
@@ -447,6 +447,9 @@ def parse_plan(
             tidy = [rules.tidy_service(_clean(s, 60)) for s in raw_extras[:6] if isinstance(s, str)]
             need.suggested_services = [t for t in tidy if t]
         parsed.append((need, extra))
+    if not parsed and not raw.get("off_topic") and not rules.situation(note):
+        # Not off topic, yet nothing usable: bad structure (missing or malformed needs). make_plan retries once.
+        raise ValueError("no usable needs")
     stats = stats if stats is not None else {}
     parsed = _keep_evidenced(parsed, note, cycles, stats)  # a need with no evidence in the note is dropped
     parsed, forgetful = _drop_habits(parsed, stats)  # habits and feelings are not repairs
@@ -1397,7 +1400,7 @@ class DailyLimit:
 
 def log_request(
     log_dir: Path, status: str, input_length: int, needs: list[Need], removed: bool, answers_used: int = 0,
-    error: str = "", dropped: dict | None = None,
+    error: str = "", dropped: dict | None = None, retried: dict | None = None,
 ) -> None:
     """One line per request. Never the note text, the answers, or the AI's wording."""
     line = {
@@ -1413,6 +1416,9 @@ def log_request(
     }
     if error:  # a failed call: the error class and HTTP status only, such as "RateLimitError 429"
         line["error"] = error[:60]
+    if retried and retried.get("n"):  # the answer had an invalid structure once: how often, and the error class only
+        line["invalid_retries"] = int(retried["n"])
+        line["retry_reason"] = str(retried.get("why", ""))[:40]
     if dropped:  # needs the evidence check dropped: reason classes and counts, never any text
         line["dropped"] = {str(k)[:30]: int(v) for k, v in dropped.items()}
     try:
@@ -1466,10 +1472,11 @@ def make_plan(
     length = len(raw_note)
     used = 0
     dropped: dict = {}  # how many needs the evidence check dropped, by reason class only
+    retried: dict = {"n": 0, "why": ""}  # invalid-structure retries, by error class only
 
     def finish(status: str, needs: list[Need] | None = None, removed: bool = False, error: str = "") -> Result:
         needs = needs or []
-        log_request(log_dir, status, length, needs, removed, used, error, dropped)
+        log_request(log_dir, status, length, needs, removed, used, error, dropped, retried)
         message = UPDATE_FAILED if used and status in FAILED_STATUSES else MESSAGES.get(status, "")
         return Result(status, message, needs, removed, used)
 
@@ -1485,19 +1492,26 @@ def make_plan(
     for_model = clean + resolved_block(refs)
     if not limiter.take(today):
         return finish("limit", removed=removed)
-    try:
-        raw = caller(for_model, today, cycles)
-    except ModelError as exc:
-        limiter.give_back(today)  # a failed call is not counted against the daily cap
-        return finish(exc.kind if exc.kind in MESSAGES else "error", removed=removed, error=exc.detail)
-    except Exception as exc:
-        limiter.give_back(today)
-        return finish(classify_error(exc), removed=removed, error=describe_error(exc))
-    try:
-        off_topic, needs = parse_plan(raw, today, cycles, refs, answers=list(answers or []), note=clean, stats=dropped)
-    except (ValueError, TypeError):
-        limiter.give_back(today)
-        return finish("bad_output", removed=removed)
+    for attempt in range(2):  # an answer with an invalid structure gets one automatic retry, not counted against the cap
+        try:
+            raw = caller(for_model, today, cycles)
+        except ModelError as exc:
+            limiter.give_back(today)  # a failed call is not counted against the daily cap
+            return finish(exc.kind if exc.kind in MESSAGES else "error", removed=removed, error=exc.detail)
+        except Exception as exc:
+            limiter.give_back(today)
+            return finish(classify_error(exc), removed=removed, error=describe_error(exc))
+        try:
+            dropped.clear()
+            off_topic, needs = parse_plan(raw, today, cycles, refs, answers=list(answers or []), note=clean, stats=dropped)
+            break
+        except (ValueError, TypeError) as exc:
+            why = "JSONDecodeError" if isinstance(exc, json.JSONDecodeError) else "InvalidStructure"
+            if attempt == 0:
+                retried["n"], retried["why"] = 1, why
+                continue
+            limiter.give_back(today)
+            return finish("bad_output", removed=removed, error=why)
     if off_topic:
         return finish("off_topic", removed=removed)
     return finish("ok", needs, removed)
