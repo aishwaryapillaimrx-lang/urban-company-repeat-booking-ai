@@ -663,7 +663,7 @@ def test_a_service_before_an_occasion_with_no_date_asks_when_the_occasion_is(tmp
     cases = [
         ("Guests are coming and I want the sofa cleaned before they arrive.", "Sofa ki safai", "your guests' visit",
          "I want the sofa cleaned before they arrive", "When is your guests' visit?"),
-        ("Diwali se pehle sofa ki safai karwani hai.", "Sofa deep clean", "Diwali", "Diwali se pehle sofa ki safai karwani hai", "When is Diwali?"),
+        ("Diwali se pehle sofa ki safai karwani hai.", "Sofa deep clean", "Diwali", "Diwali se pehle sofa ki safai karwani hai", "When do you want this done by?"),  # a named festival with a known date: never "When is Diwali?"
         ("शादी से पहले सोफे की सफाई करवानी है।", "Sofa deep clean", "the wedding", "शादी से पहले सोफे की सफाई करवानी है", "When is the wedding?"),
     ]
     for note, svc, label, ev, question in cases:
@@ -799,3 +799,58 @@ def test_the_instruction_tells_the_model_to_list_every_need_separately():
                    "do not leave a service out because another one is more urgent",
                    "an occasion (guests, a festival, a party, a visit) is always its own entry, in addition to any services"):
         assert phrase in text, phrase
+
+
+# ---------------------------------------------------------------- ROUND 4, FIX 4: occasion words in a name, vague requests (D41)
+def _asked(r):
+    return [n.followup_question for n in r.needs if n.followup_question]
+
+
+def test_occasion_words_inside_a_service_name_are_an_occasion_with_no_date_and_ask(tmp_path):
+    cases = [  # (note, service name the model gave, evidence, expected single question)
+        ("I want a deep clean before the festival.", "Deep clean before the festival", "a deep clean before the festival", "When is the festival?"),
+        ("Please get the sofa cleaned before the party.", "Sofa deep clean before the party", "sofa cleaned before the party", "When is the party?"),
+        ("Tyohar se pehle sofa ki safai karwani hai.", "Sofa deep clean", "Tyohar se pehle sofa ki safai", "When is the festival?"),
+        ("त्योहार से पहले सोफे की सफाई करवानी है।", "Sofa deep clean", "त्योहार से पहले सोफे की सफाई", "When is the festival?"),
+        # a named festival with a known date: ask for the deadline, never "When is Diwali?"
+        ("I want a deep clean before Diwali.", "Deep clean before Diwali", "a deep clean before Diwali", "When do you want this done by?"),
+        ("Holi se pehle sofa ki safai karwani hai.", "Sofa deep clean", "Holi se pehle sofa ki safai", "When do you want this done by?"),
+        ("दिवाली से पहले सोफे की सफाई करवानी है।", "Sofa deep clean", "दिवाली से पहले सोफे की सफाई", "When do you want this done by?"),
+        ("We need the bathroom cleaned before New Year.", "Bathroom clean before the New Year", "bathroom cleaned before New Year", "When do you want this done by?"),
+    ]
+    for note, name, ev, question in cases:
+        r = run(note, [raw(name, "one_off", decision="skip", evidence=ev)], tmp_path, cycles=REAL)
+        assert r.status == "ok" and _asked(r) == [question], (note, _asked(r))
+        assert all(n.decision == "ask_followup" for n in r.needs), note
+        assert not any("before" in n.need.lower() for n in r.needs if n.type != "occasion"), note  # the name is tidied
+    # no occasion words, no question: a plain one-off with no deadline is still skipped
+    plain = run("Please clean the bathroom some day.", [raw("Bathroom clean", "one_off", decision="skip", evidence="clean the bathroom some day")],
+                tmp_path, cycles=REAL)
+    assert plain.needs[0].decision == "skip" and not _asked(plain)
+
+
+def test_a_dated_occasion_in_the_note_is_still_the_deadline_not_a_question(tmp_path):
+    note = "The festival is on 20 December. Deep clean before the festival."
+    occ = raw("Festival", "occasion", next_need_date="2026-12-20", date_from_note=True, occasion_label="the festival", evidence="The festival is on 20 December")
+    svc = raw("Deep clean before the festival", "one_off", before_occasion=True, occasion_name="Festival", evidence="Deep clean before the festival")
+    r = run(note, [occ, svc], tmp_path, cycles=REAL)
+    assert not _asked(r) and [n for n in r.needs if n.type == "one_off"][0].decision == "nudge_now"
+
+
+def test_a_vague_request_asks_what_kind_of_help_even_with_a_deadline(tmp_path):
+    cases = [
+        ("I need someone to help organise the house before 20 December.", "someone to help organise the house before 20 December"),
+        ("Need help with a few things around the house this week.", "Need help with a few things"),
+        ("I want to get the house sorted before guests come.", "get the house sorted before guests come"),
+        ("Mujhe ghar ke kaam mein help chahiye, 20 December se pehle.", "ghar ke kaam mein help chahiye"),
+        ("मुझे घर को व्यवस्थित करने में मदद चाहिए, 20 दिसंबर से पहले।", "घर को व्यवस्थित करने में मदद चाहिए"),
+    ]
+    for note, ev in cases:
+        for typ in ("one_off", "cycle"):
+            r = run(note, [raw("Help organising the house", typ, evidence=ev, do_by="2026-12-20", before_occasion=False)], tmp_path, cycles=REAL)
+            assert len(r.needs) == 1 and r.needs[0].decision == "ask_followup", (note, typ)
+            assert _asked(r) == ["What kind of help do you want: cleaning, pest control, a repair, organising, or something else?"]
+    # a named service or a fault is still a "now" card
+    named = run("Organising help is needed for the wardrobe by 20 December.", [raw("Organising help", "one_off", do_by="2026-12-20",
+                evidence="Organising help is needed for the wardrobe")], tmp_path, cycles=REAL)
+    assert named.needs[0].decision == "nudge_now"

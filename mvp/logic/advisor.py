@@ -460,6 +460,7 @@ def parse_plan(
     counts["from_model"] = len(parsed)
     parsed = _keep_evidenced(parsed, note, cycles, stats, counts)  # a need with no evidence in the note is dropped
     parsed, forgetful = _drop_habits(parsed, stats)  # habits and feelings are not repairs
+    parsed, vague = _drop_vague(parsed, stats)  # a vague request is a question, not a "now" card
     for need, extra in parsed:
         _fix_years(need, extra, note, today)
     for need, extra in parsed:  # relative time words are resolved first, so dates are final before linking
@@ -477,6 +478,8 @@ def parse_plan(
         _ask_occasion_date(needs, parsed, today)
     if forgetful:
         needs.append(_forgetful_card())
+    if vague:
+        needs.append(_help_kind_card())
     if not needs and not raw.get("off_topic"):
         needs.append(_which_service_card() if given else _nothing_to_schedule_card(note))  # never an empty plan, and never "off topic" unless the model said so
     for n in needs:
@@ -611,18 +614,48 @@ def _last_done_is_odd(need: Need, x: dict, today: date) -> bool:
     return any(d > today or (today - d).days > MAX_LAST_DONE_DAYS for d in dates)
 
 
+def _date_question(occ: Need) -> str:
+    """A general or unnamed occasion: "When is the festival?". A named one with a widely known date (Diwali, Holi, Eid,
+    Christmas, New Year...): ask about the service's own deadline instead, never "When is Diwali?"."""
+    if rules.known_date_occasion(occ.occasion_label or occ.need):
+        return "When do you want this done by?"
+    return f"When is {_phrase(occ.need, occ.occasion_label)}?"
+
+
 def _ask_occasion_date(needs: list[Need], parsed: list, today: date) -> None:
     """A service wanted before an occasion the note gives no date for cannot be timed yet. One question, on the
-    occasion's card: when is it? The services tied to it wait, with no question of their own."""
+    occasion's card. The occasion may be a card of its own, or only the words in the service's name or quote
+    ("deep clean before the festival"), which count as an occasion with no date. The services tied to it wait, with no
+    question of their own."""
+    dated = any(n.type == "occasion" and n.next_need_date and n.next_need_date >= today for n in needs)
     undated = [n for n in needs if n.type == "occasion" and not (n.next_need_date and n.next_need_date >= today)]
-    if not undated:
-        return
     asked = set()
     for need, x in parsed:
-        if need.type not in ("cycle", "one_off") or not x["before_occasion"] or need.occasion:
+        if need.type not in ("cycle", "one_off") or need.occasion:
             continue
-        name = (x["occasion_name"] or "").lower()
-        occ = next((o for o in undated if name and (name in o.need.lower() or o.need.lower() in name)), undated[0])
+        in_name = rules.occasion_in_service_name(need.need)
+        tail = in_name or rules.occasion_in_service_name(x["evidence"])
+        if x["before_occasion"]:
+            label = tail  # an occasion is never made up from the model's say-so alone
+        elif tail and not dated and not need.next_need_date and not x["do_by"]:
+            label = tail
+        else:
+            continue
+        if in_name:
+            need.need = rules.tidy_service(need.need) or need.need
+        wanted = (x["occasion_name"] or label or "").lower()
+        occ = next((o for o in undated if wanted and (wanted in o.need.lower() or o.need.lower() in wanted
+                                                      or wanted in (o.occasion_label or "").lower())), None)
+        if occ is None and undated and not label:
+            occ = undated[0]
+        if occ is None and label:
+            tidy = rules.tidy_label(label)
+            occ = Need(need=tidy[:1].upper() + tidy[1:], type="occasion", decision="ask_followup", reason="", confidence="low",
+                       occasion_label=tidy)
+            needs.append(occ)
+            undated.append(occ)
+        if occ is None:
+            continue
         phrase = _phrase(occ.need, occ.occasion_label)
         need.decision, need.nudge_date, need.due_on, need.next_need_date, need.do_by = "ask_followup", None, None, None, None
         need.followup_question, need.can_wait_question, need.reason_locked = None, None, True
@@ -633,13 +666,40 @@ def _ask_occasion_date(needs: list[Need], parsed: list, today: date) -> None:
     for occ in undated:
         if id(occ) not in asked:
             continue
-        phrase = _phrase(occ.need, occ.occasion_label)
         occ.decision, occ.nudge_date, occ.due_on, occ.reason_locked = "ask_followup", None, None, True
-        occ.followup_question = f"When is {phrase}?"
+        occ.followup_question = _date_question(occ)
         occ.reason = "I need the date to time the services you want done before it."
         occ.assumed, occ.assumed_decision, occ.assumed_date = True, "skip", None
         occ.assumption = "Assuming nothing is urgent until you tell me when it is."
         occ.suggested_services = []
+
+
+HELP_KIND_QUESTION = "What kind of help do you want: cleaning, pest control, a repair, organising, or something else?"
+
+
+def _drop_vague(parsed: list, stats: dict) -> tuple[list, bool]:
+    """A request with no named service ("someone to help organise the house", "get the house sorted") is not a
+    service or a fault, so it never becomes a "now" or "book soon" card, even with a deadline. It becomes one question:
+    what kind of help?"""
+    kept, vague = [], False
+    for need, x in parsed:
+        if (need.type in ("cycle", "one_off", "repair") and not need.service_key
+                and (rules.is_vague_request(x["evidence"]) or rules.is_vague_request(need.need))
+                and not rules.names_a_fault(x["evidence"])):
+            vague = True
+            stats["vague_request"] = stats.get("vague_request", 0) + 1
+            continue
+        kept.append((need, x))
+    return kept, vague
+
+
+def _help_kind_card() -> Need:
+    return Need(
+        need="What kind of help", type="unclear", decision="ask_followup", reason_locked=True, confidence="low",
+        reason="Your note doesn't name a particular service, so I can't suggest a time yet.",
+        followup_question=HELP_KIND_QUESTION, assumed=True, assumed_decision="skip",
+        assumption="Assuming nothing is due until you tell me what kind of help you want.",
+    )
 
 
 def _drop_habits(parsed: list, stats: dict) -> tuple[list, bool]:

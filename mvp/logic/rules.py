@@ -575,3 +575,64 @@ def note_language(note: str) -> str:
         return "hi"
     words = set(normalise_text(note).split())
     return "hinglish" if len(words & (_HINGLISH_WORDS - {"plan", "me", "se", "hu", "kab"})) >= 2 else "en"
+
+
+# ---------------------------------------------------------------- occasion words in a service name, and vague requests (D41)
+_EXTRA_OCCASION_WORDS = {"tyohar", "tyauhar", "त्योहार", "दिवाली", "होली", "ईद", "शादी", "मेहमान", "पार्टी", "दीवाली", "क्रिसमस"}
+_BEFORE_TAIL = re.compile(
+    r"\b(?:before|ahead\s+of|prior\s+to)\s+(?:the\s+|a\s+|my\s+|our\s+|your\s+)?(?P<occ>[^.;,]+)$"
+    r"|(?P<occ2>[A-Za-z]+(?:\s+[A-Za-z]+)?)\s+se\s+pehle\b"
+    r"|(?P<occ3>[\u0900-\u097F]+(?:\s+[\u0900-\u097F]+)?)\s+से\s+पहले",
+    re.I,
+)
+
+
+# Hinglish and Hindi occasion words, as the English labels used in questions.
+_LOCAL_LABELS = {"tyohar": "the festival", "tyauhar": "the festival", "त्योहार": "the festival", "shaadi": "the wedding",
+                 "शादी": "the wedding", "mehmaan": "your guests' visit", "मेहमान": "your guests' visit", "party": "the party",
+                 "पार्टी": "the party", "diwali": "Diwali", "दिवाली": "Diwali", "दीवाली": "Diwali", "होली": "Holi", "ईद": "Eid",
+                 "holi": "Holi", "eid": "Eid", "क्रिसमस": "Christmas"}
+
+
+def is_occasion_words(text: str) -> bool:
+    """True if the words are about an occasion: guests, a festival, a party, a wedding, a move..."""
+    tokens = {stem(t.group()) for t in _TOKEN.finditer(normalise(text or ""))} | set(normalise_text(text).split())
+    if "new" in tokens and "year" in tokens:
+        tokens.add("newyear")
+    if tokens & _EXTRA_OCCASION_WORDS:
+        return True
+    return any(_same(a, g) for a in tokens for group in _OCCASION_GROUPS for g in group)
+
+
+def occasion_in_service_name(text: str) -> str | None:
+    """The occasion a name or quote says a service is wanted before ("deep clean before the festival" -> "the festival",
+    "Diwali se pehle sofa" -> "Diwali"), if those words are about an occasion; else None. It has no date."""
+    m = _BEFORE_TAIL.search(" ".join((text or "").split()))
+    if not m:
+        return None
+    label = tidy_label(m.group("occ") or m.group("occ2") or m.group("occ3") or "")
+    label = _LOCAL_LABELS.get(label.lower(), label)
+    return label if label and is_occasion_words(label) else None
+
+
+def known_date_occasion(text: str) -> bool:
+    """A named festival or occasion whose date or season is widely known (Diwali, Holi, Eid, Christmas, New Year...)."""
+    low = normalise_text(text)
+    return any(p in low for p in _PROPER) or bool(set(low.split()) & {"दिवाली", "दीवाली", "होली", "ईद", "क्रिसमस", "दशहरा", "नवरात्रि"})
+
+
+_VAGUE = re.compile(
+    r"\b(?:help|someone|somebody|anyone|a\s+person|a\s+maid)\b[^.;]{0,40}\b(?:organi[sz]\w*|sort\w*|tidy\w*|manag\w*|handl\w*|look\s+after)\b"
+    r"[^.;]{0,25}\b(?:house|home|flat|things|stuff|everything|chores)\b"
+    r"|\bhelp\s+(?:with|in)\s+(?:a\s+few|some|many|several|a\s+couple\s+of)\s+(?:things|tasks|jobs|chores|work)\b"
+    r"|\bget(?:ting)?\s+(?:the\s+|my\s+|our\s+)?(?:house|home|flat)\s+(?:sorted|in\s+order|organi[sz]ed)\b"
+    r"|\bghar\s+(?:ko\s+)?(?:theek|set|sort|organi[sz]e)\b|\bkuch\s+(?:kaam|cheezein|cheezon)\b[^.;]{0,25}\b(?:help|madad)\b"
+    r"|\bghar\s+ke\s+kaam\w*\s+mein\s+(?:help|madad)\b|\bghar\s+sambhal\w*"
+    r"|घर\s+(?:को\s+)?(?:ठीक|व्यवस्थित|सेट)|कुछ\s+(?:काम|चीज़|चीजों|चीज)[^.;।]{0,25}(?:मदद|हेल्प)|घर\s+के\s+कामों\s+में\s+मदद|घर\s+संभाल",
+    re.I,
+)
+
+
+def is_vague_request(text: str) -> bool:
+    """Help wanted with no service named ("someone to help organise the house", "need help with a few things")."""
+    return bool(_VAGUE.search(text or ""))

@@ -1259,3 +1259,28 @@ removed them; this rule addresses the model side.
 **Test.** The instruction text contains each of these rules.
 
 **Not done.** A prompt cannot guarantee the model obeys; only the real eval sets can show whether omissions went down.
+
+
+## D41. Occasion words inside a service name, known-date festivals, and vague requests
+
+**What.**
+- Occasion words inside a service name or the quote behind it ("deep clean before the festival", "Diwali se pehle sofa",
+  "त्योहार से पहले सोफे की सफाई") now count as an occasion with no date, as long as the note gives no date for it. That used
+  to fall through to a "one-off want" skip. The occasion gets one card with one question and the service card waits; the
+  service's name loses the "before ..." tail.
+- The question depends on the occasion. A general or unnamed one ("the festival", "the party", "your guests' visit") asks
+  "When is the festival?", built from its label. A named festival with a widely known date or season (Diwali, Holi, Eid,
+  Christmas, New Year and the like) asks "When do you want this done by?", never "When is Diwali?".
+- A vague request with no named service ("someone to help organise the house", "need help with a few things", "get the house
+  sorted", and the Hinglish and Hindi equivalents) is not a service or a fault, so it never becomes a "now" or "book soon" card,
+  even with a deadline. One card asks "What kind of help do you want: cleaning, pest control, a repair, organising, or
+  something else?" A named service ("organising help for the wardrobe") or a fault is unaffected.
+
+**Why.** Skipping "sofa clean before the festival" tells someone nothing is needed when what is missing is one date, and an
+urgent-looking card for "help with a few things" invents a service the person never named.
+
+**Test.** Named and unnamed festivals in English, Hinglish and Hindi; a dated occasion still the deadline; vague requests with
+a deadline in three languages as one-off and cycle types; a named service still "now".
+
+**Not done.** The vague-request and occasion-word lists are not complete, and occasion labels from Hinglish and Hindi use a small
+word map; anything outside it keeps the model's own label.
