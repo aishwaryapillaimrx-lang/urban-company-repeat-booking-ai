@@ -947,3 +947,23 @@ the first time I reran it. Refusing to overwrite by default stops me losing a la
 **Rule for the fixes.** I fix each behaviour by a general rule, with my own invented test notes, and I run the real
 scenario sets myself, so the tests cannot quietly tune the advisor to the scenarios.
 
+## D27. Repairs: "Book it soon", and never "already happening" unless the note says so
+
+**What changed.** A repair or fault with no deadline (a rattling fan, a door off its hinge, a slow drain, a flickering
+light) now gets "Remind you now" with the line "Book it soon." Before, such things were skipped with a line saying
+the repair was "already happening", which nothing in the note had said. There is a new type, "repair", for faults
+that are not emergencies. A repair is skipped only when the note itself says someone is already booked or coming
+(the model must flag it, and the code checks that the note really has booking wording; a claim without it is
+ignored). Emergency wording (water leaking, sparking, a gas smell, no power, not working at all) gets "now" with an
+Urgent flag. The code recognises that wording itself, so a plain repair that is really an emergency is still caught.
+The reason is written by the code, so it always matches the decision.
+
+**This replaces** the rule from D21 that kept "already happening" for urgent breakdowns: an urgent breakdown now says
+"This looks urgent, so book it now." A repair with a deadline (an occasion or a date) keeps the deadline reason.
+
+**Why.** "Already happening" told me nothing was needed for something I had never arranged, which is the opposite of
+helpful. A reminder is useful exactly when I have not yet done anything about a fault.
+
+**Not done.** A note with several repairs where only one is arranged relies on the model flagging the right one; the
+code can only confirm that booking wording exists somewhere in the note.
+

@@ -63,13 +63,12 @@ def test_window_note_inside_and_unknown():
     assert advisor.window_note(date(2026, 12, 1), date(2026, 10, 1)) == ""
 
 
-def test_reactive_need_always_gets_skip(tmp_path):
-    bad = need(need="Dripping tap", type="reactive", decision="nudge_now", nudge_date=None, reason="Fix it!")
+def test_an_urgent_breakdown_is_now_with_the_urgent_flag_and_never_called_already_happening(tmp_path):
+    bad = need(need="Dripping tap", type="reactive", decision="skip", nudge_date=None, reason="Already happening!")
     r = plan("the tap is dripping", fake([bad]), tmp_path)
-    assert r.status == "ok" and r.needs[0].decision == "skip"
-    reason = r.needs[0].reason
-    assert "repair that is already happening" in reason and "not something to schedule" in reason
-    assert "adds nothing" not in reason and r.needs[0].window_note == ""
+    n = r.needs[0]
+    assert r.status == "ok" and n.decision == "nudge_now" and n.urgent
+    assert "already happening" not in n.reason and "adds nothing" not in n.reason and n.window_note == ""
 
 
 def test_cycle_without_a_known_range_is_never_guessed(tmp_path):
@@ -121,7 +120,7 @@ def test_log_has_one_line_per_request_without_the_input_text(tmp_path):
     assert len(lines) == 2
     ok = lines[0]
     assert ok["status"] == "ok" and ok["input_length"] == len("Sofa clean and a dripping tap")
-    assert ok["needs_found"] == 2 and ok["decisions"] == ["nudge_later", "skip"] and ok["tools"] == ["report_needs"]
+    assert ok["needs_found"] == 2 and ok["decisions"] == ["nudge_later", "nudge_now"] and ok["tools"] == ["report_needs"]
     assert set(ok) == {"time", "status", "input_length", "needs_found", "decisions", "types", "tools", "personal_details_removed",
                        "answers_used"}
     assert lines[1]["status"] == "empty"
@@ -689,7 +688,7 @@ def test_hinglish_note_one_offs_and_sofa_with_a_deadline_are_remind_now(tmp_path
         assert n.cycle_note is None and n.window_note == "" and n.followup_question is None
     assert by["Sofa deep clean"].decision == "nudge_now"
     tap = by["Leaking tap"]
-    assert tap.decision == "skip" and "already happening" in tap.reason
+    assert tap.decision == "nudge_now" and tap.urgent and "already happening" not in tap.reason
 
 
 def test_one_off_without_a_deadline_is_nothing_to_schedule_and_has_no_cycle(tmp_path):
@@ -702,12 +701,12 @@ def test_one_off_without_a_deadline_is_nothing_to_schedule_and_has_no_cycle(tmp_
     assert n.nudge_date is None and n.next_need_date is None and n.service_key is None and n.cycle_note is None
 
 
-def test_one_off_with_a_stated_date_is_remind_now_and_the_tap_case_still_skips(tmp_path):
+def test_one_off_with_a_stated_date_is_remind_now_and_an_urgent_tap_is_now_too(tmp_path):
     raws = [one_off("Organising help", next_need_date="2027-01-10", date_from_note=True),
             need(need="Dripping tap", type="reactive", decision="nudge_now", nudge_date=None, reason="x")]
     r = plan2(raws, tmp_path)
     assert r.needs[0].decision == "nudge_now" and "by 10 Jan 2027, so book soon" in r.needs[0].reason
-    assert r.needs[1].decision == "skip" and "already happening" in r.needs[1].reason
+    assert r.needs[1].decision == "nudge_now" and "already happening" not in r.needs[1].reason
 
 
 def test_one_off_is_not_in_the_cycle_file_and_the_prompt_defines_it():

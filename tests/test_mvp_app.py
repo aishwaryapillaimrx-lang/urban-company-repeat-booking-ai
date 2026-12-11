@@ -113,7 +113,7 @@ def test_page_shows_the_occasion_link_and_hides_the_window_line_when_unknown(tmp
     page = " ".join(m.value for m in at.markdown)
     assert "Before Guests visiting (10 Jun 2030):** Sofa deep clean (by 5 Jun 2030)" in page
     assert "aim to have it done by **5 Jun 2030**" in page
-    assert "repair that is already happening, not something to schedule" in page
+    assert "This looks urgent, so book it now." in page and "already happening" not in page
     assert not any("Window check" in c.value for c in at.caption)  # no repeating need has enough dates
     assert "Do you want any sofa deep clean before guests visiting?" not in page  # it is already in the plan
     assert "Can sofa deep clean wait until after guests visiting?" in page  # the question sits on the sofa's card

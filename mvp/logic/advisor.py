@@ -19,6 +19,7 @@ from dataclasses import dataclass, field
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 
+from mvp.logic import rules
 from mvp.logic.timewords import TimeRef, resolve_time_phrases, resolved_block
 
 MODEL = "claude-haiku-5-5"
@@ -33,7 +34,7 @@ MVP_DIR = Path(__file__).resolve().parents[1]
 CYCLES_PATH = MVP_DIR / "services_cycles.json"
 LOG_DIR = MVP_DIR / "logs"
 
-TYPES = ("cycle", "occasion", "reactive", "one_off")
+TYPES = ("cycle", "occasion", "reactive", "one_off", "repair")
 DECISIONS = ("nudge_now", "nudge_later", "skip", "ask_followup")
 CONFIDENCE = ("low", "medium", "high")
 
@@ -122,7 +123,7 @@ Today's date is {today.isoformat()} ({today:%A}). Resolve phrases like "last sum
 For each need give:
 - need: a short plain name.
 - service_key: one of the known keys below, or null. Never invent a key.
-- type: "cycle" (a service that repeats on a schedule), "occasion" (tied to an event such as guests, a festival or moving) "reactive" (an urgent breakdown such as a leak, a dripping tap or no power, with no earlier action described) or "one_off" (something the person wants done once that does not repeat and is not an emergency, such as a long-broken cabinet door or organising help).
+- type: "cycle" (a service that repeats on a schedule), "occasion" (tied to an event such as guests, a festival or moving) "repair" (something broken or faulty that is not an emergency, such as a rattling fan, a door off its hinge, a slow drain or a flickering light), "reactive" (an emergency: water leaking, sparking, a gas smell, no power, something not working at all) or "one_off" (something the person wants done once that does not repeat, such as organising help).
 - decision: "nudge_now" (remind them now), "nudge_later" (remind them on nudge_date), "skip" (a reminder adds nothing) or "ask_followup" (you need one more fact).
 - nudge_date: YYYY-MM-DD when decision is nudge_later, else null.
 - followup_question: one short question when decision is ask_followup, else null.
@@ -142,7 +143,7 @@ Known typical ranges (the ONLY ones you may use):
 
 Rules you must follow:
 1. Never invent a service cycle or a typical interval. If a cycle service has no known range above, do not estimate when it is next due. Use ask_followup, or say so in the reason.
-2. A reactive need (an urgent breakdown with no earlier action described) is always "skip". Its reason should say it is a repair that is already happening, not something to schedule. Do not say a reminder "adds nothing".
+2. For a "repair" or "reactive" need, set already_arranged to true ONLY if the note says someone is already booked or coming to deal with it, and set urgent to true only for emergency wording. The app decides the rest; do not write that a repair is "already happening" or "already booked" unless the note says so.
 3. You never book anything, never contact anyone, and never take any action. You only advise.
 4. Never repeat phone numbers, emails, addresses or names from the note.
 5. If the note has no home-service needs, set off_topic to true and return no needs.
@@ -194,6 +195,8 @@ TOOL = {
                         "do_by": {"type": ["string", "null"]},
                         "suggested_services": {"type": "array", "items": {"type": "string"}, "maxItems": 3},
                         "defer_until": {"type": ["string", "null"]},
+                        "urgent": {"type": "boolean"},
+                        "already_arranged": {"type": "boolean"},
                     },
                     "required": ["need", "type", "decision", "reason", "confidence"],
                 },
@@ -289,7 +292,9 @@ def _call_once(note: str, today: date, cycles: dict) -> dict:
 
 
 # ---------------------------------------------------------------- parsing and rules
-REACTIVE_REASON = "This is a repair that is already happening, not something to schedule."
+REPAIR_SOON_REASON = "Book it soon."
+REPAIR_URGENT_REASON = "This looks urgent, so book it now."
+REPAIR_ARRANGED_REASON = "Already booked or arranged, so there is nothing more to schedule."
 ONE_OFF_NO_DEADLINE_REASON = "No repeat cycle. Book it when you're ready."
 
 
@@ -326,6 +331,10 @@ class Need:
     due_on: date | None = None
     # What a computed date rests on (assumed last service, the cycles entry), so a rebuilt reason keeps context.
     basis: dict | None = None
+    # Urgent safety wording (a leak, sparks, no power). Set by code, shown as a badge.
+    urgent: bool = False
+    # True when the code wrote the reason, so the "does it contradict the badge" check leaves it alone.
+    reason_locked: bool = False
 
 
 @dataclass
@@ -353,7 +362,7 @@ def _clean(value, limit: int = 300) -> str:
 
 
 def parse_plan(
-    raw, today: date, cycles: dict, refs: list[TimeRef] | None = None, answers: list | None = None
+    raw, today: date, cycles: dict, refs: list[TimeRef] | None = None, answers: list | None = None, note: str = ""
 ) -> tuple[bool, list[Need]]:
     """Turn the AI's JSON (a dict or a JSON string) into needs, then apply the code-side rules.
 
@@ -392,6 +401,9 @@ def parse_plan(
             "occasion_name": _clean(item.get("occasion_name"), 120) or None,
             "do_by": _date(item.get("do_by")),
             "defer_until": _date(item.get("defer_until")),
+            "urgent": item.get("urgent") is True,
+            "already_arranged": item.get("already_arranged") is True,
+            "note": note,
             "time_phrase": _clean(item.get("time_phrase"), 80).lower(),
             "last_early": _date(item.get("last_service_earliest")),
             "last_late": _date(item.get("last_service_latest")),
@@ -434,7 +446,7 @@ def _apply_time_ref(need: Need, x: dict, refs: list[TimeRef], entry: dict | None
     two readings lead to different badges for a service with a known range; otherwise the first is used.
     """
     ref = _match_ref(x.get("time_phrase", ""), refs)
-    if ref is None or need.type == "reactive":
+    if ref is None or need.type in ("reactive", "repair"):
         return
     if need.type == "occasion":  # an occasion is still to come
         reading = ref if ref.kind == "future" else ref.alt
@@ -660,7 +672,7 @@ def wait_date(answer: str, occasion_date: date | None, ai_date: date | None, tod
 
 def _apply_wait_answers(need: Need, x: dict, answers: list, occasions: list[Need], today: date) -> None:
     """Put a need off when the person answered 'Can <it> wait until after <occasion>?' with a yes or a time."""
-    if need.type in ("reactive", "occasion"):
+    if need.type in ("reactive", "occasion") or need.urgent:
         return
     mine = need.need.lower()
     for question, answer in answers:
@@ -693,16 +705,9 @@ def _pick_occasion(name: str | None, occasions: list[Need]) -> Need | None:
 
 
 def _apply_rules(need: Need, x: dict, occasions: list[Need], today: date, cycles: dict) -> None:
-    # Rule: a reactive need is always skipped. It is a repair already happening, not something to schedule.
-    if need.type == "reactive":
-        need.decision = "skip"
-        need.nudge_date = None
-        need.followup_question = None
-        need.reason = REACTIVE_REASON
-        return
-
+    # A repair or breakdown: "now" unless the note says it is already arranged. See _apply_one_off.
     # A one-off want has no cycle (none is invented). With a deadline it is worth booking now; without, nothing to set.
-    if need.type == "one_off":
+    if need.type in ("reactive", "repair", "one_off"):
         _apply_one_off(need, x, occasions, today)
         return
 
@@ -771,8 +776,26 @@ def _apply_rules(need: Need, x: dict, occasions: list[Need], today: date, cycles
 
 
 def _apply_one_off(need: Need, x: dict, occasions: list[Need], today: date) -> None:
+    """One-off wants, repairs and breakdowns. None of them has a cycle, and none is given one.
+
+    - A repair or breakdown the note says is already arranged: skip.
+    - Urgent safety wording (a leak, sparks, no power, not working at all): now, with the urgent flag.
+    - A repair with no deadline: now, "Book it soon." It is never described as "already happening".
+    - A one-off want with a deadline (an occasion or a date): now. Without one: nothing to schedule.
+    """
     need.service_key, need.cycle_note, need.window_note, need.followup_question = None, None, "", None
     need.nudge_date, need.last_service_date = None, None
+    need.reason_locked = True
+    repairish = need.type in ("repair", "reactive")
+    if repairish:
+        # The model may say "already arranged" only if the note has wording that says so.
+        if x["already_arranged"] and rules.arranged_in_note(x["note"]):
+            need.decision, need.reason, need.urgent = "skip", REPAIR_ARRANGED_REASON, False
+            return
+        need.urgent = need.type == "reactive" or x["urgent"] or rules.is_urgent(need.need)
+        if need.urgent:
+            need.decision, need.reason = "nudge_now", REPAIR_URGENT_REASON
+            return
     occ = _pick_occasion(x["occasion_name"], occasions) if x["before_occasion"] else None
     stated = need.next_need_date if x["date_from_note"] and need.next_need_date and need.next_need_date >= today else None
     if occ is not None:
@@ -786,6 +809,8 @@ def _apply_one_off(need: Need, x: dict, occasions: list[Need], today: date) -> N
         by = stated or x["do_by"]
         need.next_need_date, need.do_by, need.decision = by, by, "nudge_now"
         need.reason = f"You want this done by {format_date(by)}, so book soon."
+    elif repairish:
+        need.next_need_date, need.decision, need.reason = None, "nudge_now", REPAIR_SOON_REASON
     else:
         need.next_need_date, need.decision, need.reason = None, "skip", ONE_OFF_NO_DEADLINE_REASON
 
@@ -1071,7 +1096,7 @@ def make_plan(
         limiter.give_back(today)
         return finish(classify_error(exc), removed=removed, error=describe_error(exc))
     try:
-        off_topic, needs = parse_plan(raw, today, cycles, refs, answers=list(answers or []))
+        off_topic, needs = parse_plan(raw, today, cycles, refs, answers=list(answers or []), note=clean)
     except (ValueError, TypeError):
         limiter.give_back(today)
         return finish("bad_output", removed=removed)

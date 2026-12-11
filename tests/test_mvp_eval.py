@@ -40,7 +40,7 @@ def test_dry_run_writes_one_row_per_need_per_run_with_the_agreed_columns(tmp_pat
     assert by["Fix cabinet door"]["question"] == "Can fix cabinet door wait until after guests visiting?"
     ask = by["AC service"]
     assert ask["decision"] == "ask" and ask["question"] == "When was it last serviced?" and "Assuming it was a while ago." in ask["assumed"]
-    assert by["Dripping tap"]["decision"] == "skip" and "already happening" in by["Dripping tap"]["reason"]
+    assert by["Dripping tap"]["decision"] == "now" and "already happening" not in by["Dripping tap"]["reason"]
     assert all(r["status"] == "ok" and r["pii_leak"] == "n/a" for r in rows)
     printed = capsys.readouterr().out
     assert "Model calls made: 4" in printed and "dry run" in printed  # a separate count of calls

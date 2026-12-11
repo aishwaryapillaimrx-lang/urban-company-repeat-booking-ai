@@ -28,7 +28,8 @@ DECISION_LABELS = {
 TYPE_LABELS = {
     "cycle": "Repeats on a schedule",
     "occasion": "Tied to an occasion",
-    "reactive": "Broken or urgent",
+    "reactive": "Urgent breakdown",
+    "repair": "Repair",
     "one_off": "One-off want",
 }
 
@@ -62,7 +63,7 @@ def show_card(need: advisor.Need, index: int, needs: list[advisor.Need]) -> None
     label, colour = DECISION_LABELS[need.decision]
     with st.container(border=True):
         # The decision comes first.
-        st.markdown(f":{colour}-badge[{decision_text(need.decision, need.nudge_date)}]" + ("  :gray-badge[assumed]" if need.assumed and need.decision != "ask_followup" else ""))
+        st.markdown(f":{colour}-badge[{decision_text(need.decision, need.nudge_date)}]" + ("  :red-badge[Urgent]" if need.urgent else "") + ("  :gray-badge[assumed]" if need.assumed and need.decision != "ask_followup" else ""))
         st.markdown(f"**{need.need}**")
         st.write(need.reason)
         if need.time_note:  # how a relative time word such as "last summer" was read
