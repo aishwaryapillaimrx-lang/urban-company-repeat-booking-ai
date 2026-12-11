@@ -206,7 +206,7 @@ def run_all(scenarios: list[dict], runs: int, dry_run: bool = False) -> tuple[li
                 except Exception as exc:  # a bug must not stop the other scenarios
                     rows += rows_for(scenario, run, None, advisor.describe_error(exc))
                     continue
-                rows += rows_for(scenario, run, result, seen_error.get("last", result.status if result.status != "ok" else ""))
+                rows += rows_for(scenario, run, result, seen_error.get("last") or result.error or (result.status if result.status != "ok" else ""))
     for row in rows:
         row["model"] = model
     return rows, counts

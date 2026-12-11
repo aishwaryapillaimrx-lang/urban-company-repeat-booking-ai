@@ -51,6 +51,27 @@ def _param_drops() -> list:
     return _local.drops
 
 
+_STOP_REASONS = ("end_turn", "max_tokens", "tool_use", "stop_sequence", "pause_turn", "refusal")
+
+
+def _remember_response(response, tool_input=None) -> None:
+    """Keep, for this thread, the class-level facts about the last answer: why it stopped, whether a tool call was
+    present, and whether its JSON came through as an object. Names and yes/no only, never any response text."""
+    stop = getattr(response, "stop_reason", None)
+    blocks = [b for b in (getattr(response, "content", None) or []) if getattr(b, "type", "") == "tool_use"]
+    _local.info = {
+        "stop_reason": stop if stop in _STOP_REASONS else ("none" if stop is None else "other"),
+        "tool_call": "yes" if blocks else "no",
+        "json_parsed": ("yes" if isinstance(getattr(blocks[0], "input", None), dict) else "no") if blocks else "no",
+    }
+
+
+def response_info() -> str:
+    """'stop_reason=max_tokens tool_call=yes json_parsed=yes' for the last answer in this thread, or ''."""
+    info = getattr(_local, "info", None)
+    return " ".join(f"{k}={v}" for k, v in info.items()) if info else ""
+
+
 def take_param_drops() -> list:
     """The parameters dropped during this thread's last call(s), then forgotten. Names only."""
     out, _local.drops = list(_param_drops()), []
@@ -353,6 +374,7 @@ def _call_once(note: str, today: date, cycles: dict) -> dict:
                 _param_drops().append(new_drop)
         if response is None:
             raise ModelError("error", "BadRequestError 400")
+        _remember_response(response)
         for block in response.content:
             if getattr(block, "type", "") == "tool_use":
                 return dict(block.input)
@@ -360,7 +382,7 @@ def _call_once(note: str, today: date, cycles: dict) -> dict:
         raise
     except Exception as exc:  # network, rate limit, bad key, server error: one plain message
         raise ModelError(classify_error(exc), error_detail(exc)) from exc
-    raise ModelError("bad_output")
+    raise ModelError("bad_output", response_info())  # no tool call: the reason class goes to the log
 
 
 # ---------------------------------------------------------------- parsing and rules
@@ -419,6 +441,7 @@ class Result:
     answers_used: int = 0
     # Counts only, never any text: needs_from_model, needs_kept, needs_dropped_by_check, drop_classes.
     diagnostics: dict = field(default_factory=dict)
+    error: str = ""  # the error or reason class for a failed run (class names only), for the log and the eval CSV
 
 
 _DATE_FORMATS = ("%Y-%m-%d", "%Y/%m/%d", "%d-%m-%Y", "%d/%m/%Y", "%d %B %Y", "%d %b %Y", "%B %d, %Y", "%b %d, %Y", "%d %B, %Y")
@@ -1652,7 +1675,7 @@ def make_plan(
         diag = {"needs_from_model": n_in, "needs_kept": n_kept, "needs_dropped_by_check": max(0, n_in - n_kept),
                 "drop_classes": {k: v for k, v in dropped.items() if k in ("no_evidence", "evidence_not_in_note")},
                 "n_removed_after_check": sum(removed_after.values()), "removed_classes": dict(removed_after)}
-        return Result(status, message, needs, removed, used, diag)
+        return Result(status, message, needs, removed, used, diag, error)
 
     if not raw_note.strip():
         return finish("empty")
@@ -1667,6 +1690,7 @@ def make_plan(
     if not limiter.take(today):
         return finish("limit", removed=removed)
     for attempt in range(2):  # an answer with an invalid structure gets one automatic retry, not counted against the cap
+        _local.info = None
         try:
             raw = caller(for_model, today, cycles)
         except ModelError as exc:
@@ -1687,7 +1711,7 @@ def make_plan(
                 retried["n"], retried["why"] = 1, why
                 continue
             limiter.give_back(today)
-            return finish("bad_output", removed=removed, error=why)
+            return finish("bad_output", removed=removed, error=(why + " " + response_info()).strip())
     if off_topic:
         return finish("off_topic", removed=removed)
     return finish("ok", needs, removed)

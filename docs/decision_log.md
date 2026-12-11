@@ -1363,3 +1363,19 @@ parameters and the third call works, with the names logged and remembered; any o
 the log and the CSV; no note text in either.
 
 **Not done.** I have not seen the live 400 text. If the next run still fails, the `error` column now says why.
+
+
+## D46. An unusable model answer now says why, by class only
+
+**What.** When an answer cannot be used, the reason is recorded in the request log (`error`) and the eval CSV (`error` column) as
+class names only: the stop reason (`end_turn`, `max_tokens`, `tool_use`...), whether a tool call was present, and whether its
+JSON came through as an object, for example `stop_reason=max_tokens tool_call=yes json_parsed=yes`. For a tool call that parsed
+but had the wrong shape it is preceded by `InvalidStructure`. No response text and no note text is ever recorded.
+
+**Why.** "bad_output" alone did not say whether Sonnet was cut off, answered in prose, or sent a malformed shape, and the fix
+differs for each.
+
+**Test.** A prose-only answer, a tool call with the wrong shape, and a cut-off answer give the expected classes in the log and in
+the CSV, and none contains any answer or note text.
+
+**Not done.** This only records the reason; D47 and D48 act on it.

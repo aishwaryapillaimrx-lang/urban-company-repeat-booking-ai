@@ -1092,3 +1092,67 @@ def test_the_eval_csv_error_column_carries_the_api_message_and_no_note_text(monk
     err = rows[0]["error"]
     assert err.startswith("BadRequestError 400: model: claude-sonnet-5-5 does not accept") and len(err) <= 200
     assert "Sofa" not in err
+
+
+# ---------------------------------------------------------------- a bad answer is explained by class (D46)
+def _scripted_client(monkeypatch, responses):
+    """A fake SDK client that returns the given responses in turn (the last one repeats). Returns the list of calls."""
+    import anthropic
+
+    calls = []
+
+    class Messages:
+        def create(self, **kw):
+            calls.append(kw)
+            return responses[min(len(calls), len(responses)) - 1]
+
+    class Client:
+        def __init__(self, **kw):
+            self.messages = Messages()
+
+    monkeypatch.setattr(anthropic, "Anthropic", Client)
+    monkeypatch.setenv("CLAUDE_API_KEY", "k")
+    monkeypatch.setattr(advisor, "_DROPPED_PARAMS", {})
+    return calls
+
+
+def _resp(stop_reason, tool_input=None, text=None):
+    import types
+
+    blocks = []
+    if text is not None:
+        blocks.append(types.SimpleNamespace(type="text", text=text))
+    if tool_input is not None:
+        blocks.append(types.SimpleNamespace(type="tool_use", input=tool_input))
+    return types.SimpleNamespace(stop_reason=stop_reason, content=blocks)
+
+
+def _last_log(tmp_path):
+    return json.loads((tmp_path / "requests.jsonl").read_text(encoding="utf-8").splitlines()[-1])
+
+
+def test_an_answer_with_no_tool_call_is_logged_by_stop_reason_and_never_by_its_text(monkeypatch, tmp_path):
+    _scripted_client(monkeypatch, [_resp("end_turn", text="SECRET-WORDS here is my answer in prose")])
+    monkeypatch.setenv("MVP_MODEL", "claude-sonnet-5-5")
+    limiter = advisor.DailyLimit(tmp_path / "c.json", 100)
+    r = advisor.make_plan("Sofa deep clean please", today=TODAY2, caller=None, limiter=limiter, log_dir=tmp_path, cycles={})
+    assert r.status == "bad_output" and r.error == "stop_reason=end_turn tool_call=no json_parsed=no"
+    line = _last_log(tmp_path)
+    assert line["error"] == r.error and "SECRET-WORDS" not in json.dumps(line) and "Sofa" not in json.dumps(line)
+
+
+def test_a_tool_call_with_an_unusable_structure_says_the_json_parsed_but_the_shape_was_wrong(monkeypatch, tmp_path):
+    _scripted_client(monkeypatch, [_resp("tool_use", tool_input={"needs": "not a list"})])
+    limiter = advisor.DailyLimit(tmp_path / "c.json", 100)
+    r = advisor.make_plan("Sofa deep clean please", today=TODAY2, caller=None, limiter=limiter, log_dir=tmp_path, cycles={})
+    assert r.status == "bad_output"
+    assert r.error == "InvalidStructure stop_reason=tool_use tool_call=yes json_parsed=yes"
+    assert _last_log(tmp_path)["error"] == r.error
+
+
+def test_the_eval_csv_error_column_carries_the_bad_output_reason_class(monkeypatch):
+    from mvp.eval import run_scenarios
+
+    _scripted_client(monkeypatch, [_resp("max_tokens", tool_input={"needs": "cut"})])
+    rows, _ = run_scenarios.run_all([{"id": "s1", "note": "Sofa deep clean please.", "assumed_today": "2026-12-11"}], 1)
+    assert rows[0]["status"] == "bad_output" and "stop_reason=max_tokens" in rows[0]["error"] and "Sofa" not in rows[0]["error"]
