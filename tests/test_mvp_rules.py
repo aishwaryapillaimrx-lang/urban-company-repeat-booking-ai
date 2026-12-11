@@ -72,3 +72,67 @@ def test_a_repair_before_an_occasion_keeps_its_deadline_reason(tmp_path):
              raw("Jammed study window", "repair", before_occasion=True, occasion_name="Guests arriving")]
     n = by_name(run(note, needs, tmp_path))["Jammed study window"]
     assert n.decision == "nudge_now" and "before guests arriving on 20 Dec 2026" in n.reason and "Book it soon" not in n.reason
+
+
+# ---------------------------------------------------------------- FIX 2: seasonal dates stay inside the cycle range
+AC = {"label": "AC servicing", "typical_range_days": [180, 365], "source_url": "https://example.org/ac",
+      "seasonal_target_month": 3, "aliases": ["ac"]}
+SOFA = {"label": "Sofa", "typical_range_days": [180, 365], "source_url": "https://example.org/sofa"}
+
+
+def test_seasonal_date_is_inside_the_range_for_last_done_dates_across_the_year():
+    from datetime import timedelta
+
+    bad = []
+    d = date(2025, 1, 1)
+    while d < date(2027, 1, 1):  # every 9 days over two years: every season, both before and after a March
+        for today in (date(2026, 6, 1), date(2026, 12, 11), date(2027, 5, 20)):
+            due = advisor._due_date(AC, d, today)
+            lo, hi = d + timedelta(days=180), d + timedelta(days=365)
+            if not (lo <= due <= hi):
+                bad.append((d, today, due))
+        d += timedelta(days=9)
+    assert not bad, bad[:3]
+
+
+def test_nearest_season_before_earliest_due_uses_earliest_and_never_jumps_a_year():
+    last = date(2026, 12, 1)  # earliest 30 May 2027, latest 1 Dec 2027; the next reminder season is 1 Feb 2027 (too early)
+    due = advisor._due_date(AC, last, date(2026, 12, 11))
+    assert due == date(2027, 5, 30) and due <= date(2027, 12, 1)
+    # last done in September 2026: the 1 Feb 2027 reminder is inside [Mar 2027, Sep 2027]? it is not (before), so earliest
+    assert advisor._due_date(AC, date(2026, 9, 1), date(2026, 12, 11)) == date(2027, 2, 28)
+    # a season date that does fall inside the range is used
+    assert advisor._due_date(AC, date(2026, 5, 1), date(2026, 12, 11)) == date(2027, 2, 1)
+
+
+def test_the_clamp_pulls_any_later_date_back_into_the_range():
+    bounds = advisor.cycle_bounds(AC, date(2026, 6, 1))
+    assert advisor.clamp_to_bounds(date(2030, 1, 1), bounds) == bounds[1]
+    assert advisor.clamp_to_bounds(date(2020, 1, 1), bounds) == bounds[0]
+    assert advisor.clamp_to_bounds(date(2027, 1, 1), bounds) == date(2027, 1, 1)
+    need = advisor.Need(need="x", type="cycle", decision="nudge_later", reason="", confidence="low")
+    advisor._set_plan(need, date(2031, 3, 1), date(2026, 12, 11), bounds)
+    assert need.nudge_date == bounds[1]
+
+
+def test_unspecified_year_last_summer_and_last_winter_stay_in_range(tmp_path):
+    cyc = {"ac_servicing": AC}
+    for phrase, expect_in in (("last summer", None), ("last winter", None)):
+        note = f"My AC was serviced {phrase}."
+        n = run(note, [raw("AC servicing", service_key="ac_servicing", time_phrase=phrase)], tmp_path, cycles=cyc).needs[0]
+        assert n.basis is not None
+        lo, hi = n.basis["lo"], n.basis["hi"]
+        mid = lo + (hi - lo) / 2
+        from datetime import timedelta
+        bounds = (mid + timedelta(days=180), mid + timedelta(days=365))
+        assert bounds[0] <= n.due_on <= bounds[1], (phrase, n.due_on, bounds)
+        if n.decision == "nudge_later":
+            assert bounds[0] <= n.nudge_date <= bounds[1]
+
+
+def test_a_reminder_that_is_not_in_season_does_not_talk_about_the_season(tmp_path):
+    cyc = {"ac_servicing": AC}
+    n = run("AC serviced on 1 December 2026.", [raw("AC servicing", service_key="ac_servicing", last_service_date="2026-12-01")],
+            tmp_path, cycles=cyc).needs[0]
+    assert n.decision == "nudge_later" and n.nudge_date == date(2027, 5, 30)
+    assert "best done before" not in n.reason.lower() and "late May 2027" in n.reason

@@ -576,6 +576,9 @@ def _basis_reason(need: Need, today: date) -> str:
     anchor = None
     if month is not None:
         anchor = (entry.get("seasonal_anchor") or "").split(";")[0].strip() or f"before {_MONTH_NAMES[month - 1].capitalize()}"
+        season_day = need.due_on + timedelta(days=SEASONAL_LEAD_DAYS) if need.due_on else None
+        if not (season_day and season_day.day == 1 and season_day.month == month):
+            anchor = None  # the date is the end of the shortest range, not the season: do not talk about the season
     if last:
         head = f"Last done {last}" + (f", {range_text}" if range_text else "")
     else:
@@ -834,27 +837,65 @@ def _seasonal_month(entry: dict) -> int | None:
     return month if isinstance(month, int) and not isinstance(month, bool) and 1 <= month <= 12 else None
 
 
+def cycle_bounds(entry: dict, last: date | None) -> tuple[date, date] | None:
+    """(earliest_due, latest_due) for a service last done on `last`: last + shortest and last + longest range."""
+    rng = entry.get("typical_range_days")
+    if last is None or not _is_range(rng):
+        return None
+    return last + timedelta(days=int(rng[0])), last + timedelta(days=int(max(rng)))
+
+
+def seasonal_dates(month: int, first: date, last: date) -> list[date]:
+    """Every reminder date for a seasonal month (four weeks before its first day) from `first` to `last`."""
+    found = []
+    for year in range(first.year - 1, last.year + 2):
+        d = date(year, month, 1) - timedelta(days=SEASONAL_LEAD_DAYS)
+        if first <= d <= last:
+            found.append(d)
+    return sorted(found)
+
+
 def _due_date(entry: dict, last: date | None, today: date) -> date | None:
     """The reminder date for a service with a known range, or None if it cannot be worked out.
 
-    Seasonal service: four weeks before the first day of the next target month that falls after the service
-    could be due again. Otherwise: the last service plus the shortest typical range.
+    With a known last service the date always lies inside [earliest_due, latest_due], where earliest_due is
+    last + the shortest typical range and latest_due is last + the longest:
+    - an ordinary service is reminded on earliest_due;
+    - a seasonal service is reminded on the seasonal date (four weeks before its target month) that falls
+      inside that window; if none does (the nearest is before earliest_due, or the window misses the season),
+      it is reminded on earliest_due. It never jumps a year past latest_due.
+    With no known last service, a seasonal service is reminded at the next seasonal date after today.
+    A date in the past means the service is already due, which the badge shows as "now".
     """
     rng = entry.get("typical_range_days")
-    low = int(rng[0]) if _is_range(rng) else None
     month = _seasonal_month(entry)
-    if month is not None:
-        earliest = max(today, last + timedelta(days=low)) if (last and low) else today
-        target = date(earliest.year, month, 1)
-        while target <= earliest:
+    if last is None:
+        if month is None:
+            return None
+        target = date(today.year, month, 1)
+        while target <= today:
             target = date(target.year + 1, month, 1)
         return target - timedelta(days=SEASONAL_LEAD_DAYS)
-    if last is not None and low is not None:
-        return last + timedelta(days=low)
-    return None
+    bounds = cycle_bounds(entry, last)
+    if bounds is None:
+        return None
+    earliest, latest = bounds
+    if month is None:
+        return earliest
+    inside = seasonal_dates(month, earliest, latest)
+    return clamp_to_bounds(inside[0] if inside else earliest, bounds)
 
 
-def _set_plan(need: Need, due: date, today: date) -> None:
+def clamp_to_bounds(due: date, bounds: tuple[date, date] | None) -> date:
+    """Keep a reminder date inside [earliest_due, latest_due]."""
+    if bounds is None:
+        return due
+    earliest, latest = bounds
+    return min(max(due, earliest), latest)
+
+
+def _set_plan(need: Need, due: date, today: date, bounds: tuple[date, date] | None = None) -> None:
+    due = clamp_to_bounds(due, bounds)  # a "later" date may never fall outside the service's own range
     need.due_on = due
     need.decision = badge_for(due, today)
     need.nudge_date = due if need.decision == "nudge_later" else None
@@ -900,7 +941,7 @@ def _plan_from_range(need: Need, x: dict, entry: dict, today: date) -> None:
         if not x["assumption"]:
             x["assumed_decision"], x["assumed_date"], x["assumption"] = badge_for(due_mid, today), due_mid, note
         return
-    _set_plan(need, due_mid, today)
+    _set_plan(need, due_mid, today, cycle_bounds(entry, mid))
     need.basis = {"lo": lo, "hi": hi, "entry": entry}
     if (asked or lo != hi) and not need.time_note:  # the history was rough, so say what the plan assumes
         need.assumed, need.assumption = True, note

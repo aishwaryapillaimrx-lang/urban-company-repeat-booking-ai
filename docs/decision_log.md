@@ -967,3 +967,23 @@ helpful. A reminder is useful exactly when I have not yet done anything about a 
 **Not done.** A note with several repairs where only one is arranged relies on the model flagging the right one; the
 code can only confirm that booking wording exists somewhere in the note.
 
+## D28. A seasonal reminder date must stay inside the service's own cycle range
+
+**What changed.** For a seasonal service (the AC, with a target month), the code now works out earliest_due (last
+done plus the shortest typical range) and latest_due (last done plus the longest). The reminder is the seasonal date
+(four weeks before the target month) that falls inside that window. If the nearest seasonal date is before
+earliest_due, or the window misses the season, the reminder is earliest_due. It is never later than latest_due.
+Before, a service last done in December skipped to the next February, which could be more than a year later and past
+its own longest range. A "later" date that somehow falls outside the window is also clamped back into it, and a past
+date simply means the service is already due, which shows as "now". A reminder that is not in season no longer talks
+about the season in its reason.
+
+**Why.** The table's range is the only grounded fact about when a service is due. A seasonal preference may choose
+a date inside it, but may never override it.
+
+**Tests.** Every ninth day across two years of last-done dates and three assumed todays, the edge cases of the nearest
+season being too early, the clamp itself, and "last summer" and "last winter" with no year.
+
+**Not done.** The seasonal rule uses one target month per service, as before; AC's second service after the monsoon
+is not modelled.
+
