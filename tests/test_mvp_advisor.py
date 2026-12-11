@@ -184,7 +184,7 @@ def test_prompt_states_the_hard_rules():
 ALLOWED_IMPORTS = {
     "__future__", "ast", "dataclasses", "datetime", "json", "os", "pathlib", "re", "sys", "threading", "typing",
     "streamlit", "anthropic", "mvp",
-    "argparse", "tempfile", "collections", "time", "csv",  # time: only the short wait before the one retry
+    "argparse", "tempfile", "collections", "time", "csv", "difflib", "unicodedata",  # time: only the short wait before the one retry
      # the consistency script: counting and a temporary folder, nothing else
 }
 FORBIDDEN_WORDS = ("send", "email", "smtp", "sms", "whatsapp", "twilio", "webhook", "book", "dial", "notify")

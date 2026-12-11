@@ -26,7 +26,7 @@ import tempfile
 from datetime import date
 from pathlib import Path
 
-from mvp.logic import advisor
+from mvp.logic import advisor, rules
 
 DEFAULT_INPUT = Path(__file__).with_name("mvp_scenario_inputs.csv")
 DEFAULT_OUTPUT = Path(__file__).with_name("results.csv")
@@ -42,7 +42,7 @@ def dry_run_caller(note: str, today: date, cycles: dict) -> dict:
     """A fixed answer that touches every kind of card, so the CSV format can be tested with no key."""
     guests = today.toordinal() + 20
     day = date.fromordinal(guests).isoformat()
-    return {"off_topic": False, "needs": [
+    out = {"off_topic": False, "needs": [
         {"need": "Guests visiting", "type": "occasion", "decision": "nudge_later", "nudge_date": None,
          "reason": "They arrive soon.", "confidence": "high", "next_need_date": day, "date_from_note": True,
          "suggested_services": ["Carpet cleaning"]},
@@ -55,6 +55,7 @@ def dry_run_caller(note: str, today: date, cycles: dict) -> dict:
          "assumption": "Assuming it was a while ago."},
         {"need": "Dripping tap", "type": "reactive", "decision": "nudge_now", "reason": "x", "confidence": "high"},
     ]}
+    return rules.add_missing_evidence(note, out)
 
 
 # ---------------------------------------------------------------- personal-detail check

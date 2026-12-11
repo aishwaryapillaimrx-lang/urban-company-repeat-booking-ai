@@ -1103,3 +1103,31 @@ emergency), and the code cannot fix that.
 **Addendum to D31.** A service tied to an occasion now also gets a reason written by the code ("Worth doing before the
 relatives visit on 20 Dec 2026, so book soon."), and the one-off and repair reasons use the same corrected wording, so
 "before guests visiting" no longer appears anywhere.
+
+
+## D33. A need is kept if the note really contains the words it quotes, in any language
+
+**What.** The D31 name check (does the note name the service?) hid real needs, mostly in Hinglish and Hindi, where the
+person never uses my alias words. I replaced it with an evidence check:
+- The model gives each need and occasion `evidence`: the exact words from the note, at most about 12 words, in the
+  note's own language and script.
+- Code compares the evidence with the note after Unicode NFC, lower case and removing punctuation. A substring match or a
+  close fuzzy match (difflib ratio 0.85 on the best window of words) keeps the need. No evidence, or evidence the note
+  does not contain, drops it. The log gets only the reason class and a count (`no_evidence`, `evidence_not_found`), never
+  any note text.
+- If every need would be dropped, the best matches (score of at least 0.6) are kept instead. If none is that close, one
+  question card asks which service I mean.
+- Alias lists no longer decide anything. They only help to name a known service and to merge duplicates.
+- The off-topic message is shown only when the model itself marks the note off topic.
+- A service the note says was done but not when ("had a deep clean sometime this year") gets a question, "When was it last
+  done?", with the assumption that it is due now. It is never skipped and never off topic.
+
+**Why.** Dropping a real need is worse than keeping a doubtful one: the person sees an empty or refusing answer for a
+perfectly good note. Evidence is checked against the note's own words, so it works in every script without any word list.
+
+**Test.** Invented notes in Hindi only, Hinglish, and English with a misspelt service word keep their needs. An invented
+need with no evidence is dropped and only its class is logged. Two runs that differ only in the order of the model's needs
+give identical plans. Unclear "done sometime" notes give the question in all three languages.
+
+**Not done.** The model can still quote wrongly on purpose to pass the check, and a mocked test cannot show how often it
+quotes badly. The real model has not been run.

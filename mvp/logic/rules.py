@@ -7,6 +7,7 @@ often the person says they do a service, and whether a need is really named in t
 
 from __future__ import annotations
 
+import json
 import re
 
 # ---------------------------------------------------------------- repairs
@@ -376,3 +377,68 @@ def situation(note: str) -> str | None:
     if _JUST_MOVED.search(note or ""):
         return "new_home"
     return None
+
+
+# ---------------------------------------------------------------- evidence: the words in the note that support a need
+import difflib
+import unicodedata
+
+EVIDENCE_MIN_RATIO = 0.85
+EVIDENCE_FALLBACK_RATIO = 0.6
+_UNITS = {"L", "M", "N"}  # letters, combining marks (Devanagari vowel signs) and digits are kept; everything else is a space
+
+
+def normalise_text(text: str) -> str:
+    """Unicode NFC, lower case, punctuation turned into spaces, spaces collapsed. Works in every script."""
+    text = unicodedata.normalize("NFC", text or "").casefold()
+    text = "".join(ch if unicodedata.category(ch)[0] in _UNITS else " " for ch in text)
+    return " ".join(text.split())
+
+
+def evidence_score(note: str, evidence: str) -> float:
+    """How well the quoted evidence is found in the note: 1.0 if it is a substring after normalising, else the best
+    fuzzy ratio over windows of the note's words (difflib). 0.0 if there is no evidence."""
+    ev, nn = normalise_text(evidence), normalise_text(note)
+    if not ev or not nn:
+        return 0.0
+    if ev in nn:
+        return 1.0
+    words, ev_words = nn.split(), ev.split()
+    best = 0.0
+    for size in {max(1, len(ev_words) - 1), len(ev_words), len(ev_words) + 1}:
+        for i in range(0, max(1, len(words) - size + 1)):
+            window = " ".join(words[i:i + size])
+            best = max(best, difflib.SequenceMatcher(None, window, ev).ratio())
+            if best >= 0.97:
+                return best
+    return best
+
+
+def trim_evidence(text: str, limit_words: int = 12) -> str:
+    return " ".join((text or "").split()[:limit_words])
+
+
+def guess_evidence(note: str, name: str) -> str:
+    """Only for the offline dry run and the tests, where no model writes evidence: the part of the note (a clause)
+    that shares the most word beginnings with the need's name. Empty if nothing overlaps."""
+    stems = {w[:4] for w in normalise_text(name).split() if len(w) > 2}
+    best, best_n = "", 0
+    for clause in re.split(r"[.;,\n]|\band\b|\bbut\b", note or ""):
+        n = len(stems & {w[:4] for w in normalise_text(clause).split()})
+        if n > best_n:
+            best, best_n = clause.strip(), n
+    return trim_evidence(best, 12)
+
+
+def add_missing_evidence(note: str, raw):
+    """Fill `evidence` where the key is absent (not where it is present but empty). Dry run and tests only."""
+    if isinstance(raw, str):
+        try:
+            raw = json.loads(raw)
+        except ValueError:
+            return raw
+    if isinstance(raw, dict) and isinstance(raw.get("needs"), list):
+        for x in raw["needs"]:
+            if isinstance(x, dict) and "evidence" not in x:
+                x["evidence"] = guess_evidence(note, str(x.get("need") or ""))
+    return raw

@@ -154,6 +154,7 @@ Rules you must follow:
 9. Every occasion in the note (guests, a festival, a move) gets its own card of type "occasion". Never fold an occasion into another need's reason.
 10. Do not put dates or month names in a reason unless they are the reminder date. Never call something overdue unless the decision is nudge_now.
 11. A one-off want is never given a cycle or a typical interval. If the note ties it to an occasion or a deadline date, set before_occasion, occasion_name and do_by as in rule 6 (or next_need_date with date_from_note true for a stated date); otherwise leave them empty. The app decides the rest.
+12a. Every need and every occasion needs "evidence": the exact words from the person's note that support it, copied letter for letter in the note's own language and script (Hindi stays in Devanagari, Hinglish stays Hinglish), short, at most about 12 words. Never translate it, never paraphrase it, never write evidence for something the note does not say. If the note says a service was done but not when ("had a deep clean sometime this year"), still report the need, with last_service_date null and last_done_unclear true.
 12. Create a need only for something the note names. "Pest control did the kitchen and bathrooms" is one pest-control need, not three. Occasions (guests, a festival, a move) are cards of their own: never give an occasion a reminder of its own.
 12b. If the person says how often they have a service done ("every two weeks", "monthly", "har do hafte", "हर महीने"), quote those exact words in own_cycle_phrase for that need and report last_service_date as usual. Do not work out the next date yourself. On an occasion's card, "suggested_services" may list up to three useful services that the note did NOT mention (for example a deep clean before guests). Never list a service the note already mentions. Otherwise leave it empty.
 13. Follow-up answers can change a plan. If an answer says a need can wait ("not this week", "after the guests"), set defer_until to the date it should wait until (for "after the guests", the day after the occasion) and give the need a later decision. If an answer says it cannot wait, keep the plan.
@@ -201,10 +202,12 @@ TOOL = {
                         "suggested_services": {"type": "array", "items": {"type": "string"}, "maxItems": 3},
                         "defer_until": {"type": ["string", "null"]},
                         "own_cycle_phrase": {"type": ["string", "null"]},
+                        "evidence": {"type": "string"},
+                        "last_done_unclear": {"type": "boolean"},
                         "urgent": {"type": "boolean"},
                         "already_arranged": {"type": "boolean"},
                     },
-                    "required": ["need", "type", "decision", "reason", "confidence"],
+                    "required": ["need", "type", "decision", "reason", "confidence", "evidence"],
                 },
             },
         },
@@ -376,7 +379,8 @@ def _clean(value, limit: int = 300) -> str:
 
 
 def parse_plan(
-    raw, today: date, cycles: dict, refs: list[TimeRef] | None = None, answers: list | None = None, note: str = ""
+    raw, today: date, cycles: dict, refs: list[TimeRef] | None = None, answers: list | None = None, note: str = "",
+    stats: dict | None = None,
 ) -> tuple[bool, list[Need]]:
     """Turn the AI's JSON (a dict or a JSON string) into needs, then apply the code-side rules.
 
@@ -423,6 +427,8 @@ def parse_plan(
             "note": note,
             "factors": factors,
             "own_cycle_phrase": _clean(item.get("own_cycle_phrase"), 80),
+            "evidence": rules.trim_evidence(item.get("evidence") if isinstance(item.get("evidence"), str) else "", 14),
+            "last_unclear": item.get("last_done_unclear") is True,
             "time_phrase": _clean(item.get("time_phrase"), 80).lower(),
             "last_early": _date(item.get("last_service_earliest")),
             "last_late": _date(item.get("last_service_latest")),
@@ -435,7 +441,8 @@ def parse_plan(
         if need.type == "occasion" and isinstance(raw_extras, list):
             need.suggested_services = [_clean(s, 60) for s in raw_extras[:6] if isinstance(s, str) and _clean(s, 60)]
         parsed.append((need, extra))
-    parsed = _keep_named(parsed, note, cycles)  # a need the note never names is dropped, and duplicates are merged
+    stats = stats if stats is not None else {}
+    parsed = _keep_evidenced(parsed, note, cycles, stats)  # a need with no evidence in the note is dropped
     for need, extra in parsed:  # relative time words are resolved first, so dates are final before linking
         _apply_time_ref(need, extra, refs or [], cycles.get(need.service_key) if need.service_key else None, today)
     occasions = [n for n, _ in parsed if n.type == "occasion" and n.next_need_date and n.next_need_date >= today]
@@ -447,6 +454,8 @@ def parse_plan(
         _apply_wait_answers(need, extra, answers or [], occasions, today)
     _finish_occasions(needs, cycles, note)
     situation = _situation_card(needs, note)
+    if not needs and not raw.get("off_topic"):
+        needs.append(_which_service_card())  # never an empty plan, and never "off topic" unless the model said so
     for n in needs:
         n.confidence = _confidence(n)
     # One fixed order, so the same note gives the same cards run to run: services, repairs, one-offs, then occasions.
@@ -502,28 +511,33 @@ def _alias_key(name: str, cycles: dict) -> str | None:
     return hits[0] if len(hits) == 1 else None
 
 
-def _keep_named(parsed: list, note: str, cycles: dict) -> list:
-    """Drop any need the note does not name, and merge duplicates.
+def _keep_evidenced(parsed: list, note: str, cycles: dict, stats: dict) -> list:
+    """Keep a need only if the words it quotes from the note are really in the note.
 
-    A service card may exist only if the note names the service or one of its aliases. "Pest control did the kitchen
-    and bathrooms" is one pest-control need, not three: a bathroom or kitchen need needs the note to ask for a
-    bathroom or kitchen clean. Two needs for the same service are one need.
+    The evidence is compared after normalising (Unicode NFC, lower case, punctuation and spaces), as a substring or a
+    close fuzzy match (ratio 0.85 on the best window of the note), so it works in English, Hinglish and Hindi alike.
+    A need with no evidence, or evidence the note does not contain, is dropped, and only the reason class is counted
+    in `stats` (never any text). If that would drop every need, the best matches are kept instead, so a real note is
+    never shown as empty. The alias lists are only an aid: they name a known service and merge duplicates.
     """
     if not (note or "").strip():
         return parsed
-    kept, seen = [], set()
-    for need, x in parsed:
+    scored = [(rules.evidence_score(note, x["evidence"]), need, x) for need, x in parsed]
+    kept = [(n, x) for s, n, x in scored if s >= rules.EVIDENCE_MIN_RATIO]
+    for s, _n, x in scored:
+        if s < rules.EVIDENCE_MIN_RATIO:
+            reason = "no_evidence" if not x["evidence"] else "evidence_not_found"
+            stats[reason] = stats.get(reason, 0) + 1
+    if not kept and scored:
+        best = max(s for s, _, _ in scored)
+        if best >= rules.EVIDENCE_FALLBACK_RATIO:
+            kept = [(n, x) for s, n, x in scored if s >= best - 0.05]
+            stats["kept_best_match"] = len(kept)
+    result, seen = [], set()
+    for need, x in kept:
         if need.type == "cycle" and not need.service_key:
-            need.service_key = _alias_key(need.need, cycles)
+            need.service_key = _alias_key(need.need, cycles) or _alias_key(x["evidence"], cycles)
         entry = cycles.get(need.service_key) if need.service_key else None
-        if need.type == "occasion":
-            named = rules.occasion_named(note, need.need)
-        elif need.type == "cycle" and entry and entry.get("aliases"):
-            named = bool(rules.alias_positions(note, entry["aliases"]))
-        else:
-            named = bool(rules.name_positions(note, need.need))
-        if not named:
-            continue
         if need.type == "cycle" and entry and entry.get("card_name"):
             need.need = entry["card_name"]  # one canonical name per service, whatever the model called it
         else:
@@ -532,8 +546,18 @@ def _keep_named(parsed: list, note: str, cycles: dict) -> list:
         if ident in seen:
             continue
         seen.add(ident)
-        kept.append((need, x))
-    return kept
+        result.append((need, x))
+    return result
+
+
+def _which_service_card() -> Need:
+    """When the model's needs cannot be matched to the note, one question instead of an empty plan or a guess."""
+    return Need(
+        need="Which service do you mean?", type="unclear", decision="ask_followup", reason_locked=True, confidence="low",
+        reason="I couldn't tell which service you mean.",
+        followup_question="Which home service do you mean? For example cleaning, AC servicing, pest control or a repair.",
+        assumed=True, assumed_decision="skip", assumption="Assuming nothing needs scheduling until I know which service you mean.",
+    )
 
 
 def _finish_occasions(needs: list[Need], cycles: dict, note: str) -> None:
@@ -899,6 +923,15 @@ def _apply_rules(need: Need, x: dict, occasions: list[Need], today: date, cycles
             x["answer_changes_plan"], x["assumed_decision"], x["assumed_date"] = True, "nudge_now", None
             x["assumption"] = "Assuming it was last done a while ago, so it is due now."
 
+    # A service the note says was done, but not when ("had a deep clean sometime this year"): ask when. Never skip it
+    # and never call the note off topic.
+    if (need.type == "cycle" and x["last_unclear"] and not own and not (need.last_service_date or x["last_early"] or x["last_late"])
+            and not (x["before_occasion"] and occasions)):
+        need.decision = "ask_followup"
+        need.followup_question = "When was it last done?"
+        x["answer_changes_plan"], x["assumed_decision"], x["assumed_date"] = True, "nudge_now", None
+        x["assumption"] = "Assuming it was done a while ago, so it is due now."
+
     # Cross-need link: a repeating service worth doing before an occasion named in the same note.
     # The date comes from the occasion, so no typical range is needed (and none is invented).
     linked = False
@@ -1243,7 +1276,7 @@ class DailyLimit:
 
 def log_request(
     log_dir: Path, status: str, input_length: int, needs: list[Need], removed: bool, answers_used: int = 0,
-    error: str = "",
+    error: str = "", dropped: dict | None = None,
 ) -> None:
     """One line per request. Never the note text, the answers, or the AI's wording."""
     line = {
@@ -1259,6 +1292,8 @@ def log_request(
     }
     if error:  # a failed call: the error class and HTTP status only, such as "RateLimitError 429"
         line["error"] = error[:60]
+    if dropped:  # needs the evidence check dropped: reason classes and counts, never any text
+        line["dropped"] = {str(k)[:30]: int(v) for k, v in dropped.items()}
     try:
         Path(log_dir).mkdir(parents=True, exist_ok=True)
         with open(Path(log_dir) / "requests.jsonl", "a", encoding="utf-8") as fh:
@@ -1309,10 +1344,11 @@ def make_plan(
     raw_note = note or ""
     length = len(raw_note)
     used = 0
+    dropped: dict = {}  # how many needs the evidence check dropped, by reason class only
 
     def finish(status: str, needs: list[Need] | None = None, removed: bool = False, error: str = "") -> Result:
         needs = needs or []
-        log_request(log_dir, status, length, needs, removed, used, error)
+        log_request(log_dir, status, length, needs, removed, used, error, dropped)
         message = UPDATE_FAILED if used and status in FAILED_STATUSES else MESSAGES.get(status, "")
         return Result(status, message, needs, removed, used)
 
@@ -1337,10 +1373,10 @@ def make_plan(
         limiter.give_back(today)
         return finish(classify_error(exc), removed=removed, error=describe_error(exc))
     try:
-        off_topic, needs = parse_plan(raw, today, cycles, refs, answers=list(answers or []), note=clean)
+        off_topic, needs = parse_plan(raw, today, cycles, refs, answers=list(answers or []), note=clean, stats=dropped)
     except (ValueError, TypeError):
         limiter.give_back(today)
         return finish("bad_output", removed=removed)
-    if off_topic or not needs:
+    if off_topic:
         return finish("off_topic", removed=removed)
     return finish("ok", needs, removed)

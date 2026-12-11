@@ -223,6 +223,7 @@ def test_own_cycle_phrasings_in_english_hinglish_and_hindi_become_days():
 
 
 def own(note, name, key, last, tmp_path, today=TODAY, phrase=None, **kw):
+    kw.setdefault("evidence", " ".join(note.split()[:12]))  # a real model quotes the note, in the note's own language
     n = raw(name, service_key=key, last_service_date=last, own_cycle_phrase=phrase, **kw)
     return run(note, [n], tmp_path, today=today, cycles=REAL).needs[0]
 
@@ -300,15 +301,15 @@ def test_an_occasion_with_no_related_service_says_there_is_nothing_to_schedule(t
 def test_a_need_the_note_never_names_is_dropped_and_one_service_is_not_three(tmp_path):
     note = "Pest control did the kitchen and bathrooms last month."
     needs = [
-        raw("Pest control", service_key="pest_control_general", last_service_date="2026-11-10"),
-        raw("Kitchen deep clean", service_key="kitchen_deep_clean"),
-        raw("Bathroom deep clean", service_key="bathroom_deep_clean"),
-        raw("Carpet cleaning"),
+        raw("Pest control", service_key="pest_control_general", last_service_date="2026-11-10", evidence="Pest control did the kitchen"),
+        raw("Kitchen deep clean", service_key="kitchen_deep_clean", evidence="a full kitchen deep clean"),  # invented quote
+        raw("Bathroom deep clean", service_key="bathroom_deep_clean", evidence=""),  # no evidence at all
+        raw("Carpet cleaning", evidence="the carpets were cleaned"),
     ]
     r = run(note, needs, tmp_path, cycles=REAL)
     assert [n.need for n in r.needs] == ["Pest control"]
     # three pest-control needs are one need
-    triple = [raw(f"Pest control ({room})", service_key="pest_control_general") for room in ("kitchen", "bathroom", "hall")]
+    triple = [raw(f"Pest control ({room})", service_key="pest_control_general", evidence="Pest control did the kitchen") for room in ("kitchen", "bathroom", "hall")]
     assert len(run(note, triple, tmp_path, cycles=REAL).needs) == 1
 
 
@@ -321,14 +322,16 @@ def test_aliases_count_as_naming_the_service_and_a_clean_request_for_a_room_is_a
         ("Sofa ki safai karwani hai.", "Sofa deep clean", "sofa_deep_clean"),
     ]
     for note, name, key in cases:
-        assert [n.need for n in run(note, [raw(name, service_key=key)], tmp_path, cycles=REAL).needs] == [name], note
+        assert [n.need for n in run(note, [raw(name, service_key=key, evidence=note.rstrip("."))], tmp_path, cycles=REAL).needs] == [name], note
     # an alias is a whole word: "ac" is not found inside "place" or "back"
-    assert run("This place is back to normal.", [raw("AC servicing", service_key="ac_servicing")], tmp_path, cycles=REAL).status == "off_topic"
+    # and a need with no evidence in the note is not a need; the person is asked which service, not told "off topic"
+    r = run("This place is back to normal.", [raw("AC servicing", service_key="ac_servicing", evidence="AC servicing")], tmp_path, cycles=REAL)
+    assert r.status == "ok" and [n.type for n in r.needs] == ["unclear"] and r.needs[0].decision == "ask_followup"
 
 
 def test_nothing_named_in_the_note_gives_the_polite_message_and_no_cards(tmp_path):
     r = run("It is raining and I am bored today.", [raw("Sofa deep clean", service_key="sofa_deep_clean"), raw("Guests visiting", "occasion")],
-            tmp_path, cycles=REAL)
+            tmp_path, cycles=REAL, extra={"off_topic": True})
     assert r.status == "off_topic" and r.needs == []
 
 
@@ -430,10 +433,71 @@ def test_a_new_home_or_a_finished_renovation_asks_one_question_about_priorities(
 
 def test_chit_chat_and_weather_get_the_polite_message_and_no_cards(tmp_path):
     for note in ("What a rainy day, I love this weather!", "Tell me a joke about cats.", "hello hello how are you"):
-        r = run(note, [], tmp_path, cycles=REAL, extra=None)
+        r = run(note, [], tmp_path, cycles=REAL, extra={"off_topic": True})
         out = {"off_topic": True, "needs": [raw("Sofa deep clean", service_key="sofa_deep_clean")]}  # even if the model slips
         limiter = advisor.DailyLimit(tmp_path / "d.json", 100)
         r2 = advisor.make_plan(note, today=TODAY, caller=lambda n, t, c: out, limiter=limiter, log_dir=tmp_path, cycles=REAL)
         for res in (r, r2):
             assert res.status == "off_topic" and res.needs == []
             assert res.message.startswith("I can only help with home-service timing")
+
+
+# ---------------------------------------------------------------- PROBLEM A: the evidence check (D33)
+def test_a_hindi_only_note_keeps_its_need_when_the_evidence_is_in_the_note(tmp_path):
+    note = "मेरे घर में सोफे की सफाई करवानी है, पिछली बार जून में हुई थी।"
+    r = run(note, [raw("Sofa deep clean", service_key="sofa_deep_clean", evidence="सोफे की सफाई करवानी है")], tmp_path, cycles=REAL)
+    assert r.status == "ok" and [n.need for n in r.needs] == ["Sofa deep clean"]
+
+
+def test_a_hinglish_need_with_no_alias_is_kept_because_its_words_are_in_the_note(tmp_path):
+    note = "Gadde ki safai karwani hai, aur bathroom ki deep cleaning pichle mahine hui thi."
+    needs = [raw("Mattress cleaning", evidence="Gadde ki safai karwani hai"),
+             raw("Bathroom deep clean", service_key="bathroom_deep_clean", evidence="bathroom ki deep cleaning pichle mahine hui thi")]
+    r = run(note, needs, tmp_path, cycles=REAL)
+    assert r.status == "ok" and sorted(n.need for n in r.needs) == ["Bathroom deep clean", "Mattress cleaning"]
+
+
+def test_a_misspelt_service_word_still_matches_by_fuzzy_evidence(tmp_path):
+    note = "Pls arrange a sofaa deep clen for us next week, thanks"
+    r = run(note, [raw("Sofa deep clean", service_key="sofa_deep_clean", evidence="a sofa deep clean for us")], tmp_path, cycles=REAL)
+    assert [n.need for n in r.needs] == ["Sofa deep clean"]  # "sofa deep clean" vs "sofaa deep clen": ratio above 0.85
+
+
+def test_a_need_the_model_invented_has_no_evidence_and_is_dropped_with_only_a_class_in_the_log(tmp_path):
+    note = "The kitchen needs a deep clean before my cousin's wedding."
+    needs = [raw("Kitchen deep clean", service_key="kitchen_deep_clean", evidence="kitchen needs a deep clean"),
+             raw("Pest control", service_key="pest_control_general", evidence="cockroaches in the hall"),  # not in the note
+             raw("Carpet cleaning", evidence="")]  # no evidence at all
+    r = run(note, needs, tmp_path, cycles=REAL)
+    assert [n.need for n in r.needs] == ["Kitchen deep clean"]
+    logs = [p.read_text(encoding="utf-8") for p in tmp_path.glob("*.jsonl")]
+    text = " ".join(logs)
+    assert '"dropped"' in text and "evidence_not_found" in text and "no_evidence" in text
+    assert "cockroaches" not in text and "kitchen" not in text.lower().replace("kitchen_deep_clean", "")
+
+
+def test_the_same_plan_comes_back_when_the_model_only_changes_the_order_of_its_needs(tmp_path):
+    note = "Sofa ki safai karwani hai. बाथरूम की सफाई भी। The AC makes noise."
+    a = raw("Sofa deep clean", service_key="sofa_deep_clean", evidence="Sofa ki safai karwani hai")
+    b = raw("Bathroom deep clean", service_key="bathroom_deep_clean", evidence="बाथरूम की सफाई भी")
+    c = raw("AC servicing", service_key="ac_servicing", evidence="The AC makes noise")
+    one = run(note, [a, b, c], tmp_path, cycles=REAL)
+    two = run(note, [c, a, b], tmp_path, cycles=REAL)
+    assert [(n.need, n.decision, n.reason) for n in one.needs] == [(n.need, n.decision, n.reason) for n in two.needs]
+
+
+def test_a_service_done_at_an_unclear_time_asks_when_and_is_never_off_topic(tmp_path):
+    for note, ev in (("We had a deep clean sometime this year.", "had a deep clean sometime this year"),
+                     ("Bathroom ki safai kabhi is saal hui thi.", "Bathroom ki safai kabhi is saal hui thi"),
+                     ("इस साल कभी बाथरूम की सफाई हुई थी।", "कभी बाथरूम की सफाई हुई थी")):
+        r = run(note, [raw("Bathroom deep clean", service_key="bathroom_deep_clean", decision="skip", evidence=ev, last_done_unclear=True)],
+                tmp_path, cycles=REAL)
+        assert r.status == "ok" and len(r.needs) == 1, note
+        n = r.needs[0]
+        assert n.decision == "ask_followup" and n.followup_question == "When was it last done?" and "Assuming" in n.assumption
+
+
+def test_off_topic_is_only_shown_when_the_model_says_so(tmp_path):
+    # nothing matches the note, but the model did not call it off topic: one question, not the polite refusal
+    r = run("Kuch kaam hai ghar mein", [raw("Sofa deep clean", service_key="sofa_deep_clean", evidence="sofa ki safai")], tmp_path, cycles=REAL)
+    assert r.status == "ok" and r.needs[0].decision == "ask_followup" and "Which" in r.needs[0].followup_question

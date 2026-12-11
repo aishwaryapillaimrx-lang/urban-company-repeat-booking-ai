@@ -30,6 +30,7 @@ TYPE_LABELS = {
     "occasion": "Tied to an occasion",
     "reactive": "Urgent breakdown",
     "repair": "Repair",
+    "unclear": "Needs one detail",
     "one_off": "One-off want",
 }
 
