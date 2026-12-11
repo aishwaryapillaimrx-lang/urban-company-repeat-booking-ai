@@ -356,6 +356,8 @@ class Result:
     needs: list[Need] = field(default_factory=list)
     removed_personal_details: bool = False
     answers_used: int = 0
+    # Counts only, never any text: needs_from_model, needs_kept, needs_dropped_by_check, drop_classes.
+    diagnostics: dict = field(default_factory=dict)
 
 
 _DATE_FORMATS = ("%Y-%m-%d", "%Y/%m/%d", "%d-%m-%Y", "%d/%m/%Y", "%d %B %Y", "%d %b %Y", "%B %d, %Y", "%b %d, %Y", "%d %B, %Y")
@@ -383,7 +385,7 @@ def _clean(value, limit: int = 300) -> str:
 
 def parse_plan(
     raw, today: date, cycles: dict, refs: list[TimeRef] | None = None, answers: list | None = None, note: str = "",
-    stats: dict | None = None,
+    stats: dict | None = None, counts: dict | None = None,
 ) -> tuple[bool, list[Need]]:
     """Turn the AI's JSON (a dict or a JSON string) into needs, then apply the code-side rules.
 
@@ -453,7 +455,9 @@ def parse_plan(
         # A valid, empty list is not a failure: it becomes one question below.
         raise ValueError("invalid structure")
     stats = stats if stats is not None else {}
-    parsed = _keep_evidenced(parsed, note, cycles, stats)  # a need with no evidence in the note is dropped
+    counts = counts if counts is not None else {}
+    counts["from_model"] = len(parsed)
+    parsed = _keep_evidenced(parsed, note, cycles, stats, counts)  # a need with no evidence in the note is dropped
     parsed, forgetful = _drop_habits(parsed, stats)  # habits and feelings are not repairs
     for need, extra in parsed:
         _fix_years(need, extra, note, today)
@@ -535,7 +539,7 @@ def _alias_key(name: str, cycles: dict) -> str | None:
     return hits[0] if len(hits) == 1 else None
 
 
-def _keep_evidenced(parsed: list, note: str, cycles: dict, stats: dict) -> list:
+def _keep_evidenced(parsed: list, note: str, cycles: dict, stats: dict, counts: dict | None = None) -> list:
     """Keep a need only if the words it quotes from the note are really in the note.
 
     The evidence is compared after normalising (Unicode NFC, lower case, punctuation and spaces), as a substring or a
@@ -545,18 +549,22 @@ def _keep_evidenced(parsed: list, note: str, cycles: dict, stats: dict) -> list:
     never shown as empty. The alias lists are only an aid: they name a known service and merge duplicates.
     """
     if not (note or "").strip():
+        if counts is not None:
+            counts["kept_by_check"] = len(parsed)
         return parsed
     scored = [(rules.evidence_score(note, x["evidence"]), need, x) for need, x in parsed]
     kept = [(n, x) for s, n, x in scored if s >= rules.EVIDENCE_MIN_RATIO]
     for s, _n, x in scored:
         if s < rules.EVIDENCE_MIN_RATIO:
-            reason = "no_evidence" if not x["evidence"] else "evidence_not_found"
+            reason = "no_evidence" if not x["evidence"] else "evidence_not_in_note"
             stats[reason] = stats.get(reason, 0) + 1
     if not kept and scored:
         best = max(s for s, _, _ in scored)
         if best >= rules.EVIDENCE_FALLBACK_RATIO:
             kept = [(n, x) for s, n, x in scored if s >= best - 0.05]
             stats["kept_best_match"] = len(kept)
+    if counts is not None:
+        counts["kept_by_check"] = len(kept)
     result, seen = [], set()
     for need, x in kept:
         if need.type == "cycle" and not need.service_key:
@@ -1493,13 +1501,17 @@ def make_plan(
     length = len(raw_note)
     used = 0
     dropped: dict = {}  # how many needs the evidence check dropped, by reason class only
+    counts: dict = {}  # how many needs the model gave and the check kept (numbers only)
     retried: dict = {"n": 0, "why": ""}  # invalid-structure retries, by error class only
 
     def finish(status: str, needs: list[Need] | None = None, removed: bool = False, error: str = "") -> Result:
         needs = needs or []
         log_request(log_dir, status, length, needs, removed, used, error, dropped, retried)
         message = UPDATE_FAILED if used and status in FAILED_STATUSES else MESSAGES.get(status, "")
-        return Result(status, message, needs, removed, used)
+        n_in, n_kept = counts.get("from_model", 0), counts.get("kept_by_check", 0)
+        diag = {"needs_from_model": n_in, "needs_kept": n_kept, "needs_dropped_by_check": max(0, n_in - n_kept),
+                "drop_classes": {k: v for k, v in dropped.items() if k in ("no_evidence", "evidence_not_in_note")}}
+        return Result(status, message, needs, removed, used, diag)
 
     if not raw_note.strip():
         return finish("empty")
@@ -1524,7 +1536,8 @@ def make_plan(
             return finish(classify_error(exc), removed=removed, error=describe_error(exc))
         try:
             dropped.clear()
-            off_topic, needs = parse_plan(raw, today, cycles, refs, answers=list(answers or []), note=clean, stats=dropped)
+            counts.clear()
+            off_topic, needs = parse_plan(raw, today, cycles, refs, answers=list(answers or []), note=clean, stats=dropped, counts=counts)
             break
         except (ValueError, TypeError) as exc:
             why = "JSONDecodeError" if isinstance(exc, json.JSONDecodeError) else "InvalidStructure"

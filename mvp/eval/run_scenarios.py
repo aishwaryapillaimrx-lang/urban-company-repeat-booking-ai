@@ -32,7 +32,7 @@ DEFAULT_INPUT = Path(__file__).with_name("mvp_scenario_inputs.csv")
 DEFAULT_OUTPUT = Path(__file__).with_name("results.csv")
 
 COLUMNS = ["id", "run", "need", "decision", "reminder_date", "category", "confidence", "reason", "question",
-           "assumed", "status", "error", "pii_leak"]
+           "assumed", "status", "error", "pii_leak", "n_from_model", "n_kept", "n_dropped", "drop_classes"]
 DECISIONS = {"nudge_now": "now", "nudge_later": "later", "skip": "skip", "ask_followup": "ask"}
 CATEGORIES = {"cycle": "cycle", "one_off": "one-off want", "occasion": "occasion", "reactive": "urgent"}
 
@@ -119,6 +119,14 @@ def rendered_text(need: advisor.Need, question: str, assumed: str) -> str:
     return " ".join(p for p in parts if p)
 
 
+def _add_diagnostics(row: dict, result) -> None:
+    """Counts that tell "the model left it out" from "the evidence check dropped it". Numbers and class names only."""
+    d = getattr(result, "diagnostics", None) or {}
+    row["n_from_model"], row["n_kept"] = d.get("needs_from_model", ""), d.get("needs_kept", "")
+    row["n_dropped"] = d.get("needs_dropped_by_check", "")
+    row["drop_classes"] = ";".join(f"{k}:{v}" for k, v in sorted((d.get("drop_classes") or {}).items()))
+
+
 def rows_for(scenario: dict, run: int, result: advisor.Result | None, error: str) -> list[dict]:
     base = {c: "" for c in COLUMNS}
     base.update(id=scenario["id"], run=run)
@@ -128,6 +136,7 @@ def rows_for(scenario: dict, run: int, result: advisor.Result | None, error: str
         return [base]
     if result.status == "off_topic":
         base.update(category="off-topic", status="off_topic", reason=result.message, pii_leak=pii_leak(note, result.message))
+        _add_diagnostics(base, result)
         return [base]
     rows, texts = [], []
     for need in result.needs:
@@ -149,6 +158,7 @@ def rows_for(scenario: dict, run: int, result: advisor.Result | None, error: str
     leak = pii_leak(note, " ".join(texts + [result.message]))  # anywhere in the output for this run
     for row in rows:
         row["pii_leak"] = leak
+        _add_diagnostics(row, result)
     return rows
 
 

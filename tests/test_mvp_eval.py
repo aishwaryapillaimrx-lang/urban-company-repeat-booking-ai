@@ -139,3 +139,29 @@ def test_input_and_output_options_and_no_overwrite_without_force(tmp_path, capsy
     out.write_text("old", encoding="utf-8")
     assert rs.main(["--input", str(inputs), "--output", str(out), "--runs", "1", "--dry-run", "--force"]) == 0
     assert out.read_text(encoding="utf-8-sig").startswith("id,run,need")
+
+
+# ---------------------------------------------------------------- ROUND 4, FIX 2: counts that tell omitted from dropped (D39)
+def test_the_diagnostics_count_needs_from_the_model_kept_and_dropped_without_any_text(tmp_path):
+    from datetime import date
+    from mvp.eval import run_scenarios
+    from mvp.logic import advisor
+
+    note = "Sofa ki safai karwani hai aur bathroom bhi saaf karwana hai."
+    needs = [
+        {"need": "Sofa deep clean", "type": "one_off", "decision": "skip", "reason": "x", "confidence": "medium", "evidence": "Sofa ki safai karwani hai"},
+        {"need": "Bathroom deep clean", "type": "one_off", "decision": "skip", "reason": "x", "confidence": "medium", "evidence": "bathroom bhi saaf karwana hai"},
+        {"need": "Pest control", "type": "one_off", "decision": "skip", "reason": "x", "confidence": "medium", "evidence": "cockroaches in the hall"},
+    ]
+    limiter = advisor.DailyLimit(tmp_path / "c.json", 100)
+    r = advisor.make_plan(note, today=date(2026, 12, 11), caller=lambda n, t, c: {"off_topic": False, "needs": needs},
+                          limiter=limiter, log_dir=tmp_path, cycles={})
+    assert r.diagnostics == {"needs_from_model": 3, "needs_kept": 2, "needs_dropped_by_check": 1,
+                             "drop_classes": {"evidence_not_in_note": 1}}
+    assert "cockroaches" not in str(r.diagnostics) and "Sofa" not in str(r.diagnostics)
+    rows = run_scenarios.rows_for({"id": "s1", "note": note}, 1, r, "")
+    assert len(rows) == 2
+    for row in rows:
+        assert (row["n_from_model"], row["n_kept"], row["n_dropped"], row["drop_classes"]) == (3, 2, 1, "evidence_not_in_note:1")
+    assert run_scenarios.COLUMNS[:13] == ["id", "run", "need", "decision", "reminder_date", "category", "confidence", "reason",
+                                          "question", "assumed", "status", "error", "pii_leak"]

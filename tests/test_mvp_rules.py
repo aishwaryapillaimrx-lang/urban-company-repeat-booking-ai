@@ -472,7 +472,7 @@ def test_a_need_the_model_invented_has_no_evidence_and_is_dropped_with_only_a_cl
     assert [n.need for n in r.needs] == ["Kitchen deep clean"]
     logs = [p.read_text(encoding="utf-8") for p in tmp_path.glob("*.jsonl")]
     text = " ".join(logs)
-    assert '"dropped"' in text and "evidence_not_found" in text and "no_evidence" in text
+    assert '"dropped"' in text and "evidence_not_in_note" in text and "no_evidence" in text
     assert "cockroaches" not in text and "kitchen" not in text.lower().replace("kitchen_deep_clean", "")
 
 

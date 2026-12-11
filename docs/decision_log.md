@@ -1228,3 +1228,19 @@ helpful answer.
 
 **Not done.** Language is guessed from the script and a short list of common Hinglish words; a note in another language
 gets the English question.
+
+
+## D39. Diagnostics: did the model leave a need out, or did the check drop it?
+
+**What.** Every plan result now carries counts: needs the model gave, needs kept by the evidence check, needs dropped by
+it, and the drop classes (`no_evidence`, `evidence_not_in_note`) with counts. The eval runner adds four columns at the end of
+its CSV: `n_from_model`, `n_kept`, `n_dropped`, `drop_classes`. Existing columns are unchanged. The class formerly called
+`evidence_not_found` is now `evidence_not_in_note`.
+
+**Why.** The same note sometimes gave a need in one run and not in another, and from the output alone I could not tell whether
+the model omitted it or my check removed it.
+
+**Test.** A mocked model gives three needs, one with invented evidence: 3 from the model, 2 kept, 1 dropped, class
+`evidence_not_in_note`; the numbers reach every CSV row of that run, and no note or evidence text is in the diagnostics.
+
+**Not done.** Needs removed by other rules (habit cards, merging duplicates) are not counted as dropped by the check.
