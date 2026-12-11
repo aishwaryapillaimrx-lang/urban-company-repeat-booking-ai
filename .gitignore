@@ -241,3 +241,9 @@ research/*(Responses)*.xlsx
 
 # MVP request logs and daily counter (no note text is stored, but keep them out of git)
 mvp/logs/
+
+# Excel lock files
+~$*
+
+# The scratch results file; dated or labelled results_*.csv files stay tracked
+mvp/eval/results.csv

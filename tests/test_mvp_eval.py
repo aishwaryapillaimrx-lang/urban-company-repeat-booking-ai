@@ -126,3 +126,15 @@ def test_a_note_with_personal_details_gets_no_leak_through_the_real_scrub(tmp_pa
     write_inputs(inputs, [{"id": "P", "note": note, "assumed_today": "2026-12-11"}])
     rows, _ = rs.run_all(rs.read_scenarios(inputs), 1, dry_run=True)
     assert rows and all(r["pii_leak"] == "no" for r in rows)  # the fake AI never sees them; nothing echoed
+
+
+def test_input_and_output_options_and_no_overwrite_without_force(tmp_path, capsys):
+    inputs, out = tmp_path / "in.csv", tmp_path / "out.csv"
+    write_inputs(inputs, [{"id": "S1", "note": "Sofa", "assumed_today": "2026-12-11"}])
+    assert rs.main(["--input", str(inputs), "--output", str(out), "--runs", "1", "--dry-run"]) == 0
+    first = out.read_text(encoding="utf-8-sig")
+    assert rs.main(["--input", str(inputs), "--output", str(out), "--runs", "1", "--dry-run"]) == 2  # refuses
+    assert "already exists" in capsys.readouterr().err and out.read_text(encoding="utf-8-sig") == first
+    out.write_text("old", encoding="utf-8")
+    assert rs.main(["--input", str(inputs), "--output", str(out), "--runs", "1", "--dry-run", "--force"]) == 0
+    assert out.read_text(encoding="utf-8-sig").startswith("id,run,need")

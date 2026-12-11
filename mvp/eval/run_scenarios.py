@@ -1,8 +1,10 @@
 """Run the advisor over a CSV of scenarios, several times each, and write one row per need per run.
 
     python -m mvp.eval.run_scenarios                      # real AI calls: needs CLAUDE_API_KEY in the environment
-    python -m mvp.eval.run_scenarios --runs 5 --out mvp/eval/results.csv
+    python -m mvp.eval.run_scenarios --runs 5 --input my_scenarios.csv --output results_after_fix.csv
     python -m mvp.eval.run_scenarios --dry-run            # a fixed fake AI, no key and no cost
+
+An existing output file is never overwritten unless --force is given.
 
 Input columns: id, note, assumed_today (YYYY-MM-DD).
 
@@ -202,13 +204,17 @@ def write_results(rows: list[dict], path: Path) -> None:
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("--inputs", type=Path, default=DEFAULT_INPUT)
-    parser.add_argument("--out", type=Path, default=DEFAULT_OUTPUT)
+    parser.add_argument("--input", "--inputs", dest="inputs", type=Path, default=DEFAULT_INPUT, help="scenarios CSV")
+    parser.add_argument("--output", "--out", dest="out", type=Path, default=DEFAULT_OUTPUT, help="results CSV")
+    parser.add_argument("--force", action="store_true", help="allow overwriting an existing output file")
     parser.add_argument("--runs", type=int, default=3, help="how many times to run each scenario (default 3)")
     parser.add_argument("--dry-run", action="store_true", help="use a fixed fake AI: no key, no cost")
     args = parser.parse_args(argv)
     if not args.dry_run and not (os.environ.get("CLAUDE_API_KEY") or os.environ.get("ANTHROPIC_API_KEY")):
         print("No API key in the environment (CLAUDE_API_KEY). Set it, or use --dry-run.", file=sys.stderr)
+        return 2
+    if args.out.exists() and not args.force:
+        print(f"{args.out} already exists. Choose another --output, or pass --force to overwrite it.", file=sys.stderr)
         return 2
     if not args.inputs.exists():
         print(f"Inputs file not found: {args.inputs}", file=sys.stderr)

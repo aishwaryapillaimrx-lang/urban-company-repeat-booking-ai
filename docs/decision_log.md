@@ -932,3 +932,18 @@ the refusal path, so a stand-in client cannot hide this again.
 **What I still do not know.** Whether the model accepts temperature 0 or refuses it. If it refuses, answers are not
 forced to be steady, and I should measure consistency with `mvp/tools/consistency.py` instead of assuming it.
 
+## D26. Keep the before-fix evaluation results, and make the runner safe to rerun
+
+**What changed.** I am about to change six behaviours of the advisor (D27 to D32). So that I can compare before and
+after, I kept the current results as `results_baseline_2026-12-11.csv` (my main scenario set) and
+`results_holdout_before_fixes_2026-12-11.csv` (the holdout set), and committed the two input files with them. The
+runner now takes `--input` and `--output` (the old `--inputs` and `--out` still work) and refuses to overwrite an
+existing output file unless `--force` is given. `results.csv` is now git-ignored as the scratch file, as are Excel lock
+files (`~$*`). Dated or labelled `results_*.csv` files stay tracked.
+
+**Why.** The scratch `results.csv` gets overwritten on every run, so without a copy the before picture would be gone
+the first time I reran it. Refusing to overwrite by default stops me losing a labelled result by accident.
+
+**Rule for the fixes.** I fix each behaviour by a general rule, with my own invented test notes, and I run the real
+scenario sets myself, so the tests cannot quietly tune the advisor to the scenarios.
+
