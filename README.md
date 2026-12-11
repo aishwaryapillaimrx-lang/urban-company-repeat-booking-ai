@@ -95,6 +95,7 @@ python -m mvp.eval.run_scenarios --input mvp/eval/mvp_scenario_inputs.csv --outp
 The first command uses a fake model and costs nothing. The second calls the real model.
 
 Rebuilding the engine data from scratch needs `requirements-prep.txt` and a private `.env` with API keys. That file is never committed. `.env.example` lists the names.
+The embedding vectors are not committed; `discovery_engine/cluster/embed.py` regenerates them.
 
 ## Configuration
 

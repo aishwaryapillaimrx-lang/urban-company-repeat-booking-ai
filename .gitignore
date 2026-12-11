@@ -30,6 +30,8 @@ tempCodeRunnerFile.py
 /logs/
 mvp/logs/
 /discovery_engine/data/raw/
+/discovery_engine/data/embeddings/vectors.jsonl
+/discovery_engine/data/embeddings/vectors.npy
 /uc_app_store_india_*.xlsx
 docs/uc_app_store_india_*.xlsx
 *.bak
