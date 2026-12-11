@@ -23,6 +23,7 @@ from mvp.logic.timewords import TimeRef, resolve_time_phrases, resolved_block
 
 MODEL = "claude-haiku-5-5"
 TEMPERATURE = 0
+_temperature_accepted = True  # set to False the first time the model refuses a temperature setting
 MAX_INPUT_CHARS = 800
 MAX_NEEDS = 8
 WINDOW_DAYS = 90
@@ -264,12 +265,19 @@ def _call_once(note: str, today: date, cycles: dict) -> dict:
             tool_choice={"type": "tool", "name": TOOL["name"]},
             messages=[{"role": "user", "content": note}],
         )
-        try:
-            response = client.messages.create(temperature=TEMPERATURE, **args)  # as steady as the setting allows
-        except anthropic.BadRequestError as exc:
-            if "temperature" not in str(exc).lower():
-                raise
-            response = client.messages.create(**args)  # this model does not accept a temperature setting
+        global _temperature_accepted
+        if _temperature_accepted:
+            try:
+                # The current SDK has no temperature argument, so it is sent in the request body. If the model
+                # refuses it, remember that and carry on without it, so every later call works.
+                response = client.messages.create(extra_body={"temperature": TEMPERATURE}, **args)
+            except anthropic.BadRequestError as exc:
+                if "temperature" not in str(exc).lower():
+                    raise
+                _temperature_accepted = False
+                response = client.messages.create(**args)
+        else:
+            response = client.messages.create(**args)
         for block in response.content:
             if getattr(block, "type", "") == "tool_use":
                 return dict(block.input)

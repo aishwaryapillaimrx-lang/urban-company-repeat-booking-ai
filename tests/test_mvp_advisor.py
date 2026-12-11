@@ -812,7 +812,7 @@ def test_the_real_call_has_a_time_limit_one_attempt_and_temperature_zero(monkeyp
     except advisor.ModelError as exc:
         assert exc.kind == "timeout"
     assert seen["client"]["timeout"] <= 30 and seen["client"]["max_retries"] == 0
-    assert seen["create"]["temperature"] == 0
+    assert seen["create"]["extra_body"] == {"temperature": 0} and "temperature" not in seen["create"]
 
 
 def test_consistency_summary_reports_how_often_each_decision_repeats():
@@ -949,3 +949,46 @@ def test_the_page_shows_the_busy_and_limit_messages(tmp_path, monkeypatch):
         at = AppTest.from_file(str(ROOT / "mvp" / "app" / "mvp_app.py"), default_timeout=60).run()
         at.button[0].click().run()
         assert not at.exception and [w.value for w in at.warning] == [message]
+
+
+def test_a_model_that_refuses_temperature_is_called_again_without_it_and_remembered(monkeypatch):
+    import types
+
+    import anthropic
+
+    class BadRequestError(anthropic.BadRequestError):
+        def __init__(self):
+            Exception.__init__(self, "temperature is not supported for this model")
+
+    calls = []
+    good = types.SimpleNamespace(content=[types.SimpleNamespace(type="tool_use", input={"off_topic": True, "needs": []})])
+
+    class Messages:
+        def create(self, **kw):
+            calls.append(kw)
+            if "extra_body" in kw:
+                raise BadRequestError()
+            return good
+
+    class Client:
+        def __init__(self, **kw):
+            self.messages = Messages()
+
+    monkeypatch.setattr(anthropic, "Anthropic", Client)
+    monkeypatch.setenv("CLAUDE_API_KEY", "k")
+    monkeypatch.setattr(advisor, "_temperature_accepted", True)
+    assert advisor.call_model("n", TODAY2, {}) == {"off_topic": True, "needs": []}
+    assert len(calls) == 2 and "extra_body" not in calls[1]
+    advisor.call_model("n", TODAY2, {})
+    assert len(calls) == 3 and "extra_body" not in calls[2]  # remembered: no second wasted attempt
+
+
+def test_the_real_sdk_accepts_the_arguments_the_app_sends():
+    """The installed SDK has no temperature argument, which once made every live call fail with a TypeError."""
+    import inspect
+
+    import anthropic
+
+    params = inspect.signature(anthropic.resources.messages.Messages.create).parameters
+    for name in ("model", "max_tokens", "system", "tools", "tool_choice", "messages", "extra_body"):
+        assert name in params, name

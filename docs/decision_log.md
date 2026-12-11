@@ -915,3 +915,20 @@ leak, and it can flag a harmless match such as a building name that is also an o
 **Not done.** I did not open the inputs file or run it against the real model; the tests cover the dry run, the CSV
 format, error rows and the check. `results.csv` is not git-ignored, so I should decide whether to commit it.
 
+## D25. Fix: every live model call was failing because of the temperature setting
+
+**What happened.** My first real run of the scenario runner (D24) made 63 calls and all 63 failed. The results file
+showed `TypeError` on every row, which is the error class the D23 log line is meant to give me. The cause was my D22
+change: I passed `temperature=0` straight to the SDK, but the installed SDK (2.20.0) has no temperature argument, so
+the call failed before it was sent. The tests missed it because they used a stand-in client that accepts any
+argument. This also means the deployed MVP would have failed on every request since D22, so I must not leave that
+version deployed.
+
+**Fix.** The temperature is now sent in the request body. If the model refuses it (a 400 that names temperature), the
+call is repeated once without it, and the app remembers the refusal so later calls do not waste an attempt. Either way
+the call goes through. I added a test that checks the installed SDK accepts every argument the app sends, and one for
+the refusal path, so a stand-in client cannot hide this again.
+
+**What I still do not know.** Whether the model accepts temperature 0 or refuses it. If it refuses, answers are not
+forced to be steady, and I should measure consistency with `mvp/tools/consistency.py` instead of assuming it.
+
