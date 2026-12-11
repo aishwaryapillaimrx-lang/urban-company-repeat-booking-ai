@@ -1549,7 +1549,7 @@ model call and no plan; a chosen example still stops at a daily cap of zero when
 
 ## D53. Repo cleanup: folders, requirements, docs voice, comments (2026-12-12)
 
-**What.** Dated and round results moved to `mvp/eval/runs/` with a README that lists every run and score. The duplicate `holdout_results.csv` was deleted after an identical hash check. `deck/deck.md` became `docs/deck_notes.md`, and `implementation.md` became `docs/engine_build_plan.md` with a note that it is historical. `requirements.txt` now lists everything needed to run the engine, the MVP and the tests; Render still installs only `requirements-engine.txt` and `requirements-mvp.txt`. The README was rewritten, `docs/mvp_plan.md` now marks each feature built or not built, and the docs were put in one voice. Comments in the code were cut to the ones that explain why.
+**What.** Dated and round results moved to `mvp/eval/runs/` with a README that lists every run and score. The duplicate holdout results file was deleted after an identical hash check. The deck notes moved to `docs/deck_notes.md`, and the first build plan moved to `docs/engine_build_plan.md` with a note that it is historical. `requirements.txt` now lists everything needed to run the engine, the MVP and the tests; Render still installs only `requirements-engine.txt` and `requirements-mvp.txt`. The README was rewritten, `docs/mvp_plan.md` now marks each feature built or not built, and the docs were put in one voice. Comments in the code were cut to the ones that explain why.
 
 **Why.** A reader should find the results, the plan and the run commands without asking me. The README states only what I checked.
 
