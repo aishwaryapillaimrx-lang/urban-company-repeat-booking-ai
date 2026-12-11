@@ -154,6 +154,7 @@ Rules you must follow:
 9. Every occasion in the note (guests, a festival, a move) gets its own card of type "occasion". Never fold an occasion into another need's reason.
 10. Do not put dates or month names in a reason unless they are the reminder date. Never call something overdue unless the decision is nudge_now.
 11. A one-off want is never given a cycle or a typical interval. If the note ties it to an occasion or a deadline date, set before_occasion, occasion_name and do_by as in rule 6 (or next_need_date with date_from_note true for a stated date); otherwise leave them empty. The app decides the rest.
+12b. For every occasion, also give "occasion_label": a short noun phrase of two to four words with no dates and no brackets, such as "the festival", "your guests' visit" or "the New Year party". The app builds its questions from this label. If the note says a service is wanted before an occasion but gives no date for it, still report the occasion (next_need_date null) and link the service with before_occasion true.
 12a. Every need and every occasion needs "evidence": the exact words from the person's note that support it, copied letter for letter in the note's own language and script (Hindi stays in Devanagari, Hinglish stays Hinglish), short, at most about 12 words. Never translate it, never paraphrase it, never write evidence for something the note does not say. If the note says a service was done but not when ("had a deep clean sometime this year"), still report the need, with last_service_date null and last_done_unclear true.
 12. Create a need only for something the note names. "Pest control did the kitchen and bathrooms" is one pest-control need, not three. Occasions (guests, a festival, a move) are cards of their own: never give an occasion a reminder of its own.
 12b. If the person says how often they have a service done ("every two weeks", "monthly", "har do hafte", "हर महीने"), quote those exact words in own_cycle_phrase for that need and report last_service_date as usual. Do not work out the next date yourself. On an occasion's card, "suggested_services" may list up to three useful services that the note did NOT mention (for example a deep clean before guests). Never list a service the note already mentions. Otherwise leave it empty.
@@ -198,6 +199,7 @@ TOOL = {
                         "assumption": {"type": ["string", "null"]},
                         "before_occasion": {"type": "boolean"},
                         "occasion_name": {"type": ["string", "null"]},
+                        "occasion_label": {"type": ["string", "null"]},
                         "do_by": {"type": ["string", "null"]},
                         "suggested_services": {"type": "array", "items": {"type": "string"}, "maxItems": 3},
                         "defer_until": {"type": ["string", "null"]},
@@ -328,6 +330,7 @@ class Need:
     assumed_date: date | None = None
     # A link to an occasion named in the same note ("worth doing before it, by roughly this date").
     occasion: str | None = None
+    occasion_label: str | None = None  # a short noun phrase for the occasion ("the festival"), used in questions and reasons
     occasion_date: date | None = None
     do_by: date | None = None
     # Services the note did not mention, offered on an occasion's card; and a "can this wait?" question on a linked need.
@@ -437,9 +440,12 @@ def parse_plan(
             "assumed_date": _date(item.get("assumed_date")),
             "assumption": _clean(item.get("assumption")),
         }
+        if need.type == "occasion":
+            need.occasion_label = rules.tidy_label(_clean(item.get("occasion_label"), 60)) or None
         raw_extras = item.get("suggested_services")
         if need.type == "occasion" and isinstance(raw_extras, list):
-            need.suggested_services = [_clean(s, 60) for s in raw_extras[:6] if isinstance(s, str) and _clean(s, 60)]
+            tidy = [rules.tidy_service(_clean(s, 60)) for s in raw_extras[:6] if isinstance(s, str)]
+            need.suggested_services = [t for t in tidy if t]
         parsed.append((need, extra))
     stats = stats if stats is not None else {}
     parsed = _keep_evidenced(parsed, note, cycles, stats)  # a need with no evidence in the note is dropped
@@ -457,6 +463,8 @@ def parse_plan(
         _apply_wait_answers(need, extra, answers or [], occasions, today)
     _finish_occasions(needs, cycles, note)
     situation = _situation_card(needs, note)
+    if not situation:
+        _ask_occasion_date(needs, parsed, today)
     if forgetful:
         needs.append(_forgetful_card())
     if not needs and not raw.get("off_topic"):
@@ -494,8 +502,14 @@ def _situation_card(needs: list[Need], note: str) -> bool:
     """A note that says I have just moved in, or just finished a renovation, and names nothing to schedule gets
     one question about my priorities instead of a skip. Returns True if the card was made."""
     kind = rules.situation(note)
-    if not kind or any(n.type != "occasion" for n in needs):
+    if not kind:
         return False
+    others = [n for n in needs if n.type != "occasion"]
+    # A one-off that is only skipped ("nothing to schedule") does not outrank a clear need for priorities.
+    if any(not (n.type == "one_off" and n.decision == "skip") for n in others):
+        return False
+    for n in others:
+        needs.remove(n)
     card = next((n for n in needs if n.type == "occasion"), None)
     if card is None:
         card = Need(need=rules.SITUATION_NAMES[kind], type="occasion", decision="ask_followup", reason="", confidence="low")
@@ -581,6 +595,37 @@ def _last_done_is_odd(need: Need, x: dict, today: date) -> bool:
     """A last-done date in the future, or more than three years back, is not believed: it is asked about instead."""
     dates = [d for d in (need.last_service_date, x["last_early"], x["last_late"]) if d is not None]
     return any(d > today or (today - d).days > MAX_LAST_DONE_DAYS for d in dates)
+
+
+def _ask_occasion_date(needs: list[Need], parsed: list, today: date) -> None:
+    """A service wanted before an occasion the note gives no date for cannot be timed yet. One question, on the
+    occasion's card: when is it? The services tied to it wait, with no question of their own."""
+    undated = [n for n in needs if n.type == "occasion" and not (n.next_need_date and n.next_need_date >= today)]
+    if not undated:
+        return
+    asked = set()
+    for need, x in parsed:
+        if need.type not in ("cycle", "one_off") or not x["before_occasion"] or need.occasion:
+            continue
+        name = (x["occasion_name"] or "").lower()
+        occ = next((o for o in undated if name and (name in o.need.lower() or o.need.lower() in name)), undated[0])
+        phrase = _phrase(occ.need, occ.occasion_label)
+        need.decision, need.nudge_date, need.due_on, need.next_need_date, need.do_by = "ask_followup", None, None, None, None
+        need.followup_question, need.can_wait_question, need.reason_locked = None, None, True
+        need.occasion, need.occasion_label, need.occasion_date = occ.need, occ.occasion_label, None
+        need.reason = f"The timing depends on when {phrase} is, which your note doesn't say."
+        need.assumed, need.assumed_decision, need.assumed_date, need.assumption = False, None, None, None
+        asked.add(id(occ))
+    for occ in undated:
+        if id(occ) not in asked:
+            continue
+        phrase = _phrase(occ.need, occ.occasion_label)
+        occ.decision, occ.nudge_date, occ.due_on, occ.reason_locked = "ask_followup", None, None, True
+        occ.followup_question = f"When is {phrase}?"
+        occ.reason = "I need the date to time the services you want done before it."
+        occ.assumed, occ.assumed_decision, occ.assumed_date = True, "skip", None
+        occ.assumption = "Assuming nothing is urgent until you tell me when it is."
+        occ.suggested_services = []
 
 
 def _drop_habits(parsed: list, stats: dict) -> tuple[list, bool]:
@@ -848,7 +893,7 @@ def _rebuilt_reason(need: Need, today: date) -> str:
     if need.decision == "nudge_later" and need.nudge_date:
         d = format_date(need.nudge_date)
         if need.occasion and need.occasion_date:
-            return f"Worth doing before {rules.occasion_phrase(need.occasion)} on {format_date(need.occasion_date)}, so the reminder is set for {d}."
+            return f"Worth doing before {_phrase(need.occasion, need.occasion_label)} on {format_date(need.occasion_date)}, so the reminder is set for {d}."
         return f"Based on the date in your note, the reminder is set for {d}."
     if need.decision == "nudge_now":
         if need.due_on is not None and need.due_on < today:
@@ -884,14 +929,19 @@ def occasion_questions(occasion: Need, needs: list[Need]) -> list[str]:
     A service that is already a need in the plan is never asked about: it has its own card.
     """
     return [
-        f"Do you want {ask} before {rules.occasion_phrase(occasion.need)}?"
+        f"Do you want {ask} before {_phrase(occasion.need, occasion.occasion_label)}?"
         for ask in occasion.suggested_services
         if not _in_plan(ask, needs)
     ]
 
 
-def _wait_question(need: Need, occ_name: str) -> str:
-    return f"Can {_lower_first(need.need)} wait until after {rules.occasion_phrase(occ_name)}?"
+def _phrase(name: str, label: str | None = None) -> str:
+    """How an occasion reads in a sentence: built from its short label when the model gave one."""
+    return rules.occasion_phrase(label or name)
+
+
+def _wait_question(need: Need, phrase: str) -> str:
+    return f"Can {_lower_first(need.need)} wait until after {phrase}?"
 
 
 _NEXT_WEEK = re.compile(r"\bnot (?:this|the) week\b|\bnext week\b", re.I)
@@ -928,7 +978,7 @@ def _apply_wait_answers(need: Need, x: dict, answers: list, occasions: list[Need
         if not (q.startswith("can ") and "wait until after" in q and (mine in q or _lower_first(need.need).lower() in q)):
             continue
         tail = q.split("wait until after", 1)[1].strip(" ?")
-        occ = next((o for o in occasions if tail and rules.occasion_phrase(o.need).lower() == tail), None)
+        occ = next((o for o in occasions if tail and _phrase(o.need, o.occasion_label).lower() == tail), None)
         occ = occ or next((o for o in occasions if tail and (tail in o.need.lower() or o.need.lower() in tail)), None)
         occ_date = occ.next_need_date if occ else need.occasion_date
         when = wait_date(answer, occ_date, x.get("defer_until"), today)
@@ -1006,7 +1056,7 @@ def _apply_rules(need: Need, x: dict, occasions: list[Need], today: date, cycles
         occ = _pick_occasion(x["occasion_name"], occasions)
         if occ is not None:
             linked = True
-            need.occasion, need.occasion_date = occ.need, occ.next_need_date
+            need.occasion, need.occasion_date, need.occasion_label = occ.need, occ.next_need_date, occ.occasion_label
             by = x["do_by"]
             need.do_by = by if by and today <= by <= occ.next_need_date else occ.next_need_date
             keep_date = need.decision == "nudge_later" and need.nudge_date and today < need.nudge_date <= need.do_by
@@ -1016,7 +1066,7 @@ def _apply_rules(need: Need, x: dict, occasions: list[Need], today: date, cycles
             last = need.last_service_date or x["last_late"]
             own_due = _due_date(entry, last, today) if entry and last else None
             if own_due is None or own_due > today:  # if it is overdue anyway, waiting is not an option worth asking
-                need.can_wait_question = _wait_question(need, occ.need)
+                need.can_wait_question = _wait_question(need, _phrase(occ.need, occ.occasion_label))
 
     # Rule: never invent a service cycle. Without an entry in services_cycles.json, no date may be guessed.
     if need.type == "cycle":
@@ -1070,7 +1120,7 @@ def _apply_rules(need: Need, x: dict, occasions: list[Need], today: date, cycles
         need.reason, need.reason_locked = _basis_reason(need, today), True
     elif linked and need.occasion and need.occasion_date and need.decision in ("nudge_now", "nudge_later"):
         # A service tied to an occasion: the reason says so, in the code's words.
-        phrase, day = rules.occasion_phrase(need.occasion), format_date(need.occasion_date)
+        phrase, day = _phrase(need.occasion, need.occasion_label), format_date(need.occasion_date)
         need.reason_locked = True
         need.reason = (f"Worth doing before {phrase} on {day}, so the reminder is set for {format_date(need.nudge_date)}."
                        if need.decision == "nudge_later" and need.nudge_date else f"Worth doing before {phrase} on {day}, so book soon.")
@@ -1104,12 +1154,12 @@ def _apply_one_off(need: Need, x: dict, occasions: list[Need], today: date) -> N
     occ = _pick_occasion(x["occasion_name"], occasions) if x["before_occasion"] else None
     stated = need.next_need_date if x["date_from_note"] and need.next_need_date and need.next_need_date >= today else None
     if occ is not None:
-        need.occasion, need.occasion_date = occ.need, occ.next_need_date
+        need.occasion, need.occasion_date, need.occasion_label = occ.need, occ.next_need_date, occ.occasion_label
         by = x["do_by"]
         need.do_by = by if by and today <= by <= occ.next_need_date else occ.next_need_date
         need.decision = "nudge_now"
-        need.can_wait_question = _wait_question(need, occ.need)
-        need.reason = f"You want this done before {rules.occasion_phrase(occ.need)} on {format_date(occ.next_need_date)}, so book soon."
+        need.can_wait_question = _wait_question(need, _phrase(occ.need, occ.occasion_label))
+        need.reason = f"You want this done before {_phrase(occ.need, occ.occasion_label)} on {format_date(occ.next_need_date)}, so book soon."
     elif stated is not None or (x["do_by"] and x["do_by"] >= today):
         by = stated or x["do_by"]
         need.next_need_date, need.do_by, need.decision = by, by, "nudge_now"

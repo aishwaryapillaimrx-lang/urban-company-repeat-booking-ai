@@ -317,7 +317,7 @@ def occasion_named(note: str, name: str) -> bool:
 
 def occasion_phrase(name: str) -> str:
     """The occasion as it reads after 'before' or 'until after': 'the relatives visit', 'Diwali', 'the New Year party'."""
-    low = " ".join((name or "").strip().lower().split())
+    low = " ".join(tidy_label(name).lower().split())
     if not low:
         return "the occasion"
     m = re.match(r"^(?P<who>.+?)\s+(?P<verb>coming over|visiting|coming|arriving|staying)$", low)
@@ -327,7 +327,7 @@ def occasion_phrase(name: str) -> str:
         if proper in low:
             text = low.replace(proper, proper.title())
             return text if text == proper.title() else ("the " + text if not text.split()[0] in ("a", "an", "the", "my", "our") else text)
-    if low.split()[0] in ("moving", "renovating", "shifting", "the", "a", "an", "my", "our", "her", "his", "their"):
+    if low.split()[0] in ("moving", "renovating", "shifting", "the", "a", "an", "my", "our", "your", "her", "his", "their"):
         return low
     return "the " + low
 
@@ -349,18 +349,20 @@ def with_article(phrase: str) -> str:
 
 
 # ---------------------------------------------------------------- a new home or a finished renovation
-SITUATION_NAMES = {"new_home": "Settling into a new home", "renovation": "After the renovation"}
+SITUATION_NAMES = {"new_home": "Settling into a new home", "renovation": "After the renovation", "not_sure": "Getting started"}
 SITUATION_REASONS = {
+    "not_sure": "You aren't sure what needs doing, so I'd like to know where to start before suggesting anything.",
     "new_home": "You've just moved in, so I'd like to know what matters most before suggesting anything.",
     "renovation": "Your renovation has just finished, so I'd like to know what matters most before suggesting anything.",
 }
 SITUATION_QUESTION = {
+    "not_sure": "What would you like help with first: cleaning, pest control, a repair, or something else?",
     "new_home": "What matters most to get sorted first in your new home: a deep clean, pest control, or something else?",
     "renovation": "What matters most to get sorted first after the renovation: a deep clean, pest control, or something else?",
 }
 _JUST_MOVED = re.compile(
     r"\b(?:just|recently|newly)\s+(?:moved|shifted)\b|\b(?:moved|shifted)\s+(?:in|into)\s+(?:a|my|our|the)?\s*new\b"
-    r"|\bmoved\s+in\s+(?:yesterday|today|last\s+week|this\s+week|recently)\b|\bnew\s+(?:home|flat|house|apartment)\b",
+    r"|\bmoved\s+in\s+(?:yesterday|today|last\s+week|this\s+week|recently)\b|\bnew\s+(?:home|flat|house|apartment)\b|\bnaye?\s+(?:ghar|flat|makaan)\b|नए\s+(?:घर|फ्लैट|मकान)",
     re.I,
 )
 _JUST_RENOVATED = re.compile(
@@ -376,6 +378,8 @@ def situation(note: str) -> str | None:
         return "renovation"
     if _JUST_MOVED.search(note or ""):
         return "new_home"
+    if _NOT_SURE.search(note or ""):
+        return "not_sure"
     return None
 
 
@@ -514,3 +518,45 @@ def pick_year(month: int, day: int, today, future: bool):
             return d
         year += step
     return None
+
+
+# ---------------------------------------------------------------- tidy occasion labels and service names (D36)
+_MONTH_WORDS = "january|february|march|april|may|june|july|august|september|october|november|december|jan|feb|mar|apr|jun|jul|aug|sept|sep|oct|nov|dec"
+_DATE_BITS = re.compile(
+    rf"\b(?:on|from|by|around|at|till|until)?\s*(?:the\s+)?\d{{1,2}}(?:st|nd|rd|th)?(?:\s+(?:of\s+)?(?:{_MONTH_WORDS}))?\b"
+    rf"|\b(?:on|from|by|around|at)?\s*(?:{_MONTH_WORDS})\s+\d{{1,2}}(?:st|nd|rd|th)?\b",
+    re.I,
+)
+_TAIL = re.compile(r"\s+\b(?:before|ahead\s+of|prior\s+to|for|until|till|after)\b.*$", re.I)
+
+
+def tidy_label(text: str) -> str:
+    """An occasion label with no brackets, dates or repeated words: "relatives' visit (guests) on the 20th" ->
+    "relatives' visit"."""
+    t = re.sub(r"\([^)]*\)|\[[^\]]*\]", " ", text or "")
+    t = _DATE_BITS.sub(" ", t)
+    t = re.sub(r"\s+\b(?:on|from|by|around|at|till|until|in)\s*$", "", " ".join(t.split()), flags=re.I)
+    seen, out = set(), []
+    for w in t.split():
+        key = w.lower().strip(".,;:")
+        if key in seen and key not in ("the", "a", "an"):
+            continue
+        seen.add(key)
+        out.append(w)
+    return " ".join(out).strip(" ,.;:-")
+
+
+def tidy_service(text: str) -> str:
+    """A suggested service name without brackets or an occasion tail: "Deep clean before the festival" -> "Deep clean"."""
+    t = re.sub(r"\([^)]*\)", " ", text or "")
+    return " ".join(_TAIL.sub("", " ".join(t.split())).split()).strip(" ,.;:-")
+
+
+_NOT_SURE = re.compile(
+    r"\b(?:(?:don'?t|do\s+not|dont)\s+(?:really\s+)?know\s+(?:what|where|which)\b[^.;]{0,30}\b(?:need|do|start|book|fix|clean)\w*"
+    r"|not\s+sure\s+(?:what|where|which)\b[^.;]{0,30}\b(?:need|do|start|book|fix|clean)\w*"
+    r"|no\s+idea\s+(?:what|where)\b[^.;]{0,30}\b(?:need|do|start)\w*"
+    r"|(?:kya|kaun\s+sa)\b[^.;]{0,25}\bpata\s+nahi\w*|samajh\s+nahi\s+aa\s+raha)"
+    r"|(?:क्या|कौन\s+सा)[^.;।]{0,25}(?:पता\s+नहीं|समझ\s+नहीं)",
+    re.I,
+)

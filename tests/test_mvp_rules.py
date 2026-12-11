@@ -622,3 +622,85 @@ def test_last_summer_and_last_winter_never_land_after_today(tmp_path):
             if n.basis:
                 assert n.basis["hi"] <= today and (today - n.basis["lo"]).days <= 365 * 3, (today, phrase)
                 assert n.due_on >= n.basis["lo"]
+
+
+# ---------------------------------------------------------------- PROBLEM D: occasions (D36)
+def test_occasion_labels_are_tidied_and_never_double_up():
+    from mvp.logic import rules
+    for label, expected in [
+        ("guests visiting on the 20th", "the guests visit"),
+        ("relatives' visit (guests)", "the relatives' visit"),
+        ("new Year party", "the New Year party"),
+        ("the New Year party (31 Dec)", "the New Year party"),
+        ("your guests' visit", "your guests' visit"),
+        ("festival festival", "the festival"),
+        ("Diwali", "Diwali"),
+    ]:
+        assert rules.occasion_phrase(label) == expected, label
+    assert rules.tidy_service("Deep clean before the festival") == "Deep clean"
+    assert rules.tidy_service("Pest control (kitchen)") == "Pest control"
+
+
+def test_the_question_is_built_from_the_short_label_with_no_doubled_phrases(tmp_path):
+    note = "The festival is on 20 December and the guests will stay. Sofa needs a clean."
+    occ = raw("Deep clean before the festival (guests visiting on the 20th)", "occasion", decision="nudge_later",
+              next_need_date="2026-12-20", date_from_note=True, occasion_label="the festival", evidence="The festival is on 20 December",
+              suggested_services=["Bathroom deep clean before the festival", "Pest control (kitchen)"])
+    sofa = raw("Sofa deep clean", service_key="sofa_deep_clean", before_occasion=True, occasion_name=occ["need"],
+               evidence="Sofa needs a clean", do_by="2026-12-19")
+    r = run(note, [occ, sofa], tmp_path, cycles=REAL)
+    card = [n for n in r.needs if n.type == "occasion"][0]
+    qs = advisor.occasion_questions(card, r.needs)
+    assert qs and all(q.endswith("before the festival?") for q in qs), qs
+    assert qs[0] == "Do you want a bathroom deep clean before the festival?"
+    text = " ".join(qs + [n.reason or "" for n in r.needs] + [n.can_wait_question or "" for n in r.needs])
+    for bad in ("before the deep clean", "before the guests visiting", "(guests)", "before before", "new Year"):
+        assert bad not in text, bad
+    assert "before the festival on 20 Dec 2026" in [n for n in r.needs if n.need == "Sofa deep clean"][0].reason
+
+
+def test_a_service_before_an_occasion_with_no_date_asks_when_the_occasion_is(tmp_path):
+    cases = [
+        ("Guests are coming and I want the sofa cleaned before they arrive.", "Sofa ki safai", "your guests' visit",
+         "I want the sofa cleaned before they arrive", "When is your guests' visit?"),
+        ("Diwali se pehle sofa ki safai karwani hai.", "Sofa deep clean", "Diwali", "Diwali se pehle sofa ki safai karwani hai", "When is Diwali?"),
+        ("शादी से पहले सोफे की सफाई करवानी है।", "Sofa deep clean", "the wedding", "शादी से पहले सोफे की सफाई करवानी है", "When is the wedding?"),
+    ]
+    for note, svc, label, ev, question in cases:
+        occ = raw("Occasion", "occasion", decision="skip", occasion_label=label, evidence=ev)
+        one = raw(svc, "one_off", decision="skip", before_occasion=True, occasion_name="Occasion", evidence=ev)
+        r = run(note, [occ, one], tmp_path, cycles=REAL)
+        asks = [n for n in r.needs if n.followup_question]
+        assert [n.followup_question for n in asks] == [question], note  # one question only
+        assert all(n.decision == "ask_followup" for n in r.needs), note
+        assert asks[0].type == "occasion"
+
+
+def test_a_service_before_an_occasion_with_a_date_keeps_the_occasion_as_its_deadline(tmp_path):
+    note = "My cousins visit on 20 December and the sofa needs a clean before that."
+    occ = raw("Cousins visiting", "occasion", next_need_date="2026-12-20", date_from_note=True, occasion_label="your cousins' visit",
+              evidence="My cousins visit on 20 December")
+    sofa = raw("Sofa deep clean", service_key="sofa_deep_clean", before_occasion=True, occasion_name="Cousins visiting",
+               evidence="the sofa needs a clean")
+    r = run(note, [occ, sofa], tmp_path, cycles=REAL)
+    s = [n for n in r.needs if n.need == "Sofa deep clean"][0]
+    assert s.decision == "nudge_now" and s.do_by == date(2026, 12, 20) and "your cousins' visit" in s.reason
+    assert not any(n.decision == "ask_followup" for n in r.needs)
+
+
+def test_just_moved_in_or_not_knowing_what_to_do_gives_one_priorities_question(tmp_path):
+    cases = [
+        ("We just moved into a new flat and the cabinet door needs organising.", "just moved into a new flat"),
+        ("Hum naye ghar mein shift hue hain, almari ka kaam karwana hai.", "naye ghar mein shift hue hain"),
+        ("हम नए घर में आए हैं, अलमारी ठीक करवानी है।", "नए घर में आए हैं"),
+        ("I don't know what needs doing at home, the shelf could be tidied.", "don't know what needs doing at home"),
+    ]
+    for note, ev in cases:
+        one = raw("Tidy the shelf", "one_off", decision="skip", evidence=ev)
+        r = run(note, [one], tmp_path, cycles=REAL)
+        assert len(r.needs) == 1 and r.needs[0].decision == "ask_followup", note
+        assert r.needs[0].followup_question.count("?") == 1 and r.needs[0].type == "occasion", note
+    # a specific one-off job with no deadline and no such wording is still skipped
+    plain = run("The shelf in the hall could be tidied one day.", [raw("Tidy the shelf", "one_off", decision="skip",
+                evidence="shelf in the hall could be tidied")], tmp_path, cycles=REAL)
+    assert plain.needs[0].decision == "skip"

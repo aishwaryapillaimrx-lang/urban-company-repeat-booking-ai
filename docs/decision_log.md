@@ -1169,3 +1169,27 @@ an own cycle with a future date; a floor on the due date; "last summer" and "las
 
 **Not done.** A date with a month only ("in March") still uses the earlier time-word rules (D14), and a yearless date
 whose day and month the model got wrong is left as the model gave it.
+
+
+## D36. Occasion wording from a short label, an undated occasion asks when, and priorities beat a skipped one-off
+
+**What.**
+- The model gives each occasion a short label (two to four words, such as "the festival", "your guests' visit", "the New
+  Year party"). The code builds every question and reason from it: "Do you want a bathroom deep clean before the
+  festival?". Brackets, dates and repeated words are stripped, festival names get their capitals, and suggested service
+  names lose tails such as "before the festival". So "before the deep clean before the festival", "before the guests
+  visiting on the 20th" and "relatives' visit (guests)" cannot appear.
+- A service wanted before an occasion that has no date is not skipped. The occasion card asks one question, "When is
+  <the occasion>?", and the services tied to it wait with no question of their own. With a date, the occasion is still
+  the deadline, as before.
+- Just moved in, a finished renovation, or "I don't know what needs doing" (English, Hinglish, Hindi) gives one priorities
+  question, even when the note has a one-off want that would only be skipped. A one-off is skipped only when it is a
+  specific named job with no deadline and none of this wording.
+
+**Why.** The old wording was built from whatever name the model gave, so it doubled up; and a skipped card is a poor answer
+to someone who has just said they do not know where to start or when their event is.
+
+**Test.** Label tidying, undated occasions in three languages, a dated occasion unchanged, and the priorities card with a
+skippable one-off in all three languages plus a plain one-off still skipped.
+
+**Not done.** The label depends on the model; with none, the old name-based wording is used, tidied by the same rules.
