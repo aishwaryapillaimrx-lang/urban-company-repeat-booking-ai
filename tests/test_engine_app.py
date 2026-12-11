@@ -102,7 +102,7 @@ def test_deck_material_files_exist_and_carry_the_key_facts():
     files = {n: (folder / n).read_text(encoding="utf-8") for n in names}
     assert "| Result |" in files["interviews_to_test.md"]
     log = files["evidence_log_material.md"]
-    assert "133 of 160" in log and "2,130" in log and "55-60%" in log and "To do" in log
+    assert "133 of 160" in log and "2,130" in log and "55-60%" in log and "16 of 20" in log
     assert "Check · hand-label accuracy" in log and "Customers (share of labelled comments)" in log
     assert "3,413 comments" in files["engine_how_it_works.md"]
     assert "Metric breakdown" in files["metric_breakdown.md"] or "what has to be true" in files["metric_breakdown.md"].lower()
