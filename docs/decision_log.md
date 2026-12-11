@@ -807,3 +807,9 @@ error box or details.
 **Limits.** The daily counter and the request log are files on Render's temporary disk, so a restart or
 redeploy resets them. Free services sleep when idle. The cap is global, not per person. The live model has not
 yet been run through the deployed page.
+
+**Follow-up to D20: daily cap raised to 300.** I raised `MVP_DAILY_LIMIT` from 100 to 300 in the Render dashboard.
+`render.yaml` now says 300 too, because a Blueprint sync re-applies the file's value and would otherwise reset the
+dashboard setting to 100. The code's own default is still 100 and applies only when the variable is not set. At
+300 requests a day, every plan or update is one Anthropic request, so the spending limit on the Anthropic account
+matters more.

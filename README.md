@@ -55,7 +55,7 @@ mvp/          the need-timing advisor (its own requirements: requirements-mvp.tx
 - **`uc-discovery-engine`** installs only `requirements-engine.txt` (streamlit, pandas, altair), sets only
   `PYTHON_VERSION`, and needs no secrets, because it uses plain keyword search rather than an LLM or embeddings.
 - **`uc-repeat-booking-mvp`** installs `requirements-mvp.txt` and needs a secret `CLAUDE_API_KEY`, entered in the
-  Render dashboard and never kept in the repo. `MVP_DAILY_LIMIT` (100) caps AI requests per day; the counter
+  Render dashboard and never kept in the repo. `MVP_DAILY_LIMIT` (300) caps AI requests per day; the counter
   lives on Render's temporary disk, so a restart or redeploy resets it.
 
 Free services sleep after inactivity, so the first visit can take about a minute. See D15 and D20 in the
