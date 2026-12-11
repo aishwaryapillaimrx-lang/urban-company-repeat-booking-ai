@@ -46,7 +46,9 @@ def nice_date(d: date) -> str:  # "1 Feb 2027", the same format everywhere
     return advisor.format_date(d)
 
 
-def decision_text(decision: str, when: date | None) -> str:
+def decision_text(decision: str, when: date | None, need: advisor.Need | None = None) -> str:
+    if need is not None and need.type == "occasion" and decision == "skip":
+        return "Skip - covered by the services above"  # an occasion is not a service: it never says "now"
     label = DECISION_LABELS[decision][0]
     return f"{label}: {nice_date(when)}" if decision == "nudge_later" and when else label
 
@@ -63,7 +65,7 @@ def show_card(need: advisor.Need, index: int, needs: list[advisor.Need]) -> None
     label, colour = DECISION_LABELS[need.decision]
     with st.container(border=True):
         # The decision comes first.
-        st.markdown(f":{colour}-badge[{decision_text(need.decision, need.nudge_date)}]" + ("  :red-badge[Urgent]" if need.urgent else "") + ("  :gray-badge[assumed]" if need.assumed and need.decision != "ask_followup" else ""))
+        st.markdown(f":{colour}-badge[{decision_text(need.decision, need.nudge_date, need)}]" + ("  :red-badge[Urgent]" if need.urgent else "") + ("  :gray-badge[assumed]" if need.assumed and need.decision != "ask_followup" else ""))
         st.markdown(f"**{need.need}**")
         st.write(need.reason)
         if need.time_note:  # how a relative time word such as "last summer" was read

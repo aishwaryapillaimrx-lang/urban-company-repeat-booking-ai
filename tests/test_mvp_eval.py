@@ -25,8 +25,9 @@ def test_dry_run_writes_one_row_per_need_per_run_with_the_agreed_columns(tmp_pat
     monkeypatch.setattr(advisor, "LOG_DIR", tmp_path / "app_logs")  # the app's own log folder: must stay untouched
     monkeypatch.setattr(advisor, "_default_limit", advisor.DailyLimit(tmp_path / "app_count.json", 1))
     inputs, out = tmp_path / "in.csv", tmp_path / "out.csv"
-    write_inputs(inputs, [{"id": "S1", "note": "Sofa cleaned in September", "assumed_today": "2026-12-11"},
-                          {"id": "S2", "note": "Guests soon", "assumed_today": "2027-02-01"}])
+    named = "Guests are coming. Sofa deep clean, the cabinet door is broken, AC service due, the tap is dripping."
+    write_inputs(inputs, [{"id": "S1", "note": "Sofa cleaned in September. " + named, "assumed_today": "2026-12-11"},
+                          {"id": "S2", "note": named, "assumed_today": "2027-02-01"}])
     assert rs.main(["--inputs", str(inputs), "--out", str(out), "--runs", "2", "--dry-run"]) == 0  # no key needed
     rows = read(out)
     assert list(rows[0].keys()) == rs.COLUMNS
@@ -36,8 +37,8 @@ def test_dry_run_writes_one_row_per_need_per_run_with_the_agreed_columns(tmp_pat
     assert by["Sofa deep clean"]["decision"] == "now" and by["Sofa deep clean"]["category"] == "cycle"
     assert by["Fix cabinet door"]["category"] == "one-off want" and by["Fix cabinet door"]["decision"] == "now"
     assert by["Guests visiting"]["category"] == "occasion" and by["Dripping tap"]["category"] == "urgent"
-    assert "Do you want any carpet cleaning before guests visiting?" in by["Guests visiting"]["question"]
-    assert by["Fix cabinet door"]["question"] == "Can fix cabinet door wait until after guests visiting?"
+    assert "Do you want carpet cleaning before the guests visit?" in by["Guests visiting"]["question"]
+    assert by["Fix cabinet door"]["question"] == "Can fix cabinet door wait until after the guests visit?"
     ask = by["AC service"]
     assert ask["decision"] == "ask" and ask["question"] == "When was it last serviced?" and "Assuming it was a while ago." in ask["assumed"]
     assert by["Dripping tap"]["decision"] == "now" and "already happening" not in by["Dripping tap"]["reason"]
@@ -62,7 +63,7 @@ def test_today_is_taken_from_assumed_today_and_a_later_card_has_its_date(tmp_pat
         return real(note, today=today, **kw)
 
     inputs = tmp_path / "in.csv"
-    write_inputs(inputs, [{"id": "A", "note": "n", "assumed_today": "2026-12-11"}])
+    write_inputs(inputs, [{"id": "A", "note": "Sofa deep clean", "assumed_today": "2026-12-11"}])
     scenarios = rs.read_scenarios(inputs)
     original = advisor.make_plan
     advisor.make_plan = spy

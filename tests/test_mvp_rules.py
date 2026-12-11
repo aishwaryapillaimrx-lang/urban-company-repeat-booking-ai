@@ -268,3 +268,96 @@ def test_without_a_last_date_the_own_cycle_asks_for_it_and_states_an_assumption(
     n = own("We clean the kitchen every month.", "Kitchen deep clean", "kitchen_deep_clean", None, tmp_path, decision="nudge_later")
     assert n.decision == "ask_followup" and n.followup_question == "When did you last have it done?"
     assert n.assumed_decision == "nudge_now" and "Assuming it was last done a while ago" in n.assumption
+
+
+# ---------------------------------------------------------------- FIX 5: occasion cards and needs the note never named
+def test_an_occasion_never_carries_a_badge_of_its_own_and_lists_related_needs(tmp_path):
+    note = "Relatives arrive on 20 December. The couch needs a deep clean and the AC needs a service."
+    needs = [
+        raw("Relatives visiting", "occasion", decision="nudge_now", next_need_date="2026-12-20", date_from_note=True),
+        raw("Sofa deep clean", service_key="sofa_deep_clean", before_occasion=True, occasion_name="Relatives visiting",
+            do_by="2026-12-18", decision="nudge_now"),
+        raw("AC servicing", service_key="ac_servicing", decision="nudge_now", last_service_date="2026-12-01"),
+    ]
+    r = run(note, needs, tmp_path, cycles=REAL)
+    occ = [n for n in r.needs if n.type == "occasion"][0]
+    assert occ.decision == "skip" and occ.nudge_date is None  # never "now" or "later" by itself
+    assert occ.reason == "Related needs, each with its own card above: Sofa deep clean."
+    assert r.needs[-1] is occ  # the occasion comes after the services it refers to
+    sofa = [n for n in r.needs if n.need == "Sofa deep clean"][0]
+    assert sofa.decision == "nudge_now"  # the service card still has its own decision
+    for decision in ("nudge_now", "nudge_later", "ask_followup", "skip"):  # whatever the model says
+        needs[0] = raw("Relatives visiting", "occasion", decision=decision, nudge_date="2026-12-15", next_need_date="2026-12-20",
+                       followup_question="Which?" if decision == "ask_followup" else None)
+        assert [n for n in run(note, needs, tmp_path, cycles=REAL).needs if n.type == "occasion"][0].decision == "skip"
+
+
+def test_an_occasion_with_no_related_service_says_there_is_nothing_to_schedule(tmp_path):
+    occ = run("My cousins are staying with us next week.", [raw("Cousins staying", "occasion", decision="nudge_now")], tmp_path).needs[0]
+    assert occ.decision == "skip" and "nothing to schedule" in occ.reason
+
+
+def test_a_need_the_note_never_names_is_dropped_and_one_service_is_not_three(tmp_path):
+    note = "Pest control did the kitchen and bathrooms last month."
+    needs = [
+        raw("Pest control", service_key="pest_control_general", last_service_date="2026-11-10"),
+        raw("Kitchen deep clean", service_key="kitchen_deep_clean"),
+        raw("Bathroom deep clean", service_key="bathroom_deep_clean"),
+        raw("Carpet cleaning"),
+    ]
+    r = run(note, needs, tmp_path, cycles=REAL)
+    assert [n.need for n in r.needs] == ["Pest control"]
+    # three pest-control needs are one need
+    triple = [raw(f"Pest control ({room})", service_key="pest_control_general") for room in ("kitchen", "bathroom", "hall")]
+    assert len(run(note, triple, tmp_path, cycles=REAL).needs) == 1
+
+
+def test_aliases_count_as_naming_the_service_and_a_clean_request_for_a_room_is_a_need(tmp_path):
+    cases = [
+        ("The couch has stains.", "Sofa deep clean", "sofa_deep_clean"),
+        ("The air conditioner is noisy.", "AC servicing", "ac_servicing"),
+        ("Cockroaches are back in the flat.", "Pest control", "pest_control_general"),
+        ("Please clean the bathrooms properly before the weekend.", "Bathroom deep clean", "bathroom_deep_clean"),
+        ("Sofa ki safai karwani hai.", "Sofa deep clean", "sofa_deep_clean"),
+    ]
+    for note, name, key in cases:
+        assert [n.need for n in run(note, [raw(name, service_key=key)], tmp_path, cycles=REAL).needs] == [name], note
+    # an alias is a whole word: "ac" is not found inside "place" or "back"
+    assert run("This place is back to normal.", [raw("AC servicing", service_key="ac_servicing")], tmp_path, cycles=REAL).status == "off_topic"
+
+
+def test_nothing_named_in_the_note_gives_the_polite_message_and_no_cards(tmp_path):
+    r = run("It is raining and I am bored today.", [raw("Sofa deep clean", service_key="sofa_deep_clean"), raw("Guests visiting", "occasion")],
+            tmp_path, cycles=REAL)
+    assert r.status == "off_topic" and r.needs == []
+
+
+def test_occasion_grammar_and_capitalisation():
+    from mvp.logic import rules
+
+    cases = {"Relatives visiting": "the relatives visit", "Guests arriving": "the guests arrive", "New Year party": "the New Year party",
+             "new Year": "New Year", "Diwali": "Diwali", "Diwali celebrations": "the Diwali celebrations", "Moving house": "moving house",
+             "Housewarming": "the housewarming", "Party": "the party"}
+    for name, phrase in cases.items():
+        assert rules.occasion_phrase(name) == phrase, name
+    assert rules.with_article("bathroom deep clean") == "a bathroom deep clean"
+    assert rules.with_article("AC service") == "an AC service" and rules.with_article("pest control") == "pest control"
+
+
+def test_occasion_questions_use_friendly_names_never_ids_and_skip_services_already_in_the_plan(tmp_path):
+    note = "Relatives visiting on 20 December. We need the sofa deep clean done."
+    guests = raw("Relatives visiting", "occasion", next_need_date="2026-12-20", date_from_note=True,
+                 suggested_services=["bathroom_deep_clean", "sofa_deep_clean", "Pest control", "kitchen deep clean"])
+    sofa = raw("Sofa deep clean", service_key="sofa_deep_clean", before_occasion=True, occasion_name="Relatives visiting")
+    r = run(note, [guests, sofa], tmp_path, cycles=REAL)
+    occ = [n for n in r.needs if n.type == "occasion"][0]
+    qs = advisor.occasion_questions(occ, r.needs)
+    assert qs == ["Do you want a bathroom deep clean before the relatives visit?",
+                  "Do you want pest control before the relatives visit?",
+                  "Do you want a kitchen deep clean before the relatives visit?"]
+    assert not any("_" in q or "sofa" in q.lower() for q in qs)  # no raw ids, nothing already in the plan
+    # a service the note mentions is not asked about even if it has no card of its own
+    note2 = "Relatives visiting on 20 December. The kitchen deep clean was booked last week."
+    occ2 = [n for n in run(note2, [raw("Relatives visiting", "occasion", next_need_date="2026-12-20", date_from_note=True,
+                                       suggested_services=["kitchen_deep_clean", "bathroom_deep_clean"])], tmp_path, cycles=REAL).needs][0]
+    assert advisor.occasion_questions(occ2, [occ2]) == ["Do you want a bathroom deep clean before the relatives visit?"]

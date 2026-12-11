@@ -282,3 +282,66 @@ def cycle_words(days: int) -> str:
             n = days // size
             return f"every {unit}" if n == 1 else f"every {n} {unit}s"
     return "every day" if days == 1 else f"every {days} days"
+
+
+# ---------------------------------------------------------------- occasions and friendly wording
+_OCCASION_GROUPS = [
+    {"guest", "visitor", "relative", "friend", "family", "inlaw", "in-law", "parent", "cousin", "mehmaan", "rishtedar"},
+    {"move", "moving", "moved", "shift", "shifting", "shifted", "relocat", "housewarming", "possession", "tenant"},
+    {"diwali", "holi", "eid", "christmas", "navratri", "dussehra", "festival", "wedding", "shaadi", "party", "function",
+     "puja", "pooja", "celebration", "newyear", "birthday", "anniversary", "ganesh", "durga", "onam", "pongal", "lohri",
+     "baisakhi", "raksha", "bandhan", "janmashtami", "ramadan", "event", "gathering", "reception", "baby", "shower"},
+]
+_PROPER = ["raksha bandhan", "ganesh chaturthi", "durga puja", "new year", "diwali", "holi", "eid", "christmas", "navratri",
+           "dussehra", "onam", "pongal", "lohri", "baisakhi", "janmashtami", "ramadan", "easter", "thanksgiving"]
+_VERBS = {"visiting": "visit", "coming": "come", "arriving": "arrive", "staying": "stay", "coming over": "come over"}
+
+
+def occasion_named(note: str, name: str) -> bool:
+    """True if the note names this occasion: by its own words, or by a word from the same kind of occasion
+    (guests, a move, a festival or a party), so 'Relatives visiting' matches a note about 'my in-laws are coming'."""
+    if name_positions(note, name):
+        return True
+    mine = {stem(t.group()) for t in _TOKEN.finditer(normalise(name))}
+    theirs = {stem(t.group()) for t in _TOKEN.finditer(normalise(note))}
+    if "new" in mine and "year" in mine:
+        mine.add("newyear")
+    if "new" in theirs and "year" in theirs:
+        theirs.add("newyear")
+    for group in _OCCASION_GROUPS:
+        if any(_same(a, g) for a in mine for g in group) and any(_same(b, g) for b in theirs for g in group):
+            return True
+    return False
+
+
+def occasion_phrase(name: str) -> str:
+    """The occasion as it reads after 'before' or 'until after': 'the relatives visit', 'Diwali', 'the New Year party'."""
+    low = " ".join((name or "").strip().lower().split())
+    if not low:
+        return "the occasion"
+    m = re.match(r"^(?P<who>.+?)\s+(?P<verb>coming over|visiting|coming|arriving|staying)$", low)
+    if m:
+        return f"the {m.group('who')} {_VERBS[m.group('verb')]}"
+    for proper in _PROPER:
+        if proper in low:
+            text = low.replace(proper, proper.title())
+            return text if text == proper.title() else ("the " + text if not text.split()[0] in ("a", "an", "the", "my", "our") else text)
+    if low.split()[0] in ("moving", "renovating", "shifting", "the", "a", "an", "my", "our", "her", "his", "their"):
+        return low
+    return "the " + low
+
+
+def with_article(phrase: str) -> str:
+    """'bathroom deep clean' -> 'a bathroom deep clean'; mass nouns ('pest control') get none."""
+    text = phrase.strip()
+    if text and not (text.split()[0].isupper() and len(text.split()[0]) > 1):  # keep "AC", lower-case "Bathroom"
+        text = text[0].lower() + text[1:]
+    low = text.lower()
+    if not low or low.split()[0] in ("a", "an", "the", "some", "any", "my"):
+        return text
+    if re.search(r"(control|cleaning|servicing|waxing|threading|help|paint|painting|polish|polishing)$", low):
+        return text
+    first = text.split()[0]
+    initialism = first.isupper() and len(first) <= 3  # "AC" is read "ay-see": an AC service
+    an = first[0] in "AEFHILMNORSX" if initialism else low[0] in "aeiou"
+    return ("an " if an else "a ") + text

@@ -154,7 +154,8 @@ Rules you must follow:
 9. Every occasion in the note (guests, a festival, a move) gets its own card of type "occasion". Never fold an occasion into another need's reason.
 10. Do not put dates or month names in a reason unless they are the reminder date. Never call something overdue unless the decision is nudge_now.
 11. A one-off want is never given a cycle or a typical interval. If the note ties it to an occasion or a deadline date, set before_occasion, occasion_name and do_by as in rule 6 (or next_need_date with date_from_note true for a stated date); otherwise leave them empty. The app decides the rest.
-12. If the person says how often they have a service done ("every two weeks", "monthly", "har do hafte", "हर महीने"), quote those exact words in own_cycle_phrase for that need and report last_service_date as usual. Do not work out the next date yourself. On an occasion's card, "suggested_services" may list up to three useful services that the note did NOT mention (for example a deep clean before guests). Never list a service the note already mentions. Otherwise leave it empty.
+12. Create a need only for something the note names. "Pest control did the kitchen and bathrooms" is one pest-control need, not three. Occasions (guests, a festival, a move) are cards of their own: never give an occasion a reminder of its own.
+12b. If the person says how often they have a service done ("every two weeks", "monthly", "har do hafte", "हर महीने"), quote those exact words in own_cycle_phrase for that need and report last_service_date as usual. Do not work out the next date yourself. On an occasion's card, "suggested_services" may list up to three useful services that the note did NOT mention (for example a deep clean before guests). Never list a service the note already mentions. Otherwise leave it empty.
 13. Follow-up answers can change a plan. If an answer says a need can wait ("not this week", "after the guests"), set defer_until to the date it should wait until (for "after the guests", the day after the occasion) and give the need a later decision. If an answer says it cannot wait, keep the plan.
 14. Report your answer only by calling the report_needs tool."""
 
@@ -422,8 +423,9 @@ def parse_plan(
         }
         raw_extras = item.get("suggested_services")
         if need.type == "occasion" and isinstance(raw_extras, list):
-            need.suggested_services = [_clean(s, 60) for s in raw_extras[:3] if isinstance(s, str) and _clean(s, 60)]
+            need.suggested_services = [_clean(s, 60) for s in raw_extras[:6] if isinstance(s, str) and _clean(s, 60)]
         parsed.append((need, extra))
+    parsed = _keep_named(parsed, note, cycles)  # a need the note never names is dropped, and duplicates are merged
     for need, extra in parsed:  # relative time words are resolved first, so dates are final before linking
         _apply_time_ref(need, extra, refs or [], cycles.get(need.service_key) if need.service_key else None, today)
     occasions = [n for n, _ in parsed if n.type == "occasion" and n.next_need_date and n.next_need_date >= today]
@@ -433,7 +435,78 @@ def parse_plan(
         needs.append(need)
     for (need, extra) in parsed:
         _apply_wait_answers(need, extra, answers or [], occasions, today)
-    return bool(raw.get("off_topic")), needs
+    _finish_occasions(needs, cycles, note)
+    needs.sort(key=lambda n: n.type == "occasion")  # occasion cards come last, after the services they refer to
+    return bool(raw.get("off_topic")) and not needs, needs
+
+
+def _alias_key(name: str, cycles: dict) -> str | None:
+    """The one table service whose alias the name contains, if exactly one does."""
+    hits = [k for k, e in cycles.items() if e.get("aliases") and rules.alias_positions(name, e["aliases"])]
+    return hits[0] if len(hits) == 1 else None
+
+
+def _keep_named(parsed: list, note: str, cycles: dict) -> list:
+    """Drop any need the note does not name, and merge duplicates.
+
+    A service card may exist only if the note names the service or one of its aliases. "Pest control did the kitchen
+    and bathrooms" is one pest-control need, not three: a bathroom or kitchen need needs the note to ask for a
+    bathroom or kitchen clean. Two needs for the same service are one need.
+    """
+    if not (note or "").strip():
+        return parsed
+    kept, seen = [], set()
+    for need, x in parsed:
+        if need.type == "cycle" and not need.service_key:
+            need.service_key = _alias_key(need.need, cycles)
+        entry = cycles.get(need.service_key) if need.service_key else None
+        if need.type == "occasion":
+            named = rules.occasion_named(note, need.need)
+        elif need.type == "cycle" and entry and entry.get("aliases"):
+            named = bool(rules.alias_positions(note, entry["aliases"]))
+        else:
+            named = bool(rules.name_positions(note, need.need))
+        if not named:
+            continue
+        ident = ("key", need.service_key) if need.service_key and need.type == "cycle" else (need.type, need.need.lower())
+        if ident in seen:
+            continue
+        seen.add(ident)
+        kept.append((need, x))
+    return kept
+
+
+def _finish_occasions(needs: list[Need], cycles: dict, note: str) -> None:
+    """An occasion is not a service, so its card never carries a "now" badge. It is skipped ("covered by the
+    services above") and lists the related needs that have their own cards. Questions on it are only about
+    services the note did not mention, in friendly words."""
+    for occ in (n for n in needs if n.type == "occasion"):
+        out = []
+        plan_keys = {n.service_key for n in needs if n.service_key}
+        for raw_name in occ.suggested_services:
+            text = raw_name.replace("_", " ").strip()
+            guess = raw_name if raw_name in cycles else raw_name.strip().lower().replace(" ", "_")
+            key = guess if guess in cycles else _alias_key(text, cycles)
+            entry = cycles.get(key) if key else None
+            if key and key in plan_keys:
+                continue
+            if entry and entry.get("aliases") and rules.alias_positions(note, entry["aliases"]):
+                continue  # the note mentioned it
+            if _in_plan(text, needs) or (entry and _in_plan(entry.get("card_name") or "", needs)):
+                continue
+            if not entry and rules.name_positions(note, text):
+                continue  # the note already mentions it
+            ask = (entry or {}).get("ask_name") or rules.with_article(text)
+            if ask and ask not in out:
+                out.append(ask)
+        occ.suggested_services = out[:3]
+        related = [n.need for n in needs if n.occasion == occ.need and n is not occ]
+        occ.decision, occ.nudge_date, occ.reason_locked = "skip", None, True
+        occ.followup_question, occ.assumed, occ.assumption = None, False, None
+        occ.reason = (
+            "Related needs, each with its own card above: " + ", ".join(related) + "."
+            if related else "No related service was named in your note, so there is nothing to schedule for it."
+        )
 
 
 def _match_ref(phrase: str, refs: list[TimeRef]) -> TimeRef | None:
@@ -667,14 +740,14 @@ def occasion_questions(occasion: Need, needs: list[Need]) -> list[str]:
     A service that is already a need in the plan is never asked about: it has its own card.
     """
     return [
-        f"Do you want any {_lower_first(s)} before {_lower_first(occasion.need)}?"
-        for s in occasion.suggested_services
-        if not _in_plan(s, needs)
+        f"Do you want {ask} before {rules.occasion_phrase(occasion.need)}?"
+        for ask in occasion.suggested_services
+        if not _in_plan(ask, needs)
     ]
 
 
 def _wait_question(need: Need, occ_name: str) -> str:
-    return f"Can {_lower_first(need.need)} wait until after {_lower_first(occ_name)}?"
+    return f"Can {_lower_first(need.need)} wait until after {rules.occasion_phrase(occ_name)}?"
 
 
 _NEXT_WEEK = re.compile(r"\bnot (?:this|the) week\b|\bnext week\b", re.I)
@@ -711,7 +784,8 @@ def _apply_wait_answers(need: Need, x: dict, answers: list, occasions: list[Need
         if not (q.startswith("can ") and "wait until after" in q and (mine in q or _lower_first(need.need).lower() in q)):
             continue
         tail = q.split("wait until after", 1)[1].strip(" ?")
-        occ = next((o for o in occasions if tail and (tail in o.need.lower() or o.need.lower() in tail)), None)
+        occ = next((o for o in occasions if tail and rules.occasion_phrase(o.need).lower() == tail), None)
+        occ = occ or next((o for o in occasions if tail and (tail in o.need.lower() or o.need.lower() in tail)), None)
         occ_date = occ.next_need_date if occ else need.occasion_date
         when = wait_date(answer, occ_date, x.get("defer_until"), today)
         if when is None:

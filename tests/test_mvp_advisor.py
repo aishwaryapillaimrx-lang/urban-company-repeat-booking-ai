@@ -27,7 +27,7 @@ def need(**kw):
     base = {
         "need": "Sofa deep clean",
         "service_key": None,
-        "type": "occasion",
+        "type": "cycle",
         "decision": "nudge_later",
         "nudge_date": "2027-01-20",
         "followup_question": None,
@@ -41,9 +41,15 @@ def need(**kw):
     return base
 
 
-def plan(note, caller, tmp_path, limit=50):
+# The tests below use short placeholder notes. A need the note never names is now dropped (D31), so the helpers
+# add a line that names every service used in these tests. The name check has its own tests in test_mvp_rules.py.
+NAMED = (" Sofa deep clean. AC service. Pest control. Guests visiting. Dripping tap. Cabinet door. Organising help."
+         " Bathroom deep clean. Kitchen deep clean. Whole home deep clean.")
+
+
+def plan(note, caller, tmp_path, limit=50, named=True):
     limiter = advisor.DailyLimit(tmp_path / "count.json", limit)
-    return advisor.make_plan(note, today=TODAY, caller=caller, limiter=limiter, log_dir=tmp_path, cycles={})
+    return advisor.make_plan(note + (NAMED if named else ""), today=TODAY, caller=caller, limiter=limiter, log_dir=tmp_path, cycles={})
 
 
 def test_json_is_parsed_into_cards_with_window_note(tmp_path):
@@ -114,8 +120,8 @@ def test_personal_details_are_removed_not_echoed_and_not_logged(tmp_path):
 
 def test_log_has_one_line_per_request_without_the_input_text(tmp_path):
     caller = fake([need(), need(need="Dripping tap", type="reactive", decision="skip", nudge_date=None)])
-    plan("Sofa clean and a dripping tap", caller, tmp_path)
-    plan("", caller, tmp_path)
+    plan("Sofa clean and a dripping tap", caller, tmp_path, named=False)
+    plan("", caller, tmp_path, named=False)
     lines = [json.loads(x) for x in (tmp_path / "requests.jsonl").read_text(encoding="utf-8").splitlines()]
     assert len(lines) == 2
     ok = lines[0]
@@ -128,9 +134,9 @@ def test_log_has_one_line_per_request_without_the_input_text(tmp_path):
 
 def test_empty_long_off_topic_and_errors_give_plain_messages(tmp_path):
     caller = fake([need()])
-    assert plan("   ", caller, tmp_path).status == "empty"
+    assert plan("   ", caller, tmp_path, named=False).status == "empty"
     long_note = "a" * (advisor.MAX_INPUT_CHARS + 1)
-    r = plan(long_note, caller, tmp_path)
+    r = plan(long_note, caller, tmp_path, named=False)
     assert r.status == "too_long" and "800" in r.message
     assert caller.calls == []  # none of those reached the AI
 
@@ -272,25 +278,25 @@ def test_services_are_linked_to_the_occasion_without_inventing_a_cycle(tmp_path)
 def test_link_dates_are_kept_inside_the_occasion_and_need_a_real_occasion(tmp_path):
     late = service("Sofa deep clean", do_by="2027-02-01")  # after the occasion: not allowed
     r = plan("guests", fake([occasion_need(), late]), tmp_path)
-    assert r.needs[1].do_by == date(2026, 12, 22)  # falls back to the occasion date itself
+    assert [n for n in r.needs if n.need == "Sofa deep clean"][0].do_by == date(2026, 12, 22)  # falls back to the occasion date itself
     # no occasion in the note: a link cannot be made up
     r = plan("sofa", fake([service("Sofa deep clean")]), tmp_path)
     n = r.needs[0]
     assert n.occasion is None and n.do_by is None and n.decision == "skip"
     # a reminder date for a linked service must fall on or before do_by
     later = service("Sofa deep clean", decision="nudge_later", nudge_date="2026-12-30")
-    assert plan("guests", fake([occasion_need(), later]), tmp_path).needs[1].decision == "nudge_now"
+    assert plan("guests", fake([occasion_need(), later]), tmp_path).needs[0].decision == "nudge_now"
     far = occasion_need(next_need_date="2027-03-01")
     ok = service("Sofa deep clean", decision="nudge_later", nudge_date="2027-02-05", do_by="2027-02-20")
-    n = plan("guests", fake([far, ok]), tmp_path).needs[1]
+    n = plan("guests", fake([far, ok]), tmp_path).needs[0]
     assert n.decision == "nudge_later" and n.nudge_date == date(2027, 2, 5)
 
 
 def test_a_question_always_comes_with_an_assumed_best_effort_plan(tmp_path):
-    q1 = need(need="Sofa deep clean", type="occasion", decision="ask_followup", nudge_date=None,
+    q1 = need(need="Sofa deep clean", type="cycle", decision="ask_followup", nudge_date=None,
               followup_question="Which month do you mean?", assumed_decision="nudge_later",
               assumed_date="2027-01-10", assumption="Assuming you mean next month.")
-    q2 = need(need="Pest control", type="occasion", decision="ask_followup", nudge_date=None,
+    q2 = need(need="Pest control", type="cycle", decision="ask_followup", nudge_date=None,
               followup_question="Is it for the kitchen?", assumed_decision="nudge_now",
               assumption="Assuming it is for the kitchen.")
     r = plan("sofa and pest control", fake([q1, q2]), tmp_path)
@@ -308,25 +314,25 @@ def test_an_assumed_plan_cannot_guess_a_cycle_date(tmp_path):
     assert n.assumed_decision == "skip" and n.assumed_date is None
     assert "no typical range is known" in n.assumption and "March" not in n.assumption
     # an "assumed" plan with no plainly stated assumption is dropped rather than shown
-    bare = need(type="occasion", decision="ask_followup", nudge_date=None, followup_question="Which one?",
+    bare = need(type="cycle", decision="ask_followup", nudge_date=None, followup_question="Which one?",
                 assumed_decision="nudge_now", assumption="")
     n = plan("x", fake([bare]), tmp_path).needs[0]
     assert n.assumed_decision is None and not n.assumed and n.followup_question == "Which one?"
 
 
 def test_questions_that_would_not_change_the_plan_are_not_asked(tmp_path):
-    useless = need(need="Sofa deep clean", type="occasion", decision="ask_followup", nudge_date=None,
+    useless = need(need="Sofa deep clean", type="cycle", decision="ask_followup", nudge_date=None,
                    followup_question="Is the sofa fabric or leather?", answer_changes_plan=False,
                    assumed_decision="nudge_now", assumption="Assuming either kind needs the same visit.")
     n = plan("sofa", fake([useless]), tmp_path).needs[0]
     assert n.decision == "nudge_now" and n.followup_question is None and n.assumed
     assert "Assuming either kind" in n.assumption
-    no_plan = need(type="occasion", decision="ask_followup", nudge_date=None, followup_question="Anything else?",
+    no_plan = need(type="cycle", decision="ask_followup", nudge_date=None, followup_question="Anything else?",
                    answer_changes_plan=False)
     n = plan("x", fake([no_plan]), tmp_path).needs[0]
     assert n.decision == "skip" and n.followup_question is None
     # when the field is missing, the question is kept (the safe default)
-    kept = need(type="occasion", decision="ask_followup", nudge_date=None, followup_question="Which month?")
+    kept = need(type="cycle", decision="ask_followup", nudge_date=None, followup_question="Which month?")
     assert plan("x", fake([kept]), tmp_path).needs[0].followup_question == "Which month?"
 
 
@@ -349,7 +355,7 @@ def test_follow_up_answers_are_added_cleaned_capped_and_not_logged(tmp_path):
     limiter = advisor.DailyLimit(tmp_path / "count.json", 50)
     answers = [("When was the AC last serviced?", "Around June, call me on 98765 43210"), ("Empty one", "  "),
                ("Long", "x" * 500)]
-    r = advisor.make_plan("AC serviced last summer", today=TODAY, caller=caller, limiter=limiter,
+    r = advisor.make_plan("AC serviced last summer. Sofa deep clean too.", today=TODAY, caller=caller, limiter=limiter,
                           log_dir=tmp_path, cycles={}, answers=answers)
     sent = caller.calls[0]
     assert "Follow-up answers" in sent and "Around June" in sent and "98765" not in sent
@@ -358,7 +364,7 @@ def test_follow_up_answers_are_added_cleaned_capped_and_not_logged(tmp_path):
     logged = (tmp_path / "requests.jsonl").read_text(encoding="utf-8")
     assert "Around June" not in logged and "98765" not in logged and '"answers_used": 2' in logged
     # the 800-character cap is about the note; a note at the cap plus answers is accepted
-    note = "a" * advisor.MAX_INPUT_CHARS
+    note = "sofa " + "a" * (advisor.MAX_INPUT_CHARS - 5)
     r = advisor.make_plan(note, today=TODAY, caller=caller, limiter=limiter, log_dir=tmp_path, cycles={},
                           answers=[("q", "short answer")])
     assert r.status == "ok"
@@ -374,7 +380,7 @@ CYCLES = {"sofa_deep_clean": SOFA, "ac_servicing": AC}
 
 def plan2(raw_needs, tmp_path, today=TODAY2, note="a note", cycles=None):
     limiter = advisor.DailyLimit(tmp_path / "count.json", 50)
-    return advisor.make_plan(note, today=today, caller=fake(raw_needs), limiter=limiter, log_dir=tmp_path,
+    return advisor.make_plan(note + NAMED, today=today, caller=fake(raw_needs), limiter=limiter, log_dir=tmp_path,
                              cycles=CYCLES if cycles is None else cycles)
 
 
@@ -396,11 +402,11 @@ def test_badge_comes_from_the_date_not_the_ai_wording(tmp_path):
         ("nudge_later", "2026-12-01", "nudge_now"),  # in the past
     ]
     for decision, when, expected in cases:
-        n = plan2([need(type="occasion", decision=decision, nudge_date=when)], tmp_path, t).needs[0]
+        n = plan2([need(type="cycle", decision=decision, nudge_date=when)], tmp_path, t).needs[0]
         assert n.decision == expected, (decision, when)
         assert (n.nudge_date == date.fromisoformat(when)) == (expected == "nudge_later")  # a date on every "later"
     # the assumed "if you don't answer" plan follows the same rule
-    ask = need(type="occasion", decision="ask_followup", nudge_date=None, followup_question="Which one?",
+    ask = need(type="cycle", decision="ask_followup", nudge_date=None, followup_question="Which one?",
                assumed_decision="nudge_now", assumed_date="2027-03-14", assumption="Assuming it is for March.")
     n = plan2([ask], tmp_path, t).needs[0]
     assert n.assumed_decision == "nudge_later" and n.assumed_date == date(2027, 3, 14)
@@ -533,7 +539,7 @@ def test_guests_in_two_weeks_gets_its_own_card_with_a_question_about_services(tm
     assert len(occasion) == 1 and occasion[0].need == "Guests visiting"  # its own card, not folded into the sofa
     assert occasion[0].next_need_date == date(2026, 12, 25)  # two weeks from 11 Dec, worked out in code
     assert occasion[0].time_note == 'Assuming "in two weeks" means 25 Dec 2026.'
-    assert "sofa" not in occasion[0].reason.lower()
+    assert occasion[0].decision == "skip" and occasion[0].nudge_date is None  # an occasion never carries a "now"
     assert advisor.occasion_questions(occasion[0], r.needs) == []  # the sofa is in the plan: no question about it
     service = [n for n in r.needs if n.type == "cycle"][0]
     assert service.occasion == "Guests visiting" and service.need == "Sofa deep clean"  # still its own card too
@@ -553,7 +559,7 @@ def test_month_with_two_readings_asks_only_when_they_lead_to_different_plans(tmp
 
 
 def reason_for(decision, reason, nudge_date=None, tmp_path=None):
-    n = need(type="occasion", decision=decision, nudge_date=nudge_date, reason=reason)
+    n = need(type="cycle", decision=decision, nudge_date=nudge_date, reason=reason)
     return plan2([n], tmp_path).needs[0]
 
 
@@ -639,9 +645,9 @@ def test_rebuilt_reason_without_a_range_still_says_where_the_date_comes_from(tmp
     far = occasion_need(need="Guests visiting", next_need_date="2027-03-01")
     linked = service("Sofa deep clean", decision="nudge_later", nudge_date="2027-02-05", do_by="2027-02-20",
                      reason="Due in September 2026.")
-    n = plan2([far, linked], tmp_path).needs[1]
+    n = plan2([far, linked], tmp_path).needs[0]
     assert n.reason == "Worth doing before Guests visiting on 1 Mar 2027, so the reminder is set for 5 Feb 2027."
-    dated = need(type="occasion", decision="nudge_later", nudge_date="2027-03-14", reason="Overdue.")
+    dated = need(type="cycle", decision="nudge_later", nudge_date="2027-03-14", reason="Overdue.")
     n = plan2([dated], tmp_path).needs[0]
     assert n.reason == "Based on the date in your note, the reminder is set for 14 Mar 2027."
 
@@ -653,7 +659,7 @@ def test_a_rebuilt_reason_is_never_just_a_reminder_date(tmp_path):
         sofa_need(decision="nudge_now", last_service_date=None, last_service_earliest="2026-09-01",
                   last_service_latest="2026-09-30", reason="Overdue since June."),
         sofa_need(need="AC service", service_key="ac_servicing", last_service_date="2026-06-15", reason="Overdue."),
-        need(type="occasion", decision="nudge_later", nudge_date="2027-03-14", reason="Due in May 2030."),
+        need(type="cycle", decision="nudge_later", nudge_date="2027-03-14", reason="Due in May 2030."),
     ]
     for raw in cases:
         reason = reason_of(raw, tmp_path).reason
@@ -723,19 +729,22 @@ def guests_card(**kw):
 def test_occasion_asks_only_about_services_the_note_did_not_mention(tmp_path):
     guests = guests_card(suggested_services=["Sofa deep clean", "Bathroom cleaning", "Fresh paint", "Carpet cleaning"])
     sofa = sofa_need(before_occasion=True, occasion_name="Guests visiting", do_by="2026-12-20")
-    r = plan2([guests, sofa], tmp_path, note="Guests on 22 Dec. Sofa clean.")
+    limiter = advisor.DailyLimit(tmp_path / "c.json", 50)
+    r = advisor.make_plan("Guests on 22 Dec. Sofa clean.", today=TODAY2, caller=fake([guests, sofa]), limiter=limiter,
+                          log_dir=tmp_path, cycles=CYCLES)
     occ = [n for n in r.needs if n.type == "occasion"][0]
     qs = advisor.occasion_questions(occ, r.needs)
     assert not any("sofa" in q.lower() for q in qs)  # already in the plan, so never asked
-    assert qs == ["Do you want any bathroom cleaning before guests visiting?",
-                  "Do you want any fresh paint before guests visiting?"]  # only the first three suggestions count
+    assert qs == ["Do you want bathroom cleaning before the guests visit?",
+                  "Do you want fresh paint before the guests visit?",
+                  "Do you want carpet cleaning before the guests visit?"]  # at most three are asked
 
 
 def test_need_specific_question_sits_on_the_need_and_not_when_it_is_overdue_anyway(tmp_path):
     sofa = sofa_need(before_occasion=True, occasion_name="Guests visiting", do_by="2026-12-20", last_service_date="2026-09-15")
     old = sofa_need(need="Sofa deep clean", before_occasion=True, occasion_name="Guests visiting", last_service_date="2025-01-01")
     r1 = plan2([guests_card(), sofa], tmp_path)
-    assert [n for n in r1.needs if n.type == "cycle"][0].can_wait_question == "Can sofa deep clean wait until after guests visiting?"
+    assert [n for n in r1.needs if n.type == "cycle"][0].can_wait_question == "Can sofa deep clean wait until after the guests visit?"
     r2 = plan2([guests_card(), old], tmp_path)
     assert [n for n in r2.needs if n.type == "cycle"][0].can_wait_question is None  # overdue: waiting would not help
     assert [n for n in r1.needs if n.type == "occasion"][0].can_wait_question is None
@@ -743,7 +752,7 @@ def test_need_specific_question_sits_on_the_need_and_not_when_it_is_overdue_anyw
 
 def deferred(answer, tmp_path, name="Fix cabinet door"):
     raws = [guests_card(), one_off(name, before_occasion=True, occasion_name="Guests visiting")]
-    q = f"Can {name[0].lower() + name[1:]} wait until after guests visiting?"
+    q = f"Can {name[0].lower() + name[1:]} wait until after the guests visit?"
     limiter = advisor.DailyLimit(tmp_path / "c.json", 50)
     sent = []
 
@@ -758,7 +767,7 @@ def deferred(answer, tmp_path, name="Fix cabinet door"):
 
 def test_answers_reach_the_prompt_and_change_the_decision_and_date_on_that_card(tmp_path):
     r, sent = deferred("after the guests", tmp_path)
-    assert "Follow-up answers" in sent[0] and "after the guests" in sent[0] and "wait until after guests visiting" in sent[0]
+    assert "Follow-up answers" in sent[0] and "after the guests" in sent[0] and "wait until after the guests visit" in sent[0]
     n = [x for x in r.needs if x.need == "Fix cabinet door"][0]
     assert n.decision == "nudge_later" and n.nudge_date == date(2026, 12, 23)  # the day after the guests
     assert n.reason == "You said this can wait, so the reminder is set for 23 Dec 2026."

@@ -1034,3 +1034,33 @@ its own cycle.
 **Not done.** Household factors (D29) and the seasonal choice (D28) do not apply to an own cycle, because my own
 schedule is the more specific fact. Phrases like "every few weeks" are not parsed.
 
+## D31. Occasion cards, and needs the note never named
+
+**What changed.**
+- An occasion (guests, a festival, a move, a party) is not a service. Its card never carries a "now" or "later" badge.
+  The code makes it "Skip - covered by the services above" whatever the model says, and the card lists the related
+  needs, each of which already has its own card ("Related needs, each with its own card above: ..."). If no service is
+  related, it says there is nothing to schedule. Occasion cards now come after the service cards.
+- A need may exist only if the note names it. For a service in `services_cycles.json`, the note must contain one of its
+  aliases (a new `aliases` list in the file); for anything else, a meaningful word of the need's name must appear in
+  the note. A multi-word alias needs its words close together in one sentence, so "Pest control did the kitchen and
+  bathrooms" is one pest-control need: the note never asks for a bathroom clean or a kitchen clean. Two needs for the same
+  service are merged. An occasion is checked against its own words or a word of the same kind (guests, a move, a
+  festival).
+- Questions on the occasion card are only about services the note did not mention, in friendly words from the file
+  (`ask_name`), never raw ids: "Do you want a bathroom deep clean before the relatives visit?". The grammar and the capitals
+  are fixed ("the relatives visit", "New Year", "an AC service"). If a service already has its own card, or the note
+  names it, it is never asked about. At most three are asked.
+- If nothing the model reports is named in the note, the answer is the polite off-topic message and no cards.
+
+**Why.** An occasion with a "now" badge told me to act on a party. Cards for services I never mentioned made the plan
+look wrong, and a question about a service already in the plan made it look as if the note had not been read.
+
+**Risk I am accepting.** The name check can drop a real need if I describe it in words the aliases do not cover (a
+regional word, or a spelling I did not list). That fails safe, since a missing card is easy to notice, but it means the
+alias lists need to grow with what the scenarios show. A note in a language the aliases do not cover can end up as
+"I can only help with home-service timing".
+
+**Tests.** Short placeholder notes in the old tests now go through a line that names the services, because the check
+would otherwise drop their needs; the new tests in `test_mvp_rules.py` use invented notes of their own.
+
