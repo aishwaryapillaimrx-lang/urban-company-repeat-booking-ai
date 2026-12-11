@@ -987,7 +987,7 @@ def test_a_model_that_refuses_temperature_is_called_again_without_it_and_remembe
 
     monkeypatch.setattr(anthropic, "Anthropic", Client)
     monkeypatch.setenv("CLAUDE_API_KEY", "k")
-    monkeypatch.setattr(advisor, "_temperature_accepted", True)
+    monkeypatch.setattr(advisor, "_DROPPED_PARAMS", {})
     assert advisor.call_model("n", TODAY2, {}) == {"off_topic": True, "needs": []}
     assert len(calls) == 2 and "extra_body" not in calls[1]
     advisor.call_model("n", TODAY2, {})
@@ -1003,3 +1003,92 @@ def test_the_real_sdk_accepts_the_arguments_the_app_sends():
     params = inspect.signature(anthropic.resources.messages.Messages.create).parameters
     for name in ("model", "max_tokens", "system", "tools", "tool_choice", "messages", "extra_body"):
         assert name in params, name
+
+
+# ---------------------------------------------------------------- the 400 on claude-sonnet-5-5 (D45)
+def _client_that(monkeypatch, refuse):
+    """A fake SDK client. `refuse(kwargs)` returns an error message (a 400) or None. Returns the list of calls."""
+    import types
+
+    import anthropic
+
+    class BadRequestError(anthropic.BadRequestError):
+        def __init__(self, message):
+            Exception.__init__(self, message)
+            self.status_code, self.body = 400, {"type": "error", "error": {"type": "invalid_request_error", "message": message}}
+
+    calls = []
+    good = types.SimpleNamespace(content=[types.SimpleNamespace(type="tool_use", input={"off_topic": True, "needs": []})])
+
+    class Messages:
+        def create(self, **kw):
+            calls.append(kw)
+            message = refuse(kw)
+            if message:
+                raise BadRequestError(message)
+            return good
+
+    class Client:
+        def __init__(self, **kw):
+            self.messages = Messages()
+
+    monkeypatch.setattr(anthropic, "Anthropic", Client)
+    monkeypatch.setenv("CLAUDE_API_KEY", "k")
+    monkeypatch.setattr(advisor, "_DROPPED_PARAMS", {})
+    return calls
+
+
+def test_sonnet_5_5_is_sent_no_temperature_and_no_forced_tool_while_haiku_is_unchanged(monkeypatch):
+    calls = _client_that(monkeypatch, lambda kw: None)
+    monkeypatch.setenv("MVP_MODEL", "claude-sonnet-5-5")
+    advisor.call_model("n", TODAY2, {})
+    assert len(calls) == 1 and "extra_body" not in calls[0] and calls[0]["tool_choice"] == {"type": "auto"}
+    assert "report_needs" in calls[0]["system"] and calls[0]["model"] == "claude-sonnet-5-5"
+    monkeypatch.delenv("MVP_MODEL")
+    advisor.call_model("n", TODAY2, {})
+    assert calls[1]["extra_body"] == {"temperature": 0} and calls[1]["tool_choice"] == {"type": "tool", "name": "report_needs"}
+    assert calls[1]["model"] == "claude-haiku-5-5" and "Always give your answer by calling" not in calls[1]["system"]
+
+
+def test_a_400_about_an_unsupported_parameter_drops_it_once_and_retries_and_logs_the_class(monkeypatch, tmp_path):
+    def refuse(kw):
+        if "extra_body" in kw:
+            return "temperature: this parameter is not supported for this model"
+        if kw["tool_choice"].get("type") == "tool":
+            return "tool_choice: type \"tool\" and \"any\" are not supported for this model."
+        return None
+
+    calls = _client_that(monkeypatch, refuse)
+    monkeypatch.setenv("MVP_MODEL", "claude-some-future-model")  # not in the docs list, so it is learned from the 400s
+    advisor.take_param_drops()
+    limiter = advisor.DailyLimit(tmp_path / "c.json", 100)
+    r = advisor.make_plan("what is the capital of France", today=TODAY2, caller=None, limiter=limiter, log_dir=tmp_path, cycles={})
+    assert r.status == "off_topic" and len(calls) == 3  # one call per parameter dropped, then the call that works
+    assert "extra_body" not in calls[2] and calls[2]["tool_choice"] == {"type": "auto"}
+    line = json.loads((tmp_path / "requests.jsonl").read_text(encoding="utf-8").splitlines()[-1])
+    assert line["param_dropped"] == ["temperature", "tool_choice"] and line["model"] == "claude-some-future-model"
+    advisor.call_model("n", TODAY2, {})
+    assert len(calls) == 4  # remembered for that model: no wasted attempts
+
+
+def test_a_400_about_anything_else_is_not_retried_and_its_message_is_kept(monkeypatch, tmp_path):
+    message = "max_tokens: 1500 is greater than the maximum allowed for this model. " + "x" * 300
+    calls = _client_that(monkeypatch, lambda kw: message)
+    monkeypatch.setenv("MVP_MODEL", "claude-sonnet-5-5")
+    limiter = advisor.DailyLimit(tmp_path / "c.json", 100)
+    r = advisor.make_plan("Sofa deep clean please", today=TODAY2, caller=None, limiter=limiter, log_dir=tmp_path, cycles={})
+    assert r.status == "error" and len(calls) == 1
+    line = json.loads((tmp_path / "requests.jsonl").read_text(encoding="utf-8").splitlines()[-1])
+    assert line["error"].startswith("BadRequestError 400: max_tokens: 1500 is greater than the maximum") and len(line["error"]) <= 200
+    assert "Sofa" not in json.dumps(line) and "param_dropped" not in line
+
+
+def test_the_eval_csv_error_column_carries_the_api_message_and_no_note_text(monkeypatch):
+    from mvp.eval import run_scenarios
+
+    _client_that(monkeypatch, lambda kw: "model: claude-sonnet-5-5 does not accept this request shape")
+    monkeypatch.setenv("MVP_MODEL", "claude-sonnet-5-5")
+    rows, _ = run_scenarios.run_all([{"id": "s1", "note": "Sofa deep clean please.", "assumed_today": "2026-12-11"}], 1)
+    err = rows[0]["error"]
+    assert err.startswith("BadRequestError 400: model: claude-sonnet-5-5 does not accept") and len(err) <= 200
+    assert "Sofa" not in err

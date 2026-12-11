@@ -31,7 +31,30 @@ def model_name() -> str:
     return (os.environ.get("MVP_MODEL") or "").strip() or DEFAULT_MODEL
 
 TEMPERATURE = 0
-_temperature_accepted = True  # set to False the first time the model refuses a temperature setting
+_DROPPED_PARAMS: dict = {}  # model name -> request parameters that model refused, learned while running
+# Words in a 400 message that name a refused parameter, and the parameter to drop.
+_PARAM_WORDS = {"temperature": ("temperature",), "tool_choice": ("tool_choice", "tool choice", "forced tool")}
+TOOL_CHOICE_AUTO_NOTE = " Always give your answer by calling the report_needs tool, exactly once."
+# From the API docs: these models reject a non-default temperature and a forced tool_choice (type "tool" or "any"),
+# so they are not sent. Claude Haiku 5.5 is not listed, so its request is unchanged.
+_NO_SAMPLING_NO_FORCED_TOOL = ("claude-sonnet-5-5", "claude-opus-5-5", "claude-fable-5", "claude-mythos-5")
+_local = threading.local()
+
+
+def _unsupported_by_docs(model: str) -> set:
+    return {"temperature", "tool_choice"} if model.startswith(_NO_SAMPLING_NO_FORCED_TOOL) else set()
+
+
+def _param_drops() -> list:
+    if not hasattr(_local, "drops"):
+        _local.drops = []
+    return _local.drops
+
+
+def take_param_drops() -> list:
+    """The parameters dropped during this thread's last call(s), then forgotten. Names only."""
+    out, _local.drops = list(_param_drops()), []
+    return out
 MAX_INPUT_CHARS = 800
 MAX_NEEDS = 8
 WINDOW_DAYS = 90
@@ -242,6 +265,29 @@ def describe_error(exc: BaseException) -> str:
     return f"{name} {status}" if isinstance(status, int) else name
 
 
+def api_message(exc: BaseException) -> str:
+    """The API's own description of what is wrong with a request (the "message" of the error body), such as
+    'temperature is not supported for this model'. It describes the problem, not the request. Personal details are
+    removed and it is cut to 200 characters."""
+    body = getattr(exc, "body", None)
+    text = ""
+    if isinstance(body, dict):
+        err = body.get("error", body)
+        text = err.get("message", "") if isinstance(err, dict) else ""
+    if not text and isinstance(getattr(exc, "message", None), str) and getattr(exc, "status_code", None):
+        text = exc.message
+    text, _ = redact(" ".join(str(text).split()))
+    return text[:200]
+
+
+def error_detail(exc: BaseException) -> str:
+    """What the log and the eval CSV keep for a failed call: the class and status, then the API's message, at most
+    200 characters in all. Never the note, the prompt or any response content."""
+    base = describe_error(exc)
+    msg = api_message(exc)
+    return f"{base}: {msg}"[:200] if msg else base
+
+
 def classify_error(exc: BaseException) -> str:
     """busy (retry), timeout (retry), quota (a limit or billing problem) or error (anything else, no retry)."""
     name, status = exc.__class__.__name__, getattr(exc, "status_code", None)
@@ -279,34 +325,41 @@ def _call_once(note: str, today: date, cycles: dict) -> dict:
 
         # One attempt, a hard time limit: a slow call ends in a visible message, never a silent hang.
         client = Anthropic(api_key=key, timeout=CALL_TIMEOUT_SECONDS, max_retries=0)
-        args = dict(
-            model=model_name(),
-            max_tokens=1500,
-            system=build_system_prompt(today, cycles),
-            tools=[TOOL],
-            tool_choice={"type": "tool", "name": TOOL["name"]},
-            messages=[{"role": "user", "content": note}],
-        )
-        global _temperature_accepted
-        if _temperature_accepted:
+        model = model_name()
+        dropped = set(_DROPPED_PARAMS.get(model, set())) | _unsupported_by_docs(model)
+        response = None
+        for _attempt in range(3):  # each unsupported parameter is dropped once, then the call is retried
+            args = dict(
+                model=model,
+                max_tokens=1500,
+                system=build_system_prompt(today, cycles) + (TOOL_CHOICE_AUTO_NOTE if "tool_choice" in dropped else ""),
+                tools=[TOOL],
+                tool_choice={"type": "auto"} if "tool_choice" in dropped else {"type": "tool", "name": TOOL["name"]},
+                messages=[{"role": "user", "content": note}],
+            )
+            extra = {} if "temperature" in dropped else {"extra_body": {"temperature": TEMPERATURE}}
             try:
-                # The current SDK has no temperature argument, so it is sent in the request body. If the model
-                # refuses it, remember that and carry on without it, so every later call works.
-                response = client.messages.create(extra_body={"temperature": TEMPERATURE}, **args)
+                # The SDK has no temperature argument, so it is sent in the request body.
+                response = client.messages.create(**extra, **args)
+                break
             except anthropic.BadRequestError as exc:
-                if "temperature" not in str(exc).lower():
-                    raise
-                _temperature_accepted = False
-                response = client.messages.create(**args)
-        else:
-            response = client.messages.create(**args)
+                said = api_message(exc).lower() + " " + str(exc).lower()
+                new_drop = next((name for name, words in _PARAM_WORDS.items()
+                                 if name not in dropped and any(w in said for w in words)), None)
+                if new_drop is None:
+                    raise  # a 400 about anything else is not retried
+                dropped.add(new_drop)
+                _DROPPED_PARAMS.setdefault(model, set()).add(new_drop)  # remembered, so later calls skip it
+                _param_drops().append(new_drop)
+        if response is None:
+            raise ModelError("error", "BadRequestError 400")
         for block in response.content:
             if getattr(block, "type", "") == "tool_use":
                 return dict(block.input)
     except ModelError:
         raise
     except Exception as exc:  # network, rate limit, bad key, server error: one plain message
-        raise ModelError(classify_error(exc), describe_error(exc)) from exc
+        raise ModelError(classify_error(exc), error_detail(exc)) from exc
     raise ModelError("bad_output")
 
 
@@ -1512,7 +1565,7 @@ class DailyLimit:
 
 def log_request(
     log_dir: Path, status: str, input_length: int, needs: list[Need], removed: bool, answers_used: int = 0,
-    error: str = "", dropped: dict | None = None, retried: dict | None = None,
+    error: str = "", dropped: dict | None = None, retried: dict | None = None, param_dropped: list | None = None,
 ) -> None:
     """One line per request. Never the note text, the answers, or the AI's wording."""
     line = {
@@ -1528,7 +1581,9 @@ def log_request(
         "model": model_name()[:60],
     }
     if error:  # a failed call: the error class and HTTP status only, such as "RateLimitError 429"
-        line["error"] = error[:60]
+        line["error"] = error[:200]
+    if param_dropped:  # a refused request parameter was left out and the call retried: the parameter names only
+        line["param_dropped"] = [str(x)[:30] for x in param_dropped]
     if retried and retried.get("n"):  # the answer had an invalid structure once: how often, and the error class only
         line["invalid_retries"] = int(retried["n"])
         line["retry_reason"] = str(retried.get("why", ""))[:40]
@@ -1591,7 +1646,7 @@ def make_plan(
 
     def finish(status: str, needs: list[Need] | None = None, removed: bool = False, error: str = "") -> Result:
         needs = needs or []
-        log_request(log_dir, status, length, needs, removed, used, error, dropped, retried)
+        log_request(log_dir, status, length, needs, removed, used, error, dropped, retried, take_param_drops())
         message = UPDATE_FAILED if used and status in FAILED_STATUSES else MESSAGES.get(status, "")
         n_in, n_kept = counts.get("from_model", 0), counts.get("kept_by_check", 0)
         diag = {"needs_from_model": n_in, "needs_kept": n_kept, "needs_dropped_by_check": max(0, n_in - n_kept),
@@ -1619,7 +1674,7 @@ def make_plan(
             return finish(exc.kind if exc.kind in MESSAGES else "error", removed=removed, error=exc.detail)
         except Exception as exc:
             limiter.give_back(today)
-            return finish(classify_error(exc), removed=removed, error=describe_error(exc))
+            return finish(classify_error(exc), removed=removed, error=error_detail(exc))
         try:
             dropped.clear()
             counts.clear()

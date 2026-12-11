@@ -1336,3 +1336,30 @@ and the occasion grouping were checked and did not remove it.
 date but no cycle is shown; real duplicates give one card and one counted merge; habit and vague removals are counted by class.
 
 **Not done.** Two different services whose names both match the same table service are still merged, as designed.
+
+
+## D45. Why every call on claude-sonnet-5-5 returned BadRequestError 400
+
+**What I found.** The log kept only "BadRequestError 400", so the API's reason was invisible. From the Anthropic API documentation
+for the newest models (Sonnet 5.5, Opus 5.5, Fable and Mythos), two things the app always sent are rejected with a 400: a
+non-default `temperature` (the app sent 0, as a body field) and a forced `tool_choice` (`type: "tool"`, which makes the model
+call my one tool). D25's retry only handled the temperature message, and even after it dropped temperature the forced
+`tool_choice` still failed, so every call failed. `top_p`, `max_tokens` and the other options are accepted. I could not run the
+live model to confirm the exact wording, so the fix does not depend on it.
+
+**What changed.**
+- The log's `error` field and the eval CSV's `error` column now keep the API's own message (the "message" of the error body, which
+  describes what is wrong, not the request), after the class and status, cut to 200 characters and with personal details removed.
+  Never the note, the prompt or any response content.
+- For the models the docs list (Sonnet 5.5, Opus 5.5, Fable, Mythos) the request is sent without `temperature` and with
+  `tool_choice: auto`, plus one sentence in the instruction telling the model to answer by calling the tool. The Haiku request is
+  unchanged: temperature 0 and a forced tool.
+- For any other model, a 400 whose message names `temperature` or `tool_choice` drops that parameter and retries (each at most
+  once per model, remembered afterwards), and the request log records `param_dropped` with the parameter names. A 400 about
+  anything else is not retried.
+
+**Test.** Mocked client: Sonnet gets no temperature and an auto tool choice, Haiku is unchanged; two successive 400s drop two
+parameters and the third call works, with the names logged and remembered; any other 400 makes one call and keeps its message in
+the log and the CSV; no note text in either.
+
+**Not done.** I have not seen the live 400 text. If the next run still fails, the `error` column now says why.
