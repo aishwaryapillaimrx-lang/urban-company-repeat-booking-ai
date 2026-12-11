@@ -779,3 +779,12 @@ owns those decisions.
 
 **Limits.** Phrase matching covers a fixed list of patterns; other phrasing ("end of last monsoon", "around
 Diwali") falls back to the AI's own dates. The 14-day and one-month thresholds from D18 still apply.
+
+**Follow-up to D19: rebuilt reasons keep their context.** When a reason is rebuilt to match the badge, it is
+composed from what the date rests on instead of saying only "Reminder set for <date>": the assumed last
+service (or that none was mentioned), the typical range from the cycles file, and for a seasonal service the
+seasonal reason from the file. Example: "Last done in September 2026, typical range 180 to 365 days, so the first
+useful reminder is mid-March 2027." The reminder is written as early, mid or late in a month, because the exact
+date is already on the badge. A date that comes only from an occasion or from the note says so instead. The
+rebuilt text is deliberately allowed to mention the last-service month; only the AI's own reasons are checked
+against the badge date.

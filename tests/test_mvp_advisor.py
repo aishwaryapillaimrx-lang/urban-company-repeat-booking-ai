@@ -560,9 +560,9 @@ def test_reason_never_contradicts_the_badge_date(tmp_path):
     later = lambda reason: reason_for("nudge_later", reason, "2027-03-14", tmp_path)  # noqa: E731
     # a different month, day or year is rebuilt from the badge date
     n = later("Due again in September 2026.")
-    assert n.decision == "nudge_later" and n.reason == "Reminder set for 14 Mar 2027."
-    assert later("Due on 20 March 2027.").reason == "Reminder set for 14 Mar 2027."
-    assert later("Due in March 2028.").reason == "Reminder set for 14 Mar 2027."
+    assert n.decision == "nudge_later" and n.reason == "Based on the date in your note, the reminder is set for 14 Mar 2027."
+    assert later("Due on 20 March 2027.").reason == "Based on the date in your note, the reminder is set for 14 Mar 2027."
+    assert later("Due in March 2028.").reason == "Based on the date in your note, the reminder is set for 14 Mar 2027."
     # a matching month or date is kept
     assert later("Due around March 2027.").reason == "Due around March 2027."
     assert later("Due on 14 March 2027.").reason == "Due on 14 March 2027."
@@ -578,3 +578,83 @@ def test_reason_never_contradicts_the_badge_date(tmp_path):
         assert "overdue" not in n.reason.lower()
     # "may" the verb and bare abbreviations are not read as months
     assert later("It may need a clean; the mar on the wall is small.").reason.startswith("It may need")
+
+
+# ---------------------------------------------------------------- rebuilt reasons keep their context
+AC_SEASONAL = dict(AC, seasonal_anchor="before summer (about March); some sources add a second service after the "
+                                       "monsoon (about October)")
+CYCLES_CTX = {"sofa_deep_clean": SOFA, "ac_servicing": AC_SEASONAL}
+
+
+def reason_of(raw_need, tmp_path, today=TODAY2):
+    return plan2([raw_need], tmp_path, today=today, cycles=CYCLES_CTX).needs[0]
+
+
+def test_rebuilt_reason_for_a_range_service_names_last_service_range_and_reminder(tmp_path):
+    # the AI's reason contradicts the badge ("overdue" with a "later" badge), so it is rebuilt with context
+    rough = sofa_need(decision="nudge_now", last_service_date=None, last_service_earliest="2026-09-01",
+                      last_service_latest="2026-09-30", reason="Overdue since June.")
+    n = reason_of(rough, tmp_path)
+    assert n.decision == "nudge_later" and n.nudge_date == date(2027, 3, 14)
+    assert n.reason == ("Last done in September 2026, typical range 180 to 365 days, "
+                        "so the first useful reminder is mid-March 2027.")
+
+
+def test_rebuilt_reason_for_a_seasonal_service_includes_the_seasonal_reason(tmp_path):
+    ac = sofa_need(need="AC service", service_key="ac_servicing", decision="nudge_now", last_service_date="2026-06-15",
+                   reason="Overdue since last year.")
+    n = reason_of(ac, tmp_path)
+    assert n.nudge_date == date(2027, 2, 1)
+    assert n.reason == ("Last done in June 2026, typical range 180 to 365 days. It is best done before summer "
+                        "(about March), so the first useful reminder is early February 2027.")
+    # with no anchor text in the file, the target month is named instead
+    plain = dict(CYCLES_CTX, ac_servicing=AC)
+    n = plan2([ac], tmp_path, cycles=plain).needs[0]
+    assert "It is best done before March, so the first useful reminder is early February 2027." in n.reason
+    # nothing known about the last service: say what is being assumed
+    unknown = sofa_need(need="AC service", service_key="ac_servicing", decision="nudge_now", last_service_date=None,
+                        reason="Overdue since 2024.")
+    n = reason_of(unknown, tmp_path)
+    assert n.reason == ("No last service was mentioned, so I'm assuming it hasn't been serviced recently. "
+                        "Typical range 180 to 365 days. It is best done before summer (about March), "
+                        "so the first useful reminder is early February 2027.")
+
+
+def test_rebuilt_reason_for_a_now_badge_says_due_now_or_overdue_with_context(tmp_path):
+    due = sofa_need(decision="nudge_later", nudge_date="2027-09-01", last_service_date="2026-03-15",
+                    reason="Due in March 2027.")  # a "now" badge cannot say it is due later
+    n = reason_of(due, tmp_path)
+    assert n.decision == "nudge_now"
+    assert n.reason == "Last done in March 2026, typical range 180 to 365 days, so it is overdue."
+    ac_close = sofa_need(need="AC service", service_key="ac_servicing", last_service_date="2026-06-15",
+                         reason="Next one is due in September.")
+    n = reason_of(ac_close, tmp_path, today=date(2027, 2, 20))
+    assert n.decision == "nudge_now"
+    assert n.reason == ("Last done in June 2026, typical range 180 to 365 days. It is best done before summer "
+                        "(about March), which is close, so now is a good time.")  # seasonal: not called overdue
+
+
+def test_rebuilt_reason_without_a_range_still_says_where_the_date_comes_from(tmp_path):
+    far = occasion_need(need="Guests visiting", next_need_date="2027-03-01")
+    linked = service("Sofa deep clean", decision="nudge_later", nudge_date="2027-02-05", do_by="2027-02-20",
+                     reason="Due in September 2026.")
+    n = plan2([far, linked], tmp_path).needs[1]
+    assert n.reason == "Worth doing before Guests visiting on 1 Mar 2027, so the reminder is set for 5 Feb 2027."
+    dated = need(type="occasion", decision="nudge_later", nudge_date="2027-03-14", reason="Overdue.")
+    n = plan2([dated], tmp_path).needs[0]
+    assert n.reason == "Based on the date in your note, the reminder is set for 14 Mar 2027."
+
+
+def test_a_rebuilt_reason_is_never_just_a_reminder_date(tmp_path):
+    import re
+
+    cases = [
+        sofa_need(decision="nudge_now", last_service_date=None, last_service_earliest="2026-09-01",
+                  last_service_latest="2026-09-30", reason="Overdue since June."),
+        sofa_need(need="AC service", service_key="ac_servicing", last_service_date="2026-06-15", reason="Overdue."),
+        need(type="occasion", decision="nudge_later", nudge_date="2027-03-14", reason="Due in May 2030."),
+    ]
+    for raw in cases:
+        reason = reason_of(raw, tmp_path).reason
+        assert not re.fullmatch(r"Reminder set for [^.]*\.", reason), reason
+        assert len(reason.split()) >= 8, reason  # a real sentence with context, not a bare date

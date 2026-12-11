@@ -255,6 +255,8 @@ class Need:
     time_note: str | None = None
     # The reminder date behind the badge (kept even when the badge is "now").
     due_on: date | None = None
+    # What a computed date rests on (assumed last service, the cycles entry), so a rebuilt reason keeps context.
+    basis: dict | None = None
 
 
 @dataclass
@@ -455,9 +457,62 @@ def _consistent_reason(need: Need, today: date) -> str:
     return reason
 
 
-def _rebuilt_reason(need: Need, today: date) -> str:
+def approx_date(d: date) -> str:
+    """'early February 2027', 'mid-March 2027' or 'late March 2027'."""
+    if d.day <= 10:
+        return f"early {d:%B %Y}"
+    if d.day <= 20:
+        return f"mid-{d:%B %Y}"
+    return f"late {d:%B %Y}"
+
+
+def _last_text(lo: date | None, hi: date | None) -> str | None:
+    """The assumed last-service date in words: 'in September 2026', or 'around 15 Sep 2026' for a wide range."""
+    if lo is None or hi is None:
+        return None
+    if (lo.year, lo.month) == (hi.year, hi.month):
+        return f"in {lo:%B %Y}"
+    return f"around {format_date(lo + (hi - lo) / 2)}"
+
+
+def _basis_reason(need: Need, today: date) -> str:
+    """A reason built from what the date rests on: the assumed last service, the typical range from the cycles
+    file and, for a seasonal service, the seasonal reason."""
+    basis = need.basis
+    entry = basis["entry"]
+    rng = entry.get("typical_range_days")
+    range_text = f"typical range {int(rng[0])} to {int(rng[1])} days" if _is_range(rng) else None
+    last = _last_text(basis["lo"], basis["hi"])
+    month = _seasonal_month(entry)
+    anchor = None
+    if month is not None:
+        anchor = (entry.get("seasonal_anchor") or "").split(";")[0].strip() or f"before {_MONTH_NAMES[month - 1].capitalize()}"
+    if last:
+        head = f"Last done {last}" + (f", {range_text}" if range_text else "")
+    else:
+        head = "No last service was mentioned, so I'm assuming it hasn't been serviced recently" + (
+            f". {range_text.capitalize()}" if range_text else ""
+        )
     if need.decision == "nudge_later" and need.nudge_date:
-        return f"Reminder set for {format_date(need.nudge_date)}."
+        end = f"so the first useful reminder is {approx_date(need.nudge_date)}."
+        if anchor:
+            return f"{head}. It is best done {anchor}, {end}"
+        return f"{head}, {end}"
+    overdue = need.due_on is not None and need.due_on < today
+    if anchor:  # a seasonal service is not "overdue" while its season is still ahead
+        return f"{head}. It is best done {anchor}, which is close, so now is a good time."
+    return f"{head}, so it is {'overdue' if overdue else 'due now'}."
+
+
+def _rebuilt_reason(need: Need, today: date) -> str:
+    """Rebuild a reason that contradicted the badge, keeping the context the date rests on."""
+    if need.decision in ("nudge_later", "nudge_now") and need.basis:
+        return _basis_reason(need, today)
+    if need.decision == "nudge_later" and need.nudge_date:
+        d = format_date(need.nudge_date)
+        if need.occasion and need.occasion_date:
+            return f"Worth doing before {need.occasion} on {format_date(need.occasion_date)}, so the reminder is set for {d}."
+        return f"Based on the date in your note, the reminder is set for {d}."
     if need.decision == "nudge_now":
         if need.due_on is not None and need.due_on < today:
             return "Overdue: the usual timing for this one has passed."
@@ -602,6 +657,7 @@ def _due_date(entry: dict, last: date | None, today: date) -> date | None:
 
 
 def _set_plan(need: Need, due: date, today: date) -> None:
+    need.due_on = due
     need.decision = badge_for(due, today)
     need.nudge_date = due if need.decision == "nudge_later" else None
     need.followup_question = None
@@ -628,6 +684,7 @@ def _plan_from_range(need: Need, x: dict, entry: dict, today: date) -> None:
         due = _due_date(entry, None, today)
         if due is not None:
             _set_plan(need, due, today)
+            need.basis = {"lo": None, "hi": None, "entry": entry}
             need.assumed, need.assumption = True, "Assuming it hasn't been serviced recently."
         return
 
@@ -646,6 +703,7 @@ def _plan_from_range(need: Need, x: dict, entry: dict, today: date) -> None:
             x["assumed_decision"], x["assumed_date"], x["assumption"] = badge_for(due_mid, today), due_mid, note
         return
     _set_plan(need, due_mid, today)
+    need.basis = {"lo": lo, "hi": hi, "entry": entry}
     if (asked or lo != hi) and not need.time_note:  # the history was rough, so say what the plan assumes
         need.assumed, need.assumption = True, note
 
