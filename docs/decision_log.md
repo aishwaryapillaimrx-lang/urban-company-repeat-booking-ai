@@ -987,3 +987,28 @@ season being too early, the clamp itself, and "last summer" and "last winter" wi
 **Not done.** The seasonal rule uses one target month per service, as before; AC's second service after the monsoon
 is not modelled.
 
+**Addendum to D28.** A reminder date that the code computes (from the last service and the range) now always gets a
+reason the code writes, instead of the model's wording. That keeps the reason matched to the badge and the date, and the
+same on every run.
+
+## D29. Household factors shorten the cycle
+
+**What changed.** When the note states a household factor (small children, pets, a large family, heavy daily use, a
+dusty area, an older building, a ground floor, drains nearby, heavy cooking, a recent move, a renovation), the cycle is
+shortened for every service whose entry in `services_cycles.json` lists that factor. The factors are found by plain
+pattern matching anywhere in the note, not only in the service's sentence, and "no pets" does not count; the model's own
+list is added too. The plain-words `shorter_if` text in the file is now also written as `shorter_if_rules` (factors
+and days), where each number comes from that text (sofa 180, AC 180, pest control 90, bathroom 7) or, where the text
+says only "more often", from the lower bound (kitchen 90, whole home 180). The range becomes at most that many days.
+The reason says so: "With pets and small children I'm using the shorter cycle (about every 180 days)." If that makes the
+service due, the badge is "now", because it comes from the date as always.
+
+**Why.** The table already says these households need a shorter cycle; ignoring a stated fact would give the same
+answer to a home with toddlers and to one without.
+
+**Honest limit.** For most services the shorter figure equals the lowest figure in the table, which the reminder already
+used. So the date itself moves only where the factor is shorter than that (the bathroom, 7 days against 14), or where it
+changes the seasonal choice (the AC with heavy use). In the other cases the reason says the shorter cycle applies, but
+the date is the same. I wrote "shorter cycle", not "due sooner", for that reason. Smokers are recognised but no
+service lists them, so they change nothing until a source says which service they affect; I did not invent one.
+

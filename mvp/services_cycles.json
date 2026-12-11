@@ -1,5 +1,5 @@
 {
-  "note": "Typical service ranges, taken from public web pages and not from Urban Company data. The app never fetches pages at runtime and the AI is never allowed to invent a range. If a service has no entry here, the app says \"no typical range known\". Each entry has a label, typical_range_days [min, max] and source_url (the main source). The other fields are notes, except seasonal_target_month (optional, 1 to 12): the month before which a seasonal service should be done, for example 3 for an AC before summer.",
+  "note": "Typical service ranges, taken from public web pages and not from Urban Company data. The app never fetches pages at runtime and the AI is never allowed to invent a range. If a service has no entry here, the app says \"no typical range known\". Each entry has a label, typical_range_days [min, max] and source_url (the main source). The other fields are notes, except seasonal_target_month (optional, 1 to 12): the month before which a seasonal service should be done, for example 3 for an AC before summer. card_name and ask_name are the friendly names used on cards and in questions. aliases are the words that count as naming a service (a need is dropped if neither its name nor an alias is in the note). shorter_if_rules turn the plain-words shorter_if text into days: when the note states one of the factors, the cycle becomes at most that many days. Each days value comes from the shorter_if text, or is the lower bound where the text says only 'more often'.",
   "services": {
     "sofa_deep_clean": {
       "label": "Sofa deep clean (professional)",
@@ -14,7 +14,27 @@
       ],
       "shorter_if": "pets or small children: about every 6 months",
       "seasonal_anchor": null,
-      "trust": "medium: consistent across sources, but none is a rule; outliers say 3 to 6 months"
+      "trust": "medium: consistent across sources, but none is a rule; outliers say 3 to 6 months",
+      "card_name": "Sofa deep clean",
+      "ask_name": "a sofa deep clean",
+      "aliases": [
+        "sofa",
+        "couch",
+        "upholstery",
+        "settee",
+        "sofa set",
+        "सोफा",
+        "सोफे"
+      ],
+      "shorter_if_rules": [
+        {
+          "factors": [
+            "pets",
+            "small_children"
+          ],
+          "days": 180
+        }
+      ]
     },
     "ac_servicing": {
       "label": "AC servicing",
@@ -31,7 +51,27 @@
       "shorter_if": "heavy daily use or dusty area: twice a year",
       "seasonal_anchor": "before summer (about March); some sources add a second service after the monsoon (about October)",
       "trust": "medium: manufacturer and retailer blogs agree on 6 to 12 months and a pre-summer service",
-      "seasonal_target_month": 3
+      "seasonal_target_month": 3,
+      "card_name": "AC servicing",
+      "ask_name": "an AC service",
+      "aliases": [
+        "ac",
+        "a/c",
+        "air conditioner",
+        "air conditioning",
+        "aircon",
+        "split ac",
+        "एसी"
+      ],
+      "shorter_if_rules": [
+        {
+          "factors": [
+            "heavy_daily_use",
+            "dusty_area"
+          ],
+          "days": 180
+        }
+      ]
     },
     "pest_control_general": {
       "label": "Pest control (cockroach, general)",
@@ -45,7 +85,29 @@
       ],
       "shorter_if": "older buildings, ground floor, near drains: every 3 months",
       "seasonal_anchor": null,
-      "trust": "low to medium: sellers have a reason to recommend frequent treatment"
+      "trust": "low to medium: sellers have a reason to recommend frequent treatment",
+      "card_name": "Pest control",
+      "ask_name": "pest control",
+      "aliases": [
+        "pest",
+        "pest control",
+        "cockroach",
+        "cockroaches",
+        "termite",
+        "termites",
+        "fumigation",
+        "पेस्ट"
+      ],
+      "shorter_if_rules": [
+        {
+          "factors": [
+            "older_building",
+            "ground_floor",
+            "near_drains"
+          ],
+          "days": 90
+        }
+      ]
     },
     "bathroom_deep_clean": {
       "label": "Bathroom deep clean",
@@ -57,7 +119,27 @@
       "other_sources": [],
       "shorter_if": "large household: weekly",
       "seasonal_anchor": null,
-      "trust": "low: one US source, not specific to Indian homes or professional services"
+      "trust": "low: one US source, not specific to Indian homes or professional services",
+      "card_name": "Bathroom deep clean",
+      "ask_name": "a bathroom deep clean",
+      "aliases": [
+        "bathroom clean",
+        "bathroom deep",
+        "bathroom scrub",
+        "clean bathroom",
+        "toilet clean",
+        "washroom clean",
+        "bathroom safai",
+        "बाथरूम सफाई"
+      ],
+      "shorter_if_rules": [
+        {
+          "factors": [
+            "large_family"
+          ],
+          "days": 7
+        }
+      ]
     },
     "kitchen_deep_clean": {
       "label": "Kitchen deep clean (professional)",
@@ -69,7 +151,25 @@
       "other_sources": [],
       "shorter_if": "heavy cooking: more often",
       "seasonal_anchor": null,
-      "trust": "low: one US source"
+      "trust": "low: one US source",
+      "card_name": "Kitchen deep clean",
+      "ask_name": "a kitchen deep clean",
+      "aliases": [
+        "kitchen clean",
+        "kitchen deep",
+        "clean kitchen",
+        "kitchen degrease",
+        "kitchen safai",
+        "किचन सफाई"
+      ],
+      "shorter_if_rules": [
+        {
+          "factors": [
+            "heavy_cooking"
+          ],
+          "days": 90
+        }
+      ]
     },
     "whole_home_deep_clean": {
       "label": "Whole-home deep clean",
@@ -83,7 +183,32 @@
       ],
       "shorter_if": "after moving in, renovation, or before a big occasion",
       "seasonal_anchor": null,
-      "trust": "medium: general guidance, not Indian-specific"
+      "trust": "medium: general guidance, not Indian-specific",
+      "card_name": "Whole-home deep clean",
+      "ask_name": "a whole-home deep clean",
+      "aliases": [
+        "whole home",
+        "whole house",
+        "full home",
+        "full house",
+        "entire house",
+        "entire home",
+        "house clean",
+        "home clean",
+        "house cleaning",
+        "home cleaning",
+        "ghar ki safai",
+        "घर की सफाई"
+      ],
+      "shorter_if_rules": [
+        {
+          "factors": [
+            "recent_move",
+            "renovation"
+          ],
+          "days": 180
+        }
+      ]
     },
     "salon_threading_waxing": {
       "label": "Salon: threading and waxing (not facials)",
@@ -98,7 +223,19 @@
       ],
       "shorter_if": "face and brows: 2 to 4 weeks; body: 3 to 6 weeks",
       "seasonal_anchor": null,
-      "trust": "medium for hair removal; facials and haircuts have no entry (no usable source found)"
+      "trust": "medium for hair removal; facials and haircuts have no entry (no usable source found)",
+      "card_name": "Salon (threading and waxing)",
+      "ask_name": "threading or waxing",
+      "aliases": [
+        "threading",
+        "waxing",
+        "wax",
+        "salon",
+        "eyebrow",
+        "eyebrows",
+        "brows"
+      ],
+      "shorter_if_rules": []
     }
   }
 }

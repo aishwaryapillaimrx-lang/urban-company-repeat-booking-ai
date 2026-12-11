@@ -136,3 +136,71 @@ def test_a_reminder_that_is_not_in_season_does_not_talk_about_the_season(tmp_pat
             tmp_path, cycles=cyc).needs[0]
     assert n.decision == "nudge_later" and n.nudge_date == date(2027, 5, 30)
     assert "best done before" not in n.reason.lower() and "late May 2027" in n.reason
+
+
+# ---------------------------------------------------------------- FIX 3: household factors shorten the cycle
+REAL = advisor.load_cycles()
+
+
+def keyed(name, key, **kw):
+    return raw(name, service_key=key, decision="nudge_now", **kw)
+
+
+def test_factors_are_found_anywhere_in_the_note_and_negations_are_ignored():
+    from mvp.logic import rules
+
+    assert rules.household_factors("We have two small children and a dog at home.") == {"small_children", "pets"}
+    assert rules.household_factors("There are no pets and no kids here.") == set()
+    assert "small_children" in rules.household_factors("Ghar mein chhote bachche hain.")
+    assert rules.household_factors("Family of 6, AC runs all day, we live on the ground floor.") == {
+        "large_family", "heavy_daily_use", "ground_floor"}
+    assert rules.household_factors("nothing relevant", from_model=["pets", "made_up_factor"]) == {"pets"}
+
+
+def test_a_large_family_in_another_sentence_shortens_the_bathroom_cycle_and_the_reason_says_so(tmp_path):
+    base = "Bathroom deep clean was done on 5 December 2026."
+    with_factor = base + " There are seven of us at home, a big family."
+    n0 = run(base, [keyed("Bathroom deep clean", "bathroom_deep_clean", last_service_date="2026-12-05")], tmp_path, cycles=REAL).needs[0]
+    n1 = run(with_factor, [keyed("Bathroom deep clean", "bathroom_deep_clean", last_service_date="2026-12-05")], tmp_path, cycles=REAL).needs[0]
+    assert n0.due_on == date(2026, 12, 19) and n1.due_on == date(2026, 12, 12)  # 14 days vs the weekly factor
+    assert "shorter cycle" not in n0.reason
+    assert "With a large household I'm using the shorter cycle (about every 7 days)" in n1.reason
+    assert "Typical range: 14–30 days. With a large household: about every 7 days." == n1.cycle_note
+
+
+def test_the_factor_makes_a_service_due_now_that_would_otherwise_be_later(tmp_path):
+    # AC last serviced on 1 May 2026: normally a February reminder; with heavy daily use it is overdue now
+    base = "The AC was serviced on 1 May 2026."
+    plain = run(base, [keyed("AC servicing", "ac_servicing", last_service_date="2026-05-01")], tmp_path, cycles=REAL).needs[0]
+    heavy = run(base + " It runs all day because of the heat.", [keyed("AC servicing", "ac_servicing", last_service_date="2026-05-01")],
+                tmp_path, cycles=REAL).needs[0]
+    assert plain.decision == "nudge_later" and plain.nudge_date == date(2027, 2, 1)
+    assert heavy.decision == "nudge_now" and heavy.due_on == date(2026, 10, 28)
+    assert "With heavy daily use I'm using the shorter cycle (about every 180 days)" in heavy.reason
+
+
+def test_a_factor_is_applied_for_every_service_that_lists_it(tmp_path):
+    from mvp.logic import rules
+
+    wording = {"small_children": "We have small children.", "pets": "We have a dog.", "heavy_daily_use": "It is used daily.",
+               "dusty_area": "The area is dusty.", "older_building": "It is an old building.", "ground_floor": "We live on the ground floor.",
+               "near_drains": "We are near a drain.", "large_family": "We are a big family.", "heavy_cooking": "There is heavy cooking.",
+               "recent_move": "We just moved into a new flat.", "renovation": "The renovation finished last week."}
+    seen = 0
+    for key, entry in REAL.items():
+        for rule in entry.get("shorter_if_rules") or []:
+            for f in rule["factors"]:
+                eff, info = rules.apply_factors(entry, rules.household_factors(wording[f]))
+                assert info and info["days"] == rule["days"], (key, f)
+                assert eff["typical_range_days"][0] <= entry["typical_range_days"][0] and eff["typical_range_days"][1] <= rule["days"]
+                seen += 1
+    assert seen >= 10  # every factor of every service in the file was exercised
+
+
+def test_pets_and_children_apply_to_the_sofa_and_unrelated_factors_do_not(tmp_path):
+    note = "Sofa deep clean was done on 1 October 2026. We have a toddler and a cat."
+    n = run(note, [keyed("Sofa deep clean", "sofa_deep_clean", last_service_date="2026-10-01")], tmp_path, cycles=REAL).needs[0]
+    assert "With pets and small children I'm using the shorter cycle (about every 180 days)" in n.reason
+    other = run("Sofa deep clean was done on 1 October 2026. The kitchen sees heavy cooking.",
+                [keyed("Sofa deep clean", "sofa_deep_clean", last_service_date="2026-10-01")], tmp_path, cycles=REAL).needs[0]
+    assert "shorter cycle" not in other.reason  # the sofa does not list heavy cooking

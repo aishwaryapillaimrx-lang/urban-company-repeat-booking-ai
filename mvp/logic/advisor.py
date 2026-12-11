@@ -150,7 +150,7 @@ Rules you must follow:
 6. Link services to occasions. If the note names an occasion with a date (guests, a festival, a move) and also names repeating services, say which of those services are worth doing before the occasion: set before_occasion to true, occasion_name to the occasion's name, and do_by to a date on or before the occasion date, using only the occasion's date. This needs no typical interval, so do not use or invent one. Only link a service that really matters for that occasion; leave the rest unlinked.
 7. The app, not you, works out reminder dates and whether a reminder is "now" or "later": it uses the service history you report and the known typical ranges. Do not judge "now" or "later" from your own sense of urgency. Report the service history as accurately as the note allows.
    Do not end with only questions. If you ask a question, also give the best-effort plan and state the assumption plainly (assumed_decision, assumption). Ask a question only if the possible answers would lead to a different decision or a noticeably different date (more than about a month apart); otherwise decide and state the assumption. A rough last-service date ("in September") is not worth a question.
-8. The note may end with "Follow-up answers": these are facts from the person. Use them and do not ask the same thing again.
+8. List in household_factors every household fact the note states anywhere (small children, pets, smokers, a large family, heavy daily use, a dusty area, an older building, a ground floor, drains nearby, heavy cooking, a recent move, a renovation), even if it is in a different sentence from the service. The app uses them to shorten cycles. The note may end with "Follow-up answers": these are facts from the person. Use them and do not ask the same thing again.
 9. Every occasion in the note (guests, a festival, a move) gets its own card of type "occasion". Never fold an occasion into another need's reason.
 10. Do not put dates or month names in a reason unless they are the reminder date. Never call something overdue unless the decision is nudge_now.
 11. A one-off want is never given a cycle or a typical interval. If the note ties it to an occasion or a deadline date, set before_occasion, occasion_name and do_by as in rule 6 (or next_need_date with date_from_note true for a stated date); otherwise leave them empty. The app decides the rest.
@@ -166,6 +166,10 @@ TOOL = {
         "type": "object",
         "properties": {
             "off_topic": {"type": "boolean"},
+            "household_factors": {
+                "type": "array",
+                "items": {"type": "string", "enum": list(rules.FACTOR_PATTERNS)},
+            },
             "needs": {
                 "type": "array",
                 "maxItems": MAX_NEEDS,
@@ -373,6 +377,7 @@ def parse_plan(
     if not isinstance(raw, dict) or not isinstance(raw.get("needs", []), list):
         raise ValueError("unexpected shape")
     parsed: list[tuple[Need, dict]] = []
+    factors = rules.household_factors(note, raw.get("household_factors"))
     for item in raw.get("needs", [])[:MAX_NEEDS]:
         if not isinstance(item, dict):
             continue
@@ -404,6 +409,7 @@ def parse_plan(
             "urgent": item.get("urgent") is True,
             "already_arranged": item.get("already_arranged") is True,
             "note": note,
+            "factors": factors,
             "time_phrase": _clean(item.get("time_phrase"), 80).lower(),
             "last_early": _date(item.get("last_service_earliest")),
             "last_late": _date(item.get("last_service_latest")),
@@ -569,7 +575,7 @@ def _basis_reason(need: Need, today: date) -> str:
     file and, for a seasonal service, the seasonal reason."""
     basis = need.basis
     entry = basis["entry"]
-    rng = entry.get("typical_range_days")
+    rng = ((basis.get("factor") or {}).get("original")) or entry.get("typical_range_days")
     range_text = f"typical range {int(rng[0])} to {int(rng[1])} days" if _is_range(rng) else None
     last = _last_text(basis["lo"], basis["hi"])
     month = _seasonal_month(entry)
@@ -585,6 +591,9 @@ def _basis_reason(need: Need, today: date) -> str:
         head = "No last service was mentioned, so I'm assuming it hasn't been serviced recently" + (
             f". {range_text.capitalize()}" if range_text else ""
         )
+    factor = basis.get("factor")
+    if factor:  # a household factor from the note shortened the cycle
+        head += f". With {factor['text']} I'm using the shorter cycle (about every {factor['days']} days)"
     if need.decision == "nudge_later" and need.nudge_date:
         end = f"so the first useful reminder is {approx_date(need.nudge_date)}."
         if anchor:
@@ -715,6 +724,11 @@ def _apply_rules(need: Need, x: dict, occasions: list[Need], today: date, cycles
         return
 
     entry = cycles.get(need.service_key) if need.service_key else None
+    # Household factors the note states (small children, pets, a large family...) shorten the cycle for the
+    # services whose entry lists them. The reason says so in plain words.
+    factor = None
+    if entry and x["factors"]:
+        entry, factor = rules.apply_factors(entry, x["factors"])
 
     # Cross-need link: a repeating service worth doing before an occasion named in the same note.
     # The date comes from the occasion, so no typical range is needed (and none is invented).
@@ -738,8 +752,10 @@ def _apply_rules(need: Need, x: dict, occasions: list[Need], today: date, cycles
     # Rule: never invent a service cycle. Without an entry in services_cycles.json, no date may be guessed.
     if need.type == "cycle":
         if entry:
-            low_high = entry.get("typical_range_days")
+            low_high = (factor or {}).get("original") or entry.get("typical_range_days")
             need.cycle_note = f"Typical range: {low_high[0]}–{low_high[1]} days." if _is_range(low_high) else None
+            if need.cycle_note and factor:
+                need.cycle_note += f" With {factor['text']}: about every {factor['days']} days."
         else:
             need.cycle_note = NO_RANGE.capitalize() + (
                 "; this timing comes from the occasion date, not from a service cycle." if linked else "."
@@ -754,6 +770,8 @@ def _apply_rules(need: Need, x: dict, occasions: list[Need], today: date, cycles
     # history and the range (and the target month for a seasonal service), not taken from the AI.
     if need.type == "cycle" and entry and not linked:
         _plan_from_range(need, x, entry, today)
+        if need.basis is not None:
+            need.basis["factor"] = factor
 
     # The badge comes from the reminder date, never from the AI's wording: "now" if the date is today or
     # within 14 days, "later" (with the date) if it is further away.
