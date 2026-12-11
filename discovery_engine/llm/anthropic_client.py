@@ -1,4 +1,4 @@
-"""Anthropic Claude client with tool-forced structured JSON and retries."""
+"""Anthropic client with tool-forced structured JSON and retries."""
 
 from __future__ import annotations
 
@@ -30,7 +30,7 @@ def _inline_refs(node: Any, defs: dict[str, Any]) -> Any:
 
 
 def _prepare_schema(schema: dict[str, Any]) -> dict[str, Any]:
-    """Claude tool schemas are happier without $ref/$defs indirection."""
+    """Tool schemas work better without $ref/$defs indirection."""
     defs = schema.get("$defs") or {}
     resolved = _inline_refs(schema, defs)
     if isinstance(resolved, dict):

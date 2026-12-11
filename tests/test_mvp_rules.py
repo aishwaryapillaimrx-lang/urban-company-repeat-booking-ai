@@ -30,7 +30,7 @@ def by_name(result):
     return {n.need: n for n in result.needs}
 
 
-# ---------------------------------------------------------------- FIX 1: repairs
+# ---------------- repairs
 def test_non_urgent_faults_with_no_deadline_are_now_with_book_it_soon(tmp_path):
     note = "The ceiling fan is rattling, the wardrobe door came off its hinge, the bathroom drain is slow and a hall light flickers."
     names = ["Rattling ceiling fan", "Wardrobe door off hinge", "Slow bathroom drain", "Flickering hall light"]
@@ -58,7 +58,8 @@ def test_urgent_safety_wording_is_now_with_the_urgent_flag(tmp_path):
     cases = ["Sparking socket in the study", "Water leaking from the bedroom ceiling", "No power in the kitchen",
              "Gas smell near the stove", "Geyser not working at all"]
     for name in cases:
-        n = run("x " + name.lower(), [raw(name, "repair", decision="skip")], tmp_path).needs[0]  # even typed as a plain repair
+        # even typed as a plain repair
+        n = run("x " + name.lower(), [raw(name, "repair", decision="skip")], tmp_path).needs[0]
         assert n.decision == "nudge_now" and n.urgent, name
         assert n.reason == "This looks urgent, so book it now." and "already" not in n.reason.lower()
     # the model's own urgent flag is honoured as well
@@ -74,7 +75,7 @@ def test_a_repair_before_an_occasion_keeps_its_deadline_reason(tmp_path):
     assert n.decision == "nudge_now" and "before the guests arrive on 20 Dec 2026" in n.reason and "Book it soon" not in n.reason
 
 
-# ---------------------------------------------------------------- FIX 2: seasonal dates stay inside the cycle range
+# ---------------- seasonal dates stay inside the cycle range
 AC = {"label": "AC servicing", "typical_range_days": [180, 365], "source_url": "https://example.org/ac",
       "seasonal_target_month": 3, "aliases": ["ac"]}
 SOFA = {"label": "Sofa", "typical_range_days": [180, 365], "source_url": "https://example.org/sofa"}
@@ -96,10 +97,12 @@ def test_seasonal_date_is_inside_the_range_for_last_done_dates_across_the_year()
 
 
 def test_nearest_season_before_earliest_due_uses_earliest_and_never_jumps_a_year():
-    last = date(2026, 12, 1)  # earliest 30 May 2027, latest 1 Dec 2027; the next reminder season is 1 Feb 2027 (too early)
+    # earliest 30 May 2027, latest 1 Dec 2027; the next reminder season is 1 Feb 2027 (too early)
+    last = date(2026, 12, 1)
     due = advisor._due_date(AC, last, date(2026, 12, 11))
     assert due == date(2027, 5, 30) and due <= date(2027, 12, 1)
-    # last done in September 2026: the 1 Feb 2027 reminder is inside [Mar 2027, Sep 2027]? it is not (before), so earliest
+    # last done in September 2026: the 1 Feb 2027 reminder is inside [Mar 2027, Sep 2027]? it is not
+    # (before), so earliest
     assert advisor._due_date(AC, date(2026, 9, 1), date(2026, 12, 11)) == date(2027, 2, 28)
     # a season date that does fall inside the range is used
     assert advisor._due_date(AC, date(2026, 5, 1), date(2026, 12, 11)) == date(2027, 2, 1)
@@ -138,7 +141,7 @@ def test_a_reminder_that_is_not_in_season_does_not_talk_about_the_season(tmp_pat
     assert "best done before" not in n.reason.lower() and "late May 2027" in n.reason
 
 
-# ---------------------------------------------------------------- FIX 3: household factors shorten the cycle
+# ---------------- household factors shorten the cycle
 REAL = advisor.load_cycles()
 
 
@@ -169,7 +172,8 @@ def test_a_large_family_in_another_sentence_shortens_the_bathroom_cycle_and_the_
 
 
 def test_the_factor_makes_a_service_due_now_that_would_otherwise_be_later(tmp_path):
-    # AC last serviced on 1 May 2026: normally a February reminder; with heavy daily use it is overdue now
+    # AC last serviced on 1 May 2026: normally a February reminder; with heavy daily use it is
+    # overdue now
     base = "The AC was serviced on 1 May 2026."
     plain = run(base, [keyed("AC servicing", "ac_servicing", last_service_date="2026-05-01")], tmp_path, cycles=REAL).needs[0]
     heavy = run(base + " It runs all day because of the heat.", [keyed("AC servicing", "ac_servicing", last_service_date="2026-05-01")],
@@ -206,7 +210,7 @@ def test_pets_and_children_apply_to_the_sofa_and_unrelated_factors_do_not(tmp_pa
     assert "shorter cycle" not in other.reason  # the sofa does not list heavy cooking
 
 
-# ---------------------------------------------------------------- FIX 4: the person's own stated cycle
+# ---------------- the person's own stated cycle
 def test_own_cycle_phrasings_in_english_hinglish_and_hindi_become_days():
     from mvp.logic import rules
 
@@ -271,7 +275,7 @@ def test_without_a_last_date_the_own_cycle_asks_for_it_and_states_an_assumption(
     assert n.assumed_decision == "nudge_now" and "Assuming it was last done a while ago" in n.assumption
 
 
-# ---------------------------------------------------------------- FIX 5: occasion cards and needs the note never named
+# ---------------- occasion cards and needs the note never named
 def test_an_occasion_never_carries_a_badge_of_its_own_and_lists_related_needs(tmp_path):
     note = "Relatives arrive on 20 December. The couch needs a deep clean and the AC needs a service."
     needs = [
@@ -302,7 +306,8 @@ def test_a_need_the_note_never_names_is_dropped_and_one_service_is_not_three(tmp
     note = "Pest control did the kitchen and bathrooms last month."
     needs = [
         raw("Pest control", service_key="pest_control_general", last_service_date="2026-11-10", evidence="Pest control did the kitchen"),
-        raw("Kitchen deep clean", service_key="kitchen_deep_clean", evidence="a full kitchen deep clean"),  # invented quote
+        # invented quote
+        raw("Kitchen deep clean", service_key="kitchen_deep_clean", evidence="a full kitchen deep clean"),
         raw("Bathroom deep clean", service_key="bathroom_deep_clean", evidence=""),  # no evidence at all
         raw("Carpet cleaning", evidence="the carpets were cleaned"),
     ]
@@ -323,8 +328,8 @@ def test_aliases_count_as_naming_the_service_and_a_clean_request_for_a_room_is_a
     ]
     for note, name, key in cases:
         assert [n.need for n in run(note, [raw(name, service_key=key, evidence=note.rstrip("."))], tmp_path, cycles=REAL).needs] == [name], note
-    # an alias is a whole word: "ac" is not found inside "place" or "back"
-    # and a need with no evidence in the note is not a need; the person is asked which service, not told "off topic"
+    # an alias is a whole word: "ac" is not found inside "place" or "back" and a need with no
+    # evidence in the note is not a need; the person is asked which service, not told "off topic"
     r = run("This place is back to normal.", [raw("AC servicing", service_key="ac_servicing", evidence="AC servicing")], tmp_path, cycles=REAL)
     assert r.status == "ok" and [n.type for n in r.needs] == ["unclear"] and r.needs[0].decision == "ask_followup"
 
@@ -366,7 +371,7 @@ def test_occasion_questions_use_friendly_names_never_ids_and_skip_services_alrea
     assert advisor.occasion_questions(occ2, [occ2]) == ["Do you want a bathroom deep clean before the relatives visit?"]
 
 
-# ---------------------------------------------------------------- FIX 6: the same note gives the same cards, and new situations
+# ---------------- the same note gives the same cards, and new situations
 def test_two_equivalent_model_outputs_give_identical_plans(tmp_path):
     import dataclasses
 
@@ -434,7 +439,8 @@ def test_a_new_home_or_a_finished_renovation_asks_one_question_about_priorities(
 def test_chit_chat_and_weather_get_the_polite_message_and_no_cards(tmp_path):
     for note in ("What a rainy day, I love this weather!", "Tell me a joke about cats.", "hello hello how are you"):
         r = run(note, [], tmp_path, cycles=REAL, extra={"off_topic": True})
-        out = {"off_topic": True, "needs": [raw("Sofa deep clean", service_key="sofa_deep_clean")]}  # even if the model slips
+        # even if the model slips
+        out = {"off_topic": True, "needs": [raw("Sofa deep clean", service_key="sofa_deep_clean")]}
         limiter = advisor.DailyLimit(tmp_path / "d.json", 100)
         r2 = advisor.make_plan(note, today=TODAY, caller=lambda n, t, c: out, limiter=limiter, log_dir=tmp_path, cycles=REAL)
         for res in (r, r2):
@@ -442,7 +448,7 @@ def test_chit_chat_and_weather_get_the_polite_message_and_no_cards(tmp_path):
             assert res.message.startswith("I can only help with home-service timing")
 
 
-# ---------------------------------------------------------------- PROBLEM A: the evidence check (D33)
+# ---------------- the evidence check (D33)
 def test_a_hindi_only_note_keeps_its_need_when_the_evidence_is_in_the_note(tmp_path):
     note = "मेरे घर में सोफे की सफाई करवानी है, पिछली बार जून में हुई थी।"
     r = run(note, [raw("Sofa deep clean", service_key="sofa_deep_clean", evidence="सोफे की सफाई करवानी है")], tmp_path, cycles=REAL)
@@ -466,7 +472,8 @@ def test_a_misspelt_service_word_still_matches_by_fuzzy_evidence(tmp_path):
 def test_a_need_the_model_invented_has_no_evidence_and_is_dropped_with_only_a_class_in_the_log(tmp_path):
     note = "The kitchen needs a deep clean before my cousin's wedding."
     needs = [raw("Kitchen deep clean", service_key="kitchen_deep_clean", evidence="kitchen needs a deep clean"),
-             raw("Pest control", service_key="pest_control_general", evidence="cockroaches in the hall"),  # not in the note
+             # not in the note
+             raw("Pest control", service_key="pest_control_general", evidence="cockroaches in the hall"),
              raw("Carpet cleaning", evidence="")]  # no evidence at all
     r = run(note, needs, tmp_path, cycles=REAL)
     assert [n.need for n in r.needs] == ["Kitchen deep clean"]
@@ -498,12 +505,13 @@ def test_a_service_done_at_an_unclear_time_asks_when_and_is_never_off_topic(tmp_
 
 
 def test_off_topic_is_only_shown_when_the_model_says_so(tmp_path):
-    # nothing matches the note, but the model did not call it off topic: one question, not the polite refusal
+    # nothing matches the note, but the model did not call it off topic: one question, not the
+    # polite refusal
     r = run("Kuch kaam hai ghar mein", [raw("Sofa deep clean", service_key="sofa_deep_clean", evidence="sofa ki safai")], tmp_path, cycles=REAL)
     assert r.status == "ok" and r.needs[0].decision == "ask_followup" and "Which" in r.needs[0].followup_question
 
 
-# ---------------------------------------------------------------- PROBLEM B: habits and feelings are not repairs (D34)
+# ---------------- habits and feelings are not repairs (D34)
 HABIT_NOTES = [
     ("I never remember to book things for the house.", "never remember to book things"),
     ("I am always late booking anything, it worries me.", "always late booking anything"),
@@ -553,7 +561,7 @@ def test_a_repair_type_does_not_make_a_card_urgent_without_emergency_wording(tmp
     assert n.decision == "nudge_now" and not n.urgent and n.reason == "Book it soon."
 
 
-# ---------------------------------------------------------------- PROBLEM C: dates with no year (D35)
+# ---------------- dates with no year (D35)
 def _bath(note, last, today, **kw):
     return run(note, [raw("Bathroom deep clean", service_key="bathroom_deep_clean", last_service_date=last,
                           evidence=note.rstrip("."), **kw)], tmp_path_holder[0], today=today, cycles=REAL).needs[0]
@@ -624,7 +632,7 @@ def test_last_summer_and_last_winter_never_land_after_today(tmp_path):
                 assert n.due_on >= n.basis["lo"]
 
 
-# ---------------------------------------------------------------- PROBLEM D: occasions (D36)
+# ---------------- occasions (D36)
 def test_occasion_labels_are_tidied_and_never_double_up():
     from mvp.logic import rules
     for label, expected in [
@@ -663,7 +671,8 @@ def test_a_service_before_an_occasion_with_no_date_asks_when_the_occasion_is(tmp
     cases = [
         ("Guests are coming and I want the sofa cleaned before they arrive.", "Sofa ki safai", "your guests' visit",
          "I want the sofa cleaned before they arrive", "When is your guests' visit?"),
-        ("Diwali se pehle sofa ki safai karwani hai.", "Sofa deep clean", "Diwali", "Diwali se pehle sofa ki safai karwani hai", "When do you want this done by?"),  # a named festival with a known date: never "When is Diwali?"
+        # a named festival with a known date: never "When is Diwali?"
+        ("Diwali se pehle sofa ki safai karwani hai.", "Sofa deep clean", "Diwali", "Diwali se pehle sofa ki safai karwani hai", "When do you want this done by?"),
         ("शादी से पहले सोफे की सफाई करवानी है।", "Sofa deep clean", "the wedding", "शादी से पहले सोफे की सफाई करवानी है", "When is the wedding?"),
     ]
     for note, svc, label, ev, question in cases:
@@ -706,7 +715,7 @@ def test_just_moved_in_or_not_knowing_what_to_do_gives_one_priorities_question(t
     assert plain.needs[0].decision == "skip"
 
 
-# ---------------------------------------------------------------- PROBLEM E: one retry on an unusable answer (D37)
+# ---------------- one retry on an unusable answer (D37)
 GOOD = {"off_topic": False, "needs": [raw("Sofa deep clean", service_key="sofa_deep_clean", evidence="sofa ki safai")]}
 
 
@@ -767,7 +776,7 @@ def test_a_failed_pair_is_given_back_to_the_cap_and_an_off_topic_answer_is_not_r
     assert r.status == "off_topic" and len(off.calls) == 1
 
 
-# ---------------------------------------------------------------- ROUND 4, FIX 1: an empty valid answer asks, it does not fail (D38)
+# ---------------- an empty valid answer asks, it does not fail (D38)
 def test_a_valid_empty_answer_asks_one_question_in_the_notes_language_and_is_not_retried(tmp_path):
     cases = [
         ("Everything is fine at home, should I plan anything?", "Which home services are you thinking about, and when were they last done?"),
@@ -793,7 +802,7 @@ def test_invalid_json_twice_still_shows_the_friendly_error(tmp_path):
     assert r2.status == "bad_output"
 
 
-# ---------------------------------------------------------------- ROUND 4, FIX 3: the extraction rules (D40)
+# ---------------- the extraction rules (D40)
 def test_the_instruction_tells_the_model_to_list_every_need_separately():
     text = advisor.build_system_prompt(TODAY, REAL).lower()
     for phrase in ("every separate service, repair or occasion", "one entry each", "do not merge two services into one entry",
@@ -802,7 +811,7 @@ def test_the_instruction_tells_the_model_to_list_every_need_separately():
         assert phrase in text, phrase
 
 
-# ---------------------------------------------------------------- ROUND 4, FIX 4: occasion words in a name, vague requests (D41)
+# ---------------- occasion words in a name, vague requests (D41)
 def _asked(r):
     return [n.followup_question for n in r.needs if n.followup_question]
 
@@ -857,7 +866,7 @@ def test_a_vague_request_asks_what_kind_of_help_even_with_a_deadline(tmp_path):
     assert named.needs[0].decision == "nudge_now"
 
 
-# ---------------------------------------------------------------- ROUND 5, ITEM 2: a general planning question is not off topic (D43)
+# ---------------- a general planning question is not off topic (D43)
 def test_a_general_planning_question_gets_the_ask_card_even_if_the_model_says_off_topic(tmp_path):
     cases = [
         ("Everything is fine at home, should I plan anything?", "Which home services are you thinking about, and when were they last done?"),
@@ -889,7 +898,7 @@ def test_the_home_word_list_lives_in_one_place_and_is_short():
     assert "A general question about planning, scheduling or maintaining the home" in prompt
 
 
-# ---------------------------------------------------------------- ROUND 5, ITEM 3: a kept need is shown (D44)
+# ---------------- a kept need is shown (D44)
 def test_two_services_sharing_a_household_factor_each_get_a_card_and_the_unknown_one_asks(tmp_path):
     cases = [
         ("Our sofa and rugs get dirty fast because of the pets.", "Sofa deep clean", "sofa_deep_clean", "Rug cleaning",
@@ -941,7 +950,7 @@ def test_cards_removed_by_the_habit_and_vague_rules_are_counted_by_class_only(tm
     assert "book things" not in str(r.diagnostics)
 
 
-# ---------------------------------------------------------------- ITEM 4: a last-done date the note never gives is unknown (D49)
+# ---------------- a last-done date the note never gives is unknown (D49)
 def test_a_last_done_date_the_model_invents_for_a_vague_time_is_dropped_and_the_card_asks(tmp_path):
     cases = [
         ("We had the bathroom deep cleaned sometime this year.", "had the bathroom deep cleaned sometime this year"),
@@ -970,7 +979,7 @@ def test_a_date_the_note_does_support_is_kept(tmp_path):
         assert n.followup_question is None and n.decision != "ask_followup", note
 
 
-# ---------------------------------------------------------------- ITEM 5: done recently, inside its cycle, so not due (D50)
+# ---------------- done recently, inside its cycle, so not due (D50)
 def test_a_service_done_recently_inside_its_cycle_is_later_with_its_cycle_date_not_now_for_an_occasion(tmp_path):
     cases = [
         ("Guests come on 20 December. The sofa was deep cleaned in November, should it be done before they arrive?",
@@ -984,9 +993,11 @@ def test_a_service_done_recently_inside_its_cycle_is_later_with_its_cycle_date_n
         sofa = raw("Sofa deep clean", service_key="sofa_deep_clean", last_service_date="2026-11-10", before_occasion=True,
                    occasion_name=who, do_by="2026-12-19", evidence=ev)
         n = [x for x in run(note, [occ, sofa], tmp_path, cycles=REAL).needs if x.type == "cycle"][0]
-        assert n.decision == "nudge_later" and n.due_on == date(2027, 5, 9), note  # 10 Nov 2026 + 180 days, the cycle date
+        # 10 Nov 2026 + 180 days, the cycle date
+        assert n.decision == "nudge_later" and n.due_on == date(2027, 5, 9), note
         assert n.can_wait_question is None and n.occasion is None and n.do_by is None, note
-        assert "Last done in November 2026" in n.reason and "early May 2027" in n.reason, n.reason  # the cycle, not the occasion
+        # the cycle, not the occasion
+        assert "Last done in November 2026" in n.reason and "early May 2027" in n.reason, n.reason
 
 
 def test_a_service_that_is_due_or_has_no_last_date_is_still_done_for_the_occasion(tmp_path):
@@ -1002,7 +1013,7 @@ def test_a_service_that_is_due_or_has_no_last_date_is_still_done_for_the_occasio
     assert n2.decision == "nudge_now" and n2.occasion == "Guests" and n2.can_wait_question
 
 
-# ---------------------------------------------------------------- D51: real dates are not rejected as invented
+# ---------------- D51: real dates are not rejected as invented
 SUPPORTED_NOTES = [  # (kind, note, evidence)
     ("relative", "The bathroom was deep cleaned last week.", "bathroom was deep cleaned last week"),
     ("abbreviation", "Bathroom clean done last wk, and the sofa 2 mths ago.", "Bathroom clean done last wk"),

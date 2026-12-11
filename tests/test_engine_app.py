@@ -1,4 +1,5 @@
-"""Structure tests for the engine app: five tabs, plain language, content with no filter, retired tabs intact."""
+"""Structure tests for the engine app: five tabs, plain language, content with no filter,
+retired tabs intact."""
 
 import re
 from pathlib import Path

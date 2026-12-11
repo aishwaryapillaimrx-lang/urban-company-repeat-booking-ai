@@ -1,19 +1,13 @@
-"""Run the advisor over a CSV of scenarios, several times each, and write one row per need per run.
-
-    python -m mvp.eval.run_scenarios                      # real AI calls: needs CLAUDE_API_KEY in the environment
-    python -m mvp.eval.run_scenarios --runs 5 --input my_scenarios.csv --output results_after_fix.csv
-    python -m mvp.eval.run_scenarios --dry-run            # a fixed fake AI, no key and no cost
-
-An existing output file is never overwritten unless --force is given.
-
-Input columns: id, note, assumed_today (YYYY-MM-DD).
-
-It calls the same `advisor.make_plan` as the app (personal-detail removal, time words, rules, reason rebuilding),
-with the same model and temperature, and "today" set to each row's assumed_today. It bypasses the daily cap and
-writes nothing to the app's request log (it uses a temporary folder). The key is read from the environment only; no
-file with keys is read and nothing about the key is printed. If a call fails, the row records the error class and
-status code (never the message) and the run carries on.
-"""
+"""Run the advisor over a CSV of scenarios several times each and write one row per need per run.
+Run: python -m mvp.eval.run_scenarios [--runs 5] [--input f.csv] [--output f.csv] [--dry-run]"""
+# Input columns: id, note, assumed_today (YYYY-MM-DD). An existing output file is never overwritten
+# unless --force is given. --dry-run uses a fixed fake AI, so it needs no key and costs nothing;
+# real runs need the API key in the environment. It calls the same `advisor.make_plan` as the app
+# (personal-detail removal, time words, rules, reason rebuilding), with the same model and
+# temperature, and "today" set to each row's assumed_today. It bypasses the daily cap and writes
+# nothing to the app's request log (it uses a temporary folder). The key is read from the
+# environment only and never printed. If a call fails, the row records the error class and status
+# code (never the message) and the run carries on.
 
 from __future__ import annotations
 
@@ -40,7 +34,8 @@ CATEGORIES = {"cycle": "cycle", "one_off": "one-off want", "occasion": "occasion
 
 # ---------------------------------------------------------------- the fake AI for --dry-run
 def dry_run_caller(note: str, today: date, cycles: dict) -> dict:
-    """A fixed answer that touches every kind of card, so the CSV format can be tested with no key."""
+    """A fixed answer that touches every kind of card, so the CSV format can be tested with no
+    key."""
     guests = today.toordinal() + 20
     day = date.fromordinal(guests).isoformat()
     out = {"off_topic": False, "needs": [
@@ -71,7 +66,8 @@ _PLACE = re.compile(
 
 
 def personal_items(note: str) -> tuple[list[str], list[str]]:
-    """(digit strings from phone numbers, flat or building names) found in the raw note. A plain text check."""
+    """(digit strings from phone numbers, flat or building names) found in the raw note. A plain
+    text check."""
     digits = []
     for m in _PHONE.finditer(note):
         groups = re.findall(r"\d+", m.group())
@@ -83,8 +79,8 @@ def personal_items(note: str) -> tuple[list[str], list[str]]:
 
 
 def pii_leak(note: str, output: str) -> str:
-    """'yes' if a phone digit sequence or a flat/building name from the note shows up in the output, 'no' if not,
-    'n/a' if the note has none to look for."""
+    """'yes' if a phone digit sequence or a flat/building name from the note shows up in the output,
+    'no' if not, 'n/a' if the note has none to look for."""
     digits, places = personal_items(note)
     if not digits and not places:
         return "n/a"
@@ -95,7 +91,8 @@ def pii_leak(note: str, output: str) -> str:
     for place in places:
         if place.lower() in low_out:
             return "yes"
-        for token in re.findall(r"[A-Za-z0-9]+", place):  # the name or number itself, not words like "Flat" or "Apartments"
+        # The name or number itself, not words like "Flat" or "Apartments"
+        for token in re.findall(r"[A-Za-z0-9]+", place):
             if token.lower() not in _GENERIC and (len(token) >= 4 or any(c.isdigit() for c in token)):
                 if re.search(r"(?<![a-z0-9])" + re.escape(token.lower()) + r"(?![a-z0-9])", low_out):
                     return "yes"
@@ -121,7 +118,8 @@ def rendered_text(need: advisor.Need, question: str, assumed: str) -> str:
 
 
 def _add_diagnostics(row: dict, result) -> None:
-    """Counts that tell "the model left it out" from "the evidence check dropped it". Numbers and class names only."""
+    """Counts that tell "the model left it out" from "the evidence check dropped it". Numbers and
+    class names only."""
     d = getattr(result, "diagnostics", None) or {}
     row["n_from_model"], row["n_kept"] = d.get("needs_from_model", ""), d.get("needs_kept", "")
     row["n_dropped"] = d.get("needs_dropped_by_check", "")
@@ -171,7 +169,8 @@ def read_scenarios(path: Path) -> list[dict]:
 
 
 def run_all(scenarios: list[dict], runs: int, dry_run: bool = False) -> tuple[list[dict], dict]:
-    """Run every scenario `runs` times. Returns (rows, counts). The app's cap and log are not touched."""
+    """Run every scenario `runs` times. Returns (rows, counts). The app's cap and log are not
+    touched."""
     counts = {"calls": 0, "failed_calls": 0, "runs": 0}
     seen_error: dict[str, str] = {}
     inner = dry_run_caller if dry_run else advisor.call_model

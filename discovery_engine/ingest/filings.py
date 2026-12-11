@@ -1,16 +1,11 @@
-"""Company filings: shareholder letters + earnings-call transcripts (source_type `nse_filing`).
-
-Two build-time steps, both offline:
-
-    python -m discovery_engine.ingest.filings pages   # PDFs -> page-numbered text
-    python -m discovery_engine.ingest.filings facts   # curated facts -> verified company_facts.json
-
-Company statements are **company claims**, not customer voice. They are stored as
-structured facts (metric, value, period, quote, document, page), never as review-style
-rows, and never mixed into review theme counts. Every fact must quote the filing
-verbatim: the `facts` step locates the quote in the page text and drops (and reports)
-anything it cannot find, so a misread number cannot reach the app.
-"""
+"""Company filings (shareholder letters, earnings-call transcripts; source_type `nse_filing`).
+Two offline steps: `pages` (PDFs -> page-numbered text) and `facts` (curated facts -> JSON)."""
+# Run: python -m discovery_engine.ingest.filings pages   (or: facts, which writes
+# company_facts.json) Company statements are company claims, not customer voice. They are stored as
+# structured facts (metric, value, period, quote, document, page), never as review-style rows and
+# never mixed into review theme counts. Every fact must quote the filing verbatim: the `facts` step
+# locates the quote in the page text and drops (and reports) anything it cannot find, so a misread
+# number cannot reach the app.
 
 from __future__ import annotations
 

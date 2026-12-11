@@ -1,9 +1,7 @@
-"""Google Play collector for Urban Company (India, English).
-
-Uses `google-play-scraper` (unofficial). I accepted the ToS risk and the
-modest volume/rate limits below. Per-review permalinks are not exposed by Play,
-so `url` is the canonical app listing and `review_id` is the traceability key.
-"""
+"""Google Play collector for Urban Company (India, English) via unofficial `google-play-scraper`.
+I accepted the ToS risk and the volume limits below; Play has no per-review permalinks."""
+# Play does not expose per-review permalinks, so `url` is the canonical app listing and `review_id`
+# is the traceability key.
 
 from __future__ import annotations
 

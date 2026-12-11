@@ -1,11 +1,8 @@
-"""Load the App Store reviews I captured, from the Excel workbooks.
-
-I captured the newest 500 India App Store reviews from the iTunes feed
-(2026-11-26) into `uc_app_store_india_all.xlsx` (raw) and a keyword-tagged copy.
-This connector reads the raw sheet only. The Excel theme/sentiment columns are
-keyword-matching and star-derived, so they are NOT imported as labels; the LLM
-extraction layer produces the real schema. Authors are hashed on the way in.
-"""
+"""Load the newest 500 India App Store reviews I captured (2026-11-26) from the Excel workbooks.
+Reads the raw sheet only; its keyword and star-derived theme/sentiment columns are not imported."""
+# Sources: `uc_app_store_india_all.xlsx` (raw) and a keyword-tagged copy. The Excel columns are
+# keyword-matching and star-derived, so they are not labels; the LLM extraction layer produces the
+# real schema. Authors are hashed on the way in.
 
 from __future__ import annotations
 

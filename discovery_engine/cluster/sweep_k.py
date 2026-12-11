@@ -1,12 +1,9 @@
-"""Sweep k for the k-means theme clustering and report quality/stability per k.
-
-Usage: python -m discovery_engine.cluster.sweep_k [--kmin 8] [--kmax 32] [--step 2] [--min-chars 60]
-
-Metrics per k (on the same substantive rows build_clusters uses, short rows excluded):
-- silhouette (cosine) on a fixed sample, higher = tighter, better separated
-- stability: mean pairwise adjusted Rand index across seeds, higher = reproducible
-- size balance: largest cluster share and smallest cluster size
-"""
+"""Sweep k for k-means theme clustering and report silhouette, stability and size per k.
+Usage: python -m discovery_engine.cluster.sweep_k [--kmin 8] [--kmax 32] [--step 2]"""
+# Metrics use the same substantive rows as build_clusters (short rows excluded):
+# - silhouette (cosine) on a fixed sample, higher means tighter and better separated
+# - stability: mean pairwise adjusted Rand index across seeds, higher means reproducible
+# - size balance: largest cluster share and smallest cluster size
 from __future__ import annotations
 
 import argparse

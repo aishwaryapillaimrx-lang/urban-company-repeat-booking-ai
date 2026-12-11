@@ -1,9 +1,6 @@
-"""Data layer for the engine UI. Pure Python (no Streamlit) so it can be tested.
-
-Everything the UI shows is computed here from the committed artefacts, using the rules in
-`docs/decision_log.md` (D6 core scope, D7 rebooking signal, D9/D10 roles). Nothing is hard-coded
-that could drift from the data.
-"""
+"""Data layer for the engine UI, pure Python (no Streamlit) so it can be tested.
+Numbers come from committed artefacts and the rules in `docs/decision_log.md` (D6, D7, D9, D10)."""
+# Nothing is hard-coded that could drift from the data.
 
 from __future__ import annotations
 
@@ -199,7 +196,8 @@ _WORD = re.compile(r"[a-z0-9]+")
 
 
 def stem(word: str) -> str:
-    """Tiny suffix-stripper so simple variants match: refund/refunded/refunds, cancel/cancelled/cancellation."""
+    """Tiny suffix-stripper so simple variants match: refund/refunded/refunds,
+    cancel/cancelled/cancellation."""
     w = word
     if len(w) > 4 and w.endswith("ies"):
         w = w[:-3] + "y"
@@ -232,7 +230,8 @@ def _text(r: dict) -> str:
 
 
 def _bm25_rank(candidates: list[dict], terms: list[str]) -> tuple[list[dict], bool]:
-    """Rank by how many query words match, then BM25 score. Partial matches are kept, after full ones."""
+    """Rank by how many query words match, then BM25 score. Partial matches are kept, after full
+    ones."""
     docs = [_tokens(_text(r)) for r in candidates]
     n = len(docs)
     avg = (sum(len(d) for d in docs) / n) if n else 1.0
@@ -268,9 +267,10 @@ def search_ranked(
 ) -> tuple[list[dict], bool]:
     """Filter, then (if there is a query) rank by keyword match.
 
-    Returns (comments, exact). With a query, comments matching more of the words come first and comments
-    matching only some still appear; `exact` is False when no comment contains every word (closest matches).
-    Without a query, `exact` is True and the filtered rows come back in their original order.
+    Returns (comments, exact). With a query, comments matching more of the words come first and
+    comments matching only some still appear; `exact` is False when no comment contains every word
+    (closest matches). Without a query, `exact` is True and the filtered rows come back in their
+    original order.
     """
     kept = []
     for r in rows:
@@ -294,7 +294,8 @@ def search_ranked(
 
 
 def search(rows: list[dict], *args, **kwargs) -> list[dict]:
-    """Same as `search_ranked`, returning only the comments. `core_only` keeps the five main services."""
+    """Same as `search_ranked`, returning only the comments. `core_only` keeps the five main
+    services."""
     return search_ranked(rows, *args, **kwargs)[0]
 
 
@@ -356,7 +357,8 @@ def stage_share(rows: list[dict], stage: str) -> float:
 def core_stated(rows: list[dict]) -> dict[str, list[dict]]:
     """Core-category comments that state whether they will use again (D7 Tier A), split by answer.
 
-    Uses the five core categories from any basis, because here the category is not the thing being compared.
+    Uses the five core categories from any basis, because here the category is not the thing being
+    compared.
     """
     a = [r for r in rows if r["category"] in CORE and r["signal_tier"] == "A"]
     return {"lapse": [r for r in a if r["signal"] == "lapse"], "repeat": [r for r in a if r["signal"] == "repeat"]}
@@ -373,7 +375,8 @@ def returner_vs_leaver(rows: list[dict]) -> list[dict]:
 
 
 def quotes(subset: list[dict], n: int = 3, min_len: int = 70, max_len: int = 320, per_source: int = 2) -> list[dict]:
-    """Readable examples: customers first, most confident extraction first, spread across sources."""
+    """Readable examples: customers first, most confident extraction first, spread across
+    sources."""
     ranked = sorted(
         (r for r in subset if min_len <= len(r.get("verbatim") or "") <= 1200),
         key=lambda r: (r["role"] not in ("customer", None), -(r.get("confidence") or 0), r["record_id"]),
@@ -588,8 +591,8 @@ _NOTHING_RANK = {"Yes": 0, "Unclear": 1, "No": 2}
 
 
 def opportunity_areas(rows: list[dict], clear_cases: int) -> list[dict]:
-    """Candidate opportunities, ordered by evidence strength, then by whether they apply when nothing
-    went wrong, then by number of supporting comments. There is no score or weighting."""
+    """Candidate opportunities, ordered by evidence strength, then by whether they apply when
+    nothing went wrong, then by number of supporting comments. There is no score or weighting."""
     box = {b["key"]: b["title"] for b in metric_boxes(rows, clear_cases)}
     reminders = tag_rows(rows, "reminders")
     support_refunds = _any_tag(rows, "support", "refunds")

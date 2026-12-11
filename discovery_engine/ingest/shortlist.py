@@ -1,12 +1,9 @@
 """Rank uncaptured Reddit candidates into a hand-capture shortlist (offline, no network).
-
-    python -m discovery_engine.ingest.shortlist --top 12 --out shortlist_2.csv
-
-Candidates come from data/discovery/candidates.jsonl. Threads already captured (present in
-the curated seed) are excluded. Scoring favours India city subs, Urban Company named in the
-title/snippet, decision/comparison language, and categories/cities that are thin in the
-captured data; it penalises rant-style titles to limit complaint skew.
-"""
+Run: python -m discovery_engine.ingest.shortlist --top 12 --out shortlist_2.csv"""
+# Candidates come from data/discovery/candidates.jsonl. Threads already captured (present in the
+# curated seed) are excluded. Scoring favours India city subs, Urban Company named in the
+# title/snippet, decision/comparison language, and categories/cities that are thin in the captured
+# data; it penalises rant-style titles to limit complaint skew.
 
 from __future__ import annotations
 

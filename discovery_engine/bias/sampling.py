@@ -1,10 +1,8 @@
-"""Make collection bias explicit instead of hiding it.
-
-Two required biases from the brief:
-1. Public posts over-represent people who had a bad experience.
-2. Customers who simply never returned leave no trace ("silent leavers").
-Both are surfaced as labels + caveats in the app, never as ground truth.
-"""
+"""Make collection bias explicit: public posts skew negative, and silent leavers leave no trace.
+Both are shown as labels and caveats in the app, never as ground truth."""
+# The two biases required by the brief:
+# 1. Public posts over-represent people who had a bad experience.
+# 2. Customers who simply never returned leave no trace ("silent leavers").
 
 from __future__ import annotations
 

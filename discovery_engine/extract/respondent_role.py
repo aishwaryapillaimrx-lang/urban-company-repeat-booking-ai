@@ -1,11 +1,8 @@
-"""Tag who is speaking: a customer, an Urban Company worker, or someone else.
-
-The main extraction has no customer-versus-worker flag, so worker and ex-employee comments can
-be counted as customer evidence. This stage tags rows with a role and writes a separate file
-(`data/processed/respondent_roles.jsonl`); `extractions.jsonl` is never modified.
-
-    python -m discovery_engine.extract.respondent_role --themes T01 T02 T07
-"""
+"""Tag who is speaking (customer, Urban Company worker or someone else) in a separate file.
+Roles go to `data/processed/respondent_roles.jsonl`; `extractions.jsonl` is never modified."""
+# The main extraction has no customer-versus-worker flag, so worker and ex-employee comments can be
+# counted as customer evidence.
+#     python -m discovery_engine.extract.respondent_role --themes T01 T02 T07
 
 from __future__ import annotations
 

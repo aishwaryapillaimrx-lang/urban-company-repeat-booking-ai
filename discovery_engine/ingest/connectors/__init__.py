@@ -1,12 +1,8 @@
-"""Optional offline connectors (Phase 1+).
-
-Each connector must return `SourceRecord` objects and respect the source rules
-in docs/engine_build_plan.md section 4: public pages/official APIs only, robots/ToS
-checks, 2-5s delays, India scope, no authenticated Urban Company calls.
-
-Connectors are intentionally not imported here: the engine runs from the
-committed snapshot and never crawls at request time.
-"""
+"""Optional offline connectors; each returns `SourceRecord` objects and none is imported here.
+Source rules are in `docs/engine_build_plan.md` section 4."""
+# Rules: public pages and official APIs only, robots/ToS checks, 2-5 s delays, India scope, no
+# authenticated Urban Company calls. Connectors are not imported here: the engine runs from the
+# committed snapshot and never crawls at request time.
 
 CONNECTOR_NAMES = (
     "play_store",

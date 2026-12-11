@@ -1,12 +1,8 @@
 """Apply my theme review (merges, label overrides, use-types) to the theme map.
-
-Decisions live in `data/clusters/theme_review.json` so a re-run of the clustering step does not
-undo them. Each decision carries the cluster size it was made against; if the clustering has
-changed (different sizes), the decision is skipped with a warning instead of being applied to
-the wrong cluster.
-
-    python -m discovery_engine.cluster.review      # re-apply to the committed theme_map.json
-"""
+Decisions live in `data/clusters/theme_review.json`, so a clustering re-run does not undo them."""
+# Each decision carries the cluster size it was made against. If the sizes changed, the decision is
+# skipped with a warning instead of being applied to the wrong cluster.
+#     python -m discovery_engine.cluster.review      # re-apply to the committed theme_map.json
 
 from __future__ import annotations
 

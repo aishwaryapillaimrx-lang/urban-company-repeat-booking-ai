@@ -1,9 +1,5 @@
 """Pseudonymise author names before anything is committed.
-
-Raw display names stay in local, gitignored captures; the seed snapshot stores a
-stable salted hash so rows can still be deduped/traced internally without
-exposing public usernames in the repo.
-"""
+Raw names stay in local gitignored captures; the seed keeps a stable salted hash for tracing."""
 
 from __future__ import annotations
 

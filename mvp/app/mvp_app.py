@@ -1,8 +1,5 @@
-"""Need-timing advisor: one page, text in, one card per need.
-
-An independent prototype. It only advises: it never books, never contacts anyone, and never touches an
-account. All logic lives in `mvp/logic/advisor.py`.
-"""
+"""Need-timing advisor: one page, text in, one card per need. An independent prototype.
+It only advises: never books, contacts anyone or touches an account. Logic: `advisor.py`."""
 
 from __future__ import annotations
 
@@ -113,8 +110,9 @@ def show_card(need: advisor.Need, index: int, needs: list[advisor.Need]) -> None
 
 
 SUBTITLE = "A concept for Urban Company. An independent prototype, not affiliated with or endorsed by Urban Company."
-# Invented notes that only fill the note box. Choosing one makes no model call; the note goes through the same
-# 800-character limit, personal-detail removal and daily cap as any typed note when "Make my plan" is pressed.
+# Invented notes that only fill the note box. Choosing one makes no model call; the note goes
+# through the same 800-character limit, personal-detail removal and daily cap as any typed note when
+# "Make my plan" is pressed.
 EXAMPLES = (
     ("English", "Sofa deep clean in September, AC serviced last summer, guests coming in two weeks, the tap is dripping."),
     ("Hinglish", "Bathroom ki cleaning pichle mahine karwayi thi. Mehmaan agle hafte aa rahe hain aur geyser se awaaz aa rahi hai."),
@@ -172,7 +170,8 @@ if result is not None:
             st.button("Update my plan", on_click=request_update, disabled=BUSY)
         st.caption("This is the AI's judgement, not a fact. Check it against what you know about your home.")
 
-# The call itself runs last, after the page is drawn with everything switched off, then the page is redrawn.
+# The call itself runs last, after the page is drawn with everything switched off, then the page is
+# redrawn.
 if BUSY:
     kind, ss["pending"] = ss["pending"], None
     if kind == "plan":

@@ -1,10 +1,8 @@
 """CLI for the build-time pipeline (Phases 1-4).
-
-Examples:
-    python -m discovery_engine.pipeline all --offline
-    python -m discovery_engine.pipeline extract --limit 20
-    python -m discovery_engine.pipeline all --embed-backend sentence-transformers --llm-labels
-"""
+Example: python -m discovery_engine.pipeline all --offline"""
+# More examples:
+#     python -m discovery_engine.pipeline extract --limit 20
+#     python -m discovery_engine.pipeline all --embed-backend sentence-transformers --llm-labels
 
 from __future__ import annotations
 

@@ -1,14 +1,10 @@
-"""Parse Reddit thread JSON files that I saved by hand from my browser.
-
-Nothing here touches the network. Reddit exposes `<thread url>/.json` to a person
-reading in a browser; I open each shortlisted thread that way and saves the
-page into `data/raw/reddit_manual/` (gitignored: it contains raw usernames). This
-loader turns those files into SourceRecords: the post body plus each comment, with
-authors hashed, deleted/removed items dropped, and the permalink kept for traceability.
-
-Automated fetching of Reddit pages is deliberately NOT done: robots.txt disallows it
-and the terms restrict scripted access outside the official API.
-"""
+"""Parse Reddit thread JSON files I saved by hand from my browser; nothing here uses the network.
+Authors are hashed, deleted items dropped, permalinks kept. Reddit is never fetched by code."""
+# Reddit exposes `<thread url>/.json` to a person reading in a browser. I open each shortlisted
+# thread that way and save the page into `data/raw/reddit_manual/` (gitignored: raw usernames).
+# This loader turns those files into SourceRecords: the post body plus each comment.
+# Automated fetching is deliberately not done: robots.txt disallows it and the terms restrict
+# scripted access outside the official API.
 
 from __future__ import annotations
 

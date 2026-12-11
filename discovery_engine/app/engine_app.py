@@ -1,9 +1,7 @@
-"""Discovery engine UI (Streamlit), written for business readers.
-
-Read-only: it uses committed data, makes no AI calls and never contacts Urban Company. Every
-number is computed in `data.py` from the comments. Five tabs; the tabs that were retired live in
-`retired_tabs.py` and in `docs/deck_material/`.
-"""
+"""Discovery engine UI (Streamlit): read-only, no AI calls, never contacts Urban Company.
+Five tabs for business readers; numbers come from `data.py`; retired tabs: `retired_tabs.py`."""
+# Every number is computed in `data.py` from the comments. The retired tabs are also written up in
+# `docs/deck_material/`.
 
 from __future__ import annotations
 
@@ -155,7 +153,7 @@ with tab_sum:
         "For example the 436 includes other services, and the 863 includes short comments that weren't grouped into topics."
     )
 
-    # The brief's questions, as short cards. The full write-up is in docs/deck_material/answers_to_the_brief.md.
+    # The brief's questions, as short cards. Full write-up: docs/deck_material/answers_to_the_brief.md.
     st.markdown("### What the brief asked, and what we found")
     st.caption("**Partial**: some evidence, with gaps.  **Interviews needed**: public comments don't say.")
     post = data.after_service(rows)
@@ -418,7 +416,7 @@ with tab_read:
     found, exact = data.search_ranked(rows, query, sources, cats, tpick, intents, rpick, core_only)
     searching = bool(query.strip())
     if not searching:
-        # A fixed-seed random order: a fair mix rather than only the most confident (mostly negative) comments.
+        # A fixed-seed random order: a fair mix, not only the most confident (mostly negative) comments.
         found = sorted(found, key=lambda r: r["record_id"])
         random.Random(RANDOM_SEED).shuffle(found)
     if chips:

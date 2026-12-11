@@ -1,11 +1,8 @@
-"""Apple App Store RSS collector for Urban Company (India storefront).
-
-One-time capture exception: the RSS endpoint is robots-disallowed, but I
-approved a single capture, recorded in sources_manifest.md. As of 2026-11-26 the
-India feed exposes only one page of 50 entries for this app (`mostrecent` returns
-an empty feed, `mosthelpful` returns 50), so the practical cap is 50, not 500.
-Pages are fetched slowly (3s) and only once; this is not a request-path scraper.
-"""
+"""Apple App Store RSS collector for Urban Company (India storefront); one approved capture only.
+The RSS endpoint is robots-disallowed; the single capture is recorded in sources_manifest.md."""
+# As of 2026-11-26 the India feed exposes one page of 50 entries for this app (`mostrecent` returns
+# an empty feed, `mosthelpful` returns 50), so the practical cap is 50, not 500. Pages are fetched
+# slowly (3s) and only once; this is not a request-path scraper.
 
 from __future__ import annotations
 

@@ -1,10 +1,7 @@
-"""Turn SourceRecords into fixed-schema extraction rows.
-
-LLM mode uses the configured provider's structured outputs (Groq or Claude)
-with a per-item cache. Heuristic mode exists for offline fixture runs and as a
-per-batch fallback if the provider is unavailable; the mode is recorded on
-every row so degraded runs are never mistaken for LLM output.
-"""
+"""Turn SourceRecords into fixed-schema extraction rows with the configured LLM provider.
+Heuristic mode serves offline runs and per-batch fallback; the mode is recorded on every row."""
+# LLM mode uses the provider's structured outputs with a per-item cache. Recording the mode on every
+# row means degraded runs are never mistaken for LLM output.
 
 from __future__ import annotations
 

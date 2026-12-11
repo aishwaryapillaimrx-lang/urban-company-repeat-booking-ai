@@ -1,9 +1,9 @@
-"""Plain, deterministic helpers for the advisor's rules. No AI and no network: text in, facts out.
-
-The model reads the note and reports needs, dates and factors. These helpers let the code check and decide:
-whether wording is urgent, whether a repair is already arranged, which household factors the note states, how
-often the person says they do a service, and whether a need is really named in the note.
-"""
+"""Plain, deterministic helpers for the advisor's rules: no AI, no network, text in and facts out.
+They check urgent wording, arranged repairs, household factors, stated cycles and named needs."""
+# The model reads the note and reports needs, dates and factors. These helpers let the code check
+# and decide: whether wording is urgent, whether a repair is already arranged, which household
+# factors the note states, how often the person says they do a service, and whether a need is named
+# in the note.
 
 from __future__ import annotations
 
@@ -34,8 +34,9 @@ def is_urgent(text: str) -> bool:
 
 
 def arranged_in_note(note: str) -> bool:
-    """True if the note says somebody is already booked or coming. The model may only claim 'already arranged'
-    when this is true, so the reason never claims a repair is in hand when the note does not say so."""
+    """True if the note says somebody is already booked or coming. The model may only claim 'already
+    arranged' when this is true, so the reason never claims a repair is in hand when the note does
+    not say so."""
     return bool(ARRANGED.search(note or ""))
 
 
@@ -65,10 +66,11 @@ _NEGATION = re.compile(r"(?:\bno\b|\bnot\b|\bwithout\b|n't\b|\bnever\b|\bnahi\b|
 
 
 def household_factors(note: str, from_model=None) -> set[str]:
-    """The household factors the note states, anywhere in it (not only next to the service they affect).
+    """The household factors the note states, anywhere in it (not only next to the service they
+    affect).
 
-    Found by plain pattern matching, so the same note always gives the same set. "No pets" does not count.
-    Factors the model lists are added if they are known ones.
+    Found by plain pattern matching, so the same note always gives the same set. "No pets" does not
+    count. Factors the model lists are added if they are known ones.
     """
     found = set()
     note = note or ""
@@ -86,8 +88,9 @@ def household_factors(note: str, from_model=None) -> set[str]:
 def apply_factors(entry: dict, factors: set[str]) -> tuple[dict, dict | None]:
     """The cycle entry to use when the note states household factors the entry lists.
 
-    Returns (entry, info). With a matching rule the range becomes at most the rule's days (the shortest matching
-    rule wins) and info says which factors applied. Without one, the entry is returned unchanged and info is None.
+    Returns (entry, info). With a matching rule the range becomes at most the rule's days (the
+    shortest matching rule wins) and info says which factors applied. Without one, the entry is
+    returned unchanged and info is None.
     """
     matching = [r for r in entry.get("shorter_if_rules") or [] if set(r.get("factors", [])) & factors]
     rng = entry.get("typical_range_days")
@@ -101,7 +104,7 @@ def apply_factors(entry: dict, factors: set[str]) -> tuple[dict, dict | None]:
     return changed, {"days": days, "text": " and ".join(present), "original": [int(rng[0]), int(rng[1])]}
 
 
-# ---------------------------------------------------------------- reading the note: tokens, mentions, the person's own cycle
+# ---------------- reading the note: tokens, mentions, the person's own cycle
 _STOP = {
     "the", "a", "an", "of", "and", "or", "for", "to", "in", "on", "at", "my", "our", "your", "with", "before", "after",
     "deep", "clean", "cleaning", "cleaned", "service", "servicing", "serviced", "help", "fix", "fixing", "repair", "need",
@@ -145,11 +148,12 @@ def _sentences(text: str) -> list[tuple[int, list[tuple[str, int]]]]:
 
 
 def alias_positions(note: str, aliases: list[str], window: int = 5) -> list[int]:
-    """Character positions where an alias is named: all its words appear in one sentence within `window` words.
+    """Character positions where an alias is named: all its words appear in one sentence within
+    `window` words.
 
-    A one-word alias is a plain word match, so "ac" is not found inside "place". A multi-word alias such as
-    "bathroom clean" needs both words close together, so "pest control did the kitchen and bathrooms" does not
-    count as asking for a bathroom clean.
+    A one-word alias is a plain word match, so "ac" is not found inside "place". A multi-word alias
+    such as "bathroom clean" needs both words close together, so "pest control did the kitchen and
+    bathrooms" does not count as asking for a bathroom clean.
     """
     text = normalise(note)
     found = []
@@ -169,7 +173,8 @@ def alias_positions(note: str, aliases: list[str], window: int = 5) -> list[int]
 
 
 def name_positions(note: str, name: str) -> list[int]:
-    """Positions of the name's meaningful words in the note (words such as 'clean' or 'service' do not count)."""
+    """Positions of the name's meaningful words in the note (words such as 'clean' or 'service' do
+    not count)."""
     words = [stem(t.group()) for t in _TOKEN.finditer(normalise(name)) if t.group().lower() not in _STOP]
     found = []
     for _start, toks in _sentences(normalise(note)):
@@ -180,7 +185,8 @@ def name_positions(note: str, name: str) -> list[int]:
 
 
 def mentions(note: str, name: str, aliases: list[str] | None = None) -> list[int]:
-    """Where the note names this need: by an alias when it has aliases, otherwise by the words of its name."""
+    """Where the note names this need: by an alias when it has aliases, otherwise by the words of
+    its name."""
     return alias_positions(note, aliases) if aliases else name_positions(note, name)
 
 
@@ -223,8 +229,8 @@ def _count(token: str | None) -> int:
 def cycle_expressions(text: str) -> list[dict]:
     """Every 'how often' wording in the text, in English, Hinglish or Hindi, as {days, start, text}.
 
-    'every two weeks', 'weekly', 'monthly', 'every 3 months', 'har do hafte', 'हर महीने', 'हर दो हफ्ते',
-    'once a month', 'twice a year', 'mahine mein ek baar'.
+    'every two weeks', 'weekly', 'monthly', 'every 3 months', 'har do hafte', 'हर महीने',
+    'हर दो हफ्ते', 'once a month', 'twice a year', 'mahine mein ek baar'.
     """
     text = (text or "")
     found = []
@@ -238,7 +244,7 @@ def cycle_expressions(text: str) -> list[dict]:
         found.append({"days": max(1, round(_unit_days(m.group("unit")) / _count(m.group("n")))), "start": m.start(), "text": m.group().strip()})
     for m in _WORDS.finditer(text):
         found.append({"days": _WORD_CYCLES[m.group(1).lower()], "start": m.start(), "text": m.group(1)})
-    # the same wording found twice (for example "every month" and "monthly") is kept once, by position
+    # The same wording found twice (for example "every month" and "monthly") is kept once, by position
     unique = {}
     for f in found:
         unique.setdefault(f["start"], f)
@@ -248,9 +254,9 @@ def cycle_expressions(text: str) -> list[dict]:
 def own_cycle(note: str, name: str, aliases: list[str] | None, model_phrase: str | None = None) -> dict | None:
     """How often the person says they do this service: {days, text}, or None.
 
-    The model may quote the wording it used; the code parses that wording itself and only accepts it if the note
-    really contains the same cycle. Without a quote, the wording must sit in the same sentence as the service and the
-    nearest one to the service's name wins.
+    The model may quote the wording it used; the code parses that wording itself and only accepts it
+    if the note really contains the same cycle. Without a quote, the wording must sit in the same
+    sentence as the service and the nearest one to the service's name wins.
     """
     exprs = cycle_expressions(note)
     if not exprs:
@@ -299,8 +305,9 @@ _VERBS = {"visiting": "visit", "coming": "come", "arriving": "arrive", "staying"
 
 
 def occasion_named(note: str, name: str) -> bool:
-    """True if the note names this occasion: by its own words, or by a word from the same kind of occasion
-    (guests, a move, a festival or a party), so 'Relatives visiting' matches a note about 'my in-laws are coming'."""
+    """True if the note names this occasion: by its own words, or by a word from the same kind of
+    occasion (guests, a move, a festival or a party), so 'Relatives visiting' matches a note about
+    'my in-laws are coming'."""
     if name_positions(note, name):
         return True
     mine = {stem(t.group()) for t in _TOKEN.finditer(normalise(name))}
@@ -316,7 +323,8 @@ def occasion_named(note: str, name: str) -> bool:
 
 
 def occasion_phrase(name: str) -> str:
-    """The occasion as it reads after 'before' or 'until after': 'the relatives visit', 'Diwali', 'the New Year party'."""
+    """The occasion as it reads after 'before' or 'until after': 'the relatives visit', 'Diwali',
+    'the New Year party'."""
     low = " ".join(tidy_label(name).lower().split())
     if not low:
         return "the occasion"
@@ -348,7 +356,7 @@ def with_article(phrase: str) -> str:
     return ("an " if an else "a ") + text
 
 
-# ---------------------------------------------------------------- a new home or a finished renovation
+# ---------------- a new home or a finished renovation
 SITUATION_NAMES = {"new_home": "Settling into a new home", "renovation": "After the renovation", "not_sure": "Getting started"}
 SITUATION_REASONS = {
     "not_sure": "You aren't sure what needs doing, so I'd like to know where to start before suggesting anything.",
@@ -373,7 +381,8 @@ _JUST_RENOVATED = re.compile(
 
 
 def situation(note: str) -> str | None:
-    """'new_home' if the note says I have just moved in, 'renovation' if a renovation has just finished, else None."""
+    """'new_home' if the note says I have just moved in, 'renovation' if a renovation has just
+    finished, else None."""
     if _JUST_RENOVATED.search(note or ""):
         return "renovation"
     if _JUST_MOVED.search(note or ""):
@@ -383,25 +392,28 @@ def situation(note: str) -> str | None:
     return None
 
 
-# ---------------------------------------------------------------- evidence: the words in the note that support a need
+# ---------------- evidence: the words in the note that support a need
 import difflib
 import unicodedata
 
 EVIDENCE_MIN_RATIO = 0.85
 EVIDENCE_FALLBACK_RATIO = 0.6
-_UNITS = {"L", "M", "N"}  # letters, combining marks (Devanagari vowel signs) and digits are kept; everything else is a space
+# Letters, combining marks (Devanagari vowel signs) and digits are kept; everything else is a space
+_UNITS = {"L", "M", "N"}
 
 
 def normalise_text(text: str) -> str:
-    """Unicode NFC, lower case, punctuation turned into spaces, spaces collapsed. Works in every script."""
+    """Unicode NFC, lower case, punctuation turned into spaces, spaces collapsed. Works in every
+    script."""
     text = unicodedata.normalize("NFC", text or "").casefold()
     text = "".join(ch if unicodedata.category(ch)[0] in _UNITS else " " for ch in text)
     return " ".join(text.split())
 
 
 def evidence_score(note: str, evidence: str) -> float:
-    """How well the quoted evidence is found in the note: 1.0 if it is a substring after normalising, else the best
-    fuzzy ratio over windows of the note's words (difflib). 0.0 if there is no evidence."""
+    """How well the quoted evidence is found in the note: 1.0 if it is a substring after
+    normalising, else the best fuzzy ratio over windows of the note's words (difflib). 0.0 if there
+    is no evidence."""
     ev, nn = normalise_text(evidence), normalise_text(note)
     if not ev or not nn:
         return 0.0
@@ -423,8 +435,9 @@ def trim_evidence(text: str, limit_words: int = 12) -> str:
 
 
 def guess_evidence(note: str, name: str) -> str:
-    """Only for the offline dry run and the tests, where no model writes evidence: the part of the note (a clause)
-    that shares the most word beginnings with the need's name. Empty if nothing overlaps."""
+    """Only for the offline dry run and the tests, where no model writes evidence: the part of the
+    note (a clause) that shares the most word beginnings with the need's name. Empty if nothing
+    overlaps."""
     stems = {w[:4] for w in normalise_text(name).split() if len(w) > 2}
     best, best_n = "", 0
     for clause in re.split(r"[.;,\n]|\band\b|\bbut\b", note or ""):
@@ -435,7 +448,8 @@ def guess_evidence(note: str, name: str) -> str:
 
 
 def add_missing_evidence(note: str, raw):
-    """Fill `evidence` where the key is absent (not where it is present but empty). Dry run and tests only."""
+    """Fill `evidence` where the key is absent (not where it is present but empty). Dry run and
+    tests only."""
     if isinstance(raw, str):
         try:
             raw = json.loads(raw)
@@ -448,9 +462,10 @@ def add_missing_evidence(note: str, raw):
     return raw
 
 
-# ---------------------------------------------------------------- repairs need a concrete fault; habits are not repairs (D34)
-# A concrete fault or object that is broken, in English, Hinglish (Latin letters) and Hindi (Devanagari). Plain word
-# starts are used for the Devanagari words, because \b does not work reliably around Devanagari vowel signs.
+# ---------------- repairs need a concrete fault; habits are not repairs (D34)
+# A concrete fault or object that is broken, in English, Hinglish (Latin letters) and Hindi
+# (Devanagari). Plain word starts are used for the Devanagari words, because \b does not work
+# reliably around Devanagari vowel signs.
 FAULT = re.compile(
     r"\b(?:broke\w*|broken|leak\w*|drip\w*|noisy|noise|rattl\w*|squeak\w*|stuck|jam\w*|clog\w*|block(?:ed|age)|flicker\w*|spark\w*"
     r"|not\s+working|stopped\s+working|doesn'?t\s+work|won'?t\s+(?:start|turn|open|close)|dead|hinge|loose|cracked?|crack\w*|burst|short[\s-]?circuit\w*"
@@ -492,8 +507,8 @@ _MONTH_FIRST = re.compile(rf"(?<![a-zA-Z])({_MONTH_ALT})\.?\s+(\d{{1,2}})(?:st|n
 
 
 def yearless_dates(text: str) -> set[tuple[int, int]]:
-    """(month, day) for each date the text states with a day and a month but no year: "5 Dec", "5th December",
-    "December 5", "5 दिसंबर"."""
+    """(month, day) for each date the text states with a day and a month but no year: "5 Dec", "5th
+    December", "December 5", "5 दिसंबर"."""
     found = set()
     for m in _DAY_FIRST.finditer(text or ""):
         found.add((_MONTH_LOOKUP[m.group(2).lower()], int(m.group(1))))
@@ -503,8 +518,9 @@ def yearless_dates(text: str) -> set[tuple[int, int]]:
 
 
 def pick_year(month: int, day: int, today, future: bool):
-    """A date with no year. In the past sense (when something was last done): the most recent one on or before today.
-    In the future sense (an event to come): the next one on or after today. None if no such date exists."""
+    """A date with no year. In the past sense (when something was last done): the most recent one on
+    or before today. In the future sense (an event to come): the next one on or after today. None if
+    no such date exists."""
     from datetime import date as _date
     step = 1 if future else -1
     year = today.year
@@ -520,7 +536,7 @@ def pick_year(month: int, day: int, today, future: bool):
     return None
 
 
-# ---------------------------------------------------------------- tidy occasion labels and service names (D36)
+# ---------------- tidy occasion labels and service names (D36)
 _MONTH_WORDS = "january|february|march|april|may|june|july|august|september|october|november|december|jan|feb|mar|apr|jun|jul|aug|sept|sep|oct|nov|dec"
 _DATE_BITS = re.compile(
     rf"\b(?:on|from|by|around|at|till|until)?\s*(?:the\s+)?\d{{1,2}}(?:st|nd|rd|th)?(?:\s+(?:of\s+)?(?:{_MONTH_WORDS}))?\b"
@@ -531,8 +547,8 @@ _TAIL = re.compile(r"\s+\b(?:before|ahead\s+of|prior\s+to|for|until|till|after)\
 
 
 def tidy_label(text: str) -> str:
-    """An occasion label with no brackets, dates or repeated words: "relatives' visit (guests) on the 20th" ->
-    "relatives' visit"."""
+    """An occasion label with no brackets, dates or repeated words: "relatives' visit (guests) on
+    the 20th" -> "relatives' visit"."""
     t = re.sub(r"\([^)]*\)|\[[^\]]*\]", " ", text or "")
     t = _DATE_BITS.sub(" ", t)
     t = re.sub(r"\s+\b(?:on|from|by|around|at|till|until|in)\s*$", "", " ".join(t.split()), flags=re.I)
@@ -547,7 +563,8 @@ def tidy_label(text: str) -> str:
 
 
 def tidy_service(text: str) -> str:
-    """A suggested service name without brackets or an occasion tail: "Deep clean before the festival" -> "Deep clean"."""
+    """A suggested service name without brackets or an occasion tail: "Deep clean before the
+    festival" -> "Deep clean"."""
     t = re.sub(r"\([^)]*\)", " ", text or "")
     return " ".join(_TAIL.sub("", " ".join(t.split())).split()).strip(" ,.;:-")
 
@@ -562,7 +579,7 @@ _NOT_SURE = re.compile(
 )
 
 
-# ---------------------------------------------------------------- which language a note is written in (D38)
+# ---------------- which language a note is written in (D38)
 _DEVANAGARI = re.compile(r"[\u0900-\u097F]")
 _HINGLISH_WORDS = {"hai", "hain", "hu", "hoon", "ghar", "ka", "ki", "ke", "ko", "mein", "me", "nahi", "nahin", "kya", "karwana",
                    "karna", "karwani", "chahiye", "sab", "theek", "abhi", "aur", "bhi", "se", "pehle", "hua", "hui", "kab",
@@ -570,14 +587,15 @@ _HINGLISH_WORDS = {"hai", "hain", "hu", "hoon", "ghar", "ka", "ki", "ke", "ko", 
 
 
 def note_language(note: str) -> str:
-    """'hi' for Devanagari, 'hinglish' for Hindi in Latin letters (several common Hindi words), else 'en'."""
+    """'hi' for Devanagari, 'hinglish' for Hindi in Latin letters (several common Hindi words), else
+    'en'."""
     if len(_DEVANAGARI.findall(note or "")) >= 3:
         return "hi"
     words = set(normalise_text(note).split())
     return "hinglish" if len(words & (_HINGLISH_WORDS - {"plan", "me", "se", "hu", "kab"})) >= 2 else "en"
 
 
-# ---------------------------------------------------------------- occasion words in a service name, and vague requests (D41)
+# ---------------- occasion words in a service name, and vague requests (D41)
 _EXTRA_OCCASION_WORDS = {"tyohar", "tyauhar", "त्योहार", "दिवाली", "होली", "ईद", "शादी", "मेहमान", "पार्टी", "दीवाली", "क्रिसमस"}
 _BEFORE_TAIL = re.compile(
     r"\b(?:before|ahead\s+of|prior\s+to)\s+(?:the\s+|a\s+|my\s+|our\s+|your\s+)?(?P<occ>[^.;,]+)$"
@@ -605,8 +623,9 @@ def is_occasion_words(text: str) -> bool:
 
 
 def occasion_in_service_name(text: str) -> str | None:
-    """The occasion a name or quote says a service is wanted before ("deep clean before the festival" -> "the festival",
-    "Diwali se pehle sofa" -> "Diwali"), if those words are about an occasion; else None. It has no date."""
+    """The occasion a name or quote says a service is wanted before ("deep clean before the
+    festival" -> "the festival", "Diwali se pehle sofa" -> "Diwali"), if those words are about an
+    occasion; else None. It has no date."""
     m = _BEFORE_TAIL.search(" ".join((text or "").split()))
     if not m:
         return None
@@ -616,7 +635,8 @@ def occasion_in_service_name(text: str) -> str | None:
 
 
 def known_date_occasion(text: str) -> bool:
-    """A named festival or occasion whose date or season is widely known (Diwali, Holi, Eid, Christmas, New Year...)."""
+    """A named festival or occasion whose date or season is widely known (Diwali, Holi, Eid,
+    Christmas, New Year...)."""
     low = normalise_text(text)
     return any(p in low for p in _PROPER) or bool(set(low.split()) & {"दिवाली", "दीवाली", "होली", "ईद", "क्रिसमस", "दशहरा", "नवरात्रि"})
 
@@ -634,12 +654,13 @@ _VAGUE = re.compile(
 
 
 def is_vague_request(text: str) -> bool:
-    """Help wanted with no service named ("someone to help organise the house", "need help with a few things")."""
+    """Help wanted with no service named ("someone to help organise the house", "need help with a
+    few things")."""
     return bool(_VAGUE.search(text or ""))
 
 
-# ---------------------------------------------------------------- home words, for the off-topic guard (D43)
-# The one place for the list. A note with any of these is about the home, so it is never shown as off topic.
+# ---------------- home words, for the off-topic guard (D43)
+# The one place for the list. A note with any of these is about the home, so it is never off topic.
 HOME_WORDS_LATIN = ("home", "house", "flat", "apartment", "room", "kitchen", "bathroom", "service", "services", "clean", "cleaning",
                     "repair", "plan", "planning", "maintenance", "maintain", "ghar", "makan", "kamra", "safai", "marammat")
 HOME_WORDS_DEVANAGARI = ("घर", "मकान", "फ्लैट", "कमरा", "सर्विस", "सफाई", "मरम्मत", "प्लान", "योजना")
@@ -650,14 +671,15 @@ def has_home_words(note: str) -> bool:
     return bool(_HOME_LATIN.search(note or "")) or any(w in (note or "") for w in HOME_WORDS_DEVANAGARI)
 
 
-# ---------------------------------------------------------------- does the note give a time for a past service? (D49)
+# ---------------- does the note give a time for a past service? (D49)
 _MONTH_FULL = {k: v for k, v in _MONTH_LOOKUP.items() if k != "may"}
 _MONTH_WORD = re.compile(r"(?<![A-Za-z])(" + "|".join(sorted(_MONTH_FULL, key=len, reverse=True)) + r")\.?(?![A-Za-z])", re.I)
 _MAY = re.compile(r"\b(?:in|of|since|from|last|early|late|mid|end\s+of|during)\s+may\b|\bmay\s+\d|\d\s+may\b|मई", re.I)
 _NUMERIC_DATE = re.compile(r"\b\d{1,2}[/.-]\d{1,2}(?:[/.-]\d{2,4})?\b|\b\d{4}-\d{2}-\d{2}\b")
 _YEAR = re.compile(r"\b(20\d\d)\b")
-# What counts as a time for a past service, apart from month names and numeric dates. One short list, in the three
-# languages. Only truly vague wording ("sometime this year", "a while ago", "kuch samay pehle", "कुछ समय पहले") is absent.
+# What counts as a time for a past service, apart from month names and numeric dates. One short
+# list, in the three languages. Only truly vague wording ("sometime this year", "a while ago", "kuch
+# samay pehle", "कुछ समय पहले") is absent.
 _NUM_EN = r"(?:\d+|a|an|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|couple\s+of|few)"
 _NUM_HI = r"(?:\d+|ek|do|teen|char|chaar|paanch|panch|chhe|chhah|saat|aath|nau|das)"
 _UNIT_EN = r"(?:days?|d|weeks?|wks?|wk|months?|mths?|mth|mos?|years?|yrs?|yr)"
@@ -689,9 +711,10 @@ def months_in(text: str) -> set[int]:
 
 
 def date_supported(note: str, dates) -> bool:
-    """True if the note itself gives a time that the model's last-done date(s) could come from: a month name that matches,
-    a year that matches, a numeric date, or a concrete span ("last month", "two weeks ago", "pichle mahine"). Vague words
-    ("sometime this year", "a while ago", "kabhi") are not a time, so a date the model gives for them was invented."""
+    """True if the note itself gives a time that the model's last-done date(s) could come from: a
+    month name that matches, a year that matches, a numeric date, or a concrete span ("last month",
+    "two weeks ago", "pichle mahine"). Vague words ("sometime this year", "a while ago", "kabhi")
+    are not a time, so a date the model gives for them was invented."""
     note = note or ""
     if _NUMERIC_DATE.search(note) or _CONCRETE_PAST.search(note) or _CONCRETE_PAST_DEV.search(note):
         return True

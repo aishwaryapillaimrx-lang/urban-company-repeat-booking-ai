@@ -1,11 +1,8 @@
-"""Resolve relative time words ("last summer", "two weeks ago", "in two weeks", "in September") in code.
-
-The AI is told what each phrase means instead of working it out itself, and the app overrides any date the
-AI gives for a phrase it recognises. Pure Python: no network, no AI.
-
-Seasons (India): summer is 1 Mar to 30 Jun, monsoon is 1 Jul to 30 Sep, winter is 1 Nov to the end of Feb.
-"Last summer" means the most recent summer that has already passed.
-"""
+"""Resolve relative time words ("last summer", "two weeks ago", "in September") in code.
+Pure Python, no network. The app overrides any date the AI gives for a phrase it recognises."""
+# The AI is told what each phrase means instead of working it out itself.
+# Seasons (India): summer is 1 Mar to 30 Jun, monsoon is 1 Jul to 30 Sep, winter is 1 Nov to the end
+# of Feb. "Last summer" means the most recent summer that has already passed.
 
 from __future__ import annotations
 

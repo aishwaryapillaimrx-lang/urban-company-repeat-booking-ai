@@ -41,11 +41,13 @@ def need(**kw):
     return base
 
 
-# The tests below use short placeholder notes. A need the note never names is now dropped (D31), so the helpers
-# add a line that names every service used in these tests. The name check has its own tests in test_mvp_rules.py.
+# The tests below use short placeholder notes. A need the note never names is dropped (D31), so
+# the helpers add a line that names every service used in these tests. The name check has its own
+# tests in test_mvp_rules.py.
 NAMED = (" Sofa deep clean. AC service. Pest control. Guests visiting. Dripping tap. Cabinet door. Organising help."
          " Bathroom deep clean. Kitchen deep clean. Whole home deep clean."
-         # the placeholder notes also name the months the test dates use (a last-done date must come from the note, D49)
+         # the placeholder notes also name the months the test dates use (a last-done date must come
+         # from the note, D49)
          " Months mentioned: January, February, March, April, May 2026, June, July, August, September, October, November, December.")
 
 
@@ -187,7 +189,8 @@ def test_prompt_states_the_hard_rules():
 ALLOWED_IMPORTS = {
     "__future__", "ast", "dataclasses", "datetime", "json", "os", "pathlib", "re", "sys", "threading", "typing",
     "streamlit", "anthropic", "mvp",
-    "argparse", "tempfile", "collections", "time", "csv", "difflib", "unicodedata",  # time: only the short wait before the one retry
+    # time: only the short wait before the one retry
+    "argparse", "tempfile", "collections", "time", "csv", "difflib", "unicodedata",
      # the consistency script: counting and a temporary folder, nothing else
 }
 FORBIDDEN_WORDS = ("send", "email", "smtp", "sms", "whatsapp", "twilio", "webhook", "book", "dial", "notify")
@@ -282,7 +285,8 @@ def test_services_are_linked_to_the_occasion_without_inventing_a_cycle(tmp_path)
 def test_link_dates_are_kept_inside_the_occasion_and_need_a_real_occasion(tmp_path):
     late = service("Sofa deep clean", do_by="2027-02-01")  # after the occasion: not allowed
     r = plan("guests", fake([occasion_need(), late]), tmp_path)
-    assert [n for n in r.needs if n.need == "Sofa deep clean"][0].do_by == date(2026, 12, 22)  # falls back to the occasion date itself
+    # falls back to the occasion date itself
+    assert [n for n in r.needs if n.need == "Sofa deep clean"][0].do_by == date(2026, 12, 22)
     # no occasion in the note: a link cannot be made up
     r = plan("sofa", fake([service("Sofa deep clean")]), tmp_path)
     n = r.needs[0]
@@ -375,7 +379,7 @@ def test_follow_up_answers_are_added_cleaned_capped_and_not_logged(tmp_path):
     assert r.status == "ok"
 
 
-# ---------------------------------------------------------------- reminder dates, badges and questions
+# ---------------- reminder dates, badges and questions
 TODAY2 = date(2026, 12, 11)
 SOFA = {"label": "Sofa deep clean", "typical_range_days": [180, 365], "source_url": "https://example.org/sofa"}
 AC = {"label": "AC servicing", "typical_range_days": [180, 365], "source_url": "https://example.org/ac",
@@ -442,7 +446,8 @@ def test_seasonal_service_is_reminded_four_weeks_before_its_month(tmp_path):
     assert n.decision == "nudge_now" and n.nudge_date is None
     # serviced just before the season: the next one is the following year
     recent = dict(ac, last_service_date="2027-02-10")
-    assert plan2([recent], tmp_path, today=date(2027, 2, 20)).needs[0].nudge_date == date(2028, 2, 2)  # 2028 is a leap year
+    # 2028 is a leap year
+    assert plan2([recent], tmp_path, today=date(2027, 2, 20)).needs[0].nudge_date == date(2028, 2, 2)
 
 
 def test_the_real_cycles_file_gives_the_ac_a_february_date(tmp_path):
@@ -454,7 +459,8 @@ def test_the_real_cycles_file_gives_the_ac_a_february_date(tmp_path):
 
 
 def test_no_question_when_every_possible_answer_gives_the_same_plan(tmp_path):
-    # "Sofa in September": the AI asks which day, but 1 Sep and 30 Sep both give "later", about a month apart.
+    # "Sofa in September": the AI asks which day, but 1 Sep and 30 Sep both give "later", about a
+    # month apart.
     ask = sofa_need(decision="ask_followup", followup_question="Which day in September was it?",
                     last_service_date=None, last_service_earliest="2026-09-01", last_service_latest="2026-09-30",
                     assumed_decision="nudge_now", assumption="Assuming early September.")
@@ -471,7 +477,8 @@ def test_no_question_when_every_possible_answer_gives_the_same_plan(tmp_path):
 
 
 def test_question_is_kept_when_the_answers_would_lead_to_different_plans(tmp_path):
-    # Last serviced "sometime between March and December": the earliest answer gives "now", the latest "later".
+    # Last serviced "sometime between March and December": the earliest answer gives "now", the
+    # latest "later".
     ask = sofa_need(decision="ask_followup", followup_question="Roughly when was it cleaned?",
                     last_service_date=None, last_service_earliest="2026-03-01", last_service_latest="2026-12-01")
     n = plan2([ask], tmp_path).needs[0]
@@ -492,7 +499,7 @@ def test_every_later_badge_has_a_date_and_dates_are_never_iso():
     assert advisor.format_date(date(2026, 12, 9)) == "9 Dec 2026"  # day, month name, year; no zero padding
 
 
-# ---------------------------------------------------------------- relative time words, reasons, occasion cards
+# ---------------- relative time words, reasons, occasion cards
 from mvp.logic import timewords  # noqa: E402
 
 
@@ -500,7 +507,8 @@ def test_relative_time_words_are_resolved_in_code():
     t = date(2026, 12, 11)
     summer = timewords.resolve_time_phrases("AC serviced last summer", t)[0]
     assert summer.label == "summer 2026" and (summer.start, summer.end) == (date(2026, 3, 1), date(2026, 6, 30))
-    # "last summer" is the most recent summer that has already passed: mid-summer, that is the year before
+    # "last summer" is the most recent summer that has already passed: mid-summer, that is the year
+    # before
     in_summer = timewords.resolve_time_phrases("AC serviced last summer", date(2026, 5, 10))[0]
     assert in_summer.label == "summer 2025"
     assert timewords.resolve_time_phrases("last year", t)[0].label == "2025"
@@ -551,12 +559,14 @@ def test_guests_in_two_weeks_gets_its_own_card_with_a_question_about_services(tm
 
 
 def test_month_with_two_readings_asks_only_when_they_lead_to_different_plans(tmp_path):
-    # "in September": 2026 gives a March 2027 reminder (later), 2027 is later too: same decision, no question.
+    # "in September": 2026 gives a March 2027 reminder (later), 2027 is later too: same decision, no
+    # question.
     same = sofa_need(decision="nudge_now", last_service_date=None, time_phrase="in september")
     n = plan2([same], tmp_path, note="sofa deep clean in September").needs[0]
     assert n.followup_question is None and n.decision == "nudge_later" and n.nudge_date == date(2027, 3, 14)
     assert n.time_note == 'Assuming "in september" means September 2026.'
-    # "in June": June 2026 means the sofa is already due (now); June 2027 means later: different, so ask one question
+    # "in June": June 2026 means the sofa is already due (now); June 2027 means later: different, so
+    # ask one question
     differ = sofa_need(decision="nudge_now", last_service_date=None, time_phrase="in june")
     n = plan2([differ], tmp_path, note="sofa deep clean in June").needs[0]
     assert n.decision == "ask_followup" and n.followup_question == "Do you mean June 2026 or June 2027?"
@@ -592,7 +602,7 @@ def test_reason_never_contradicts_the_badge_date(tmp_path):
     assert later("It may need a clean; the mar on the wall is small.").reason.startswith("It may need")
 
 
-# ---------------------------------------------------------------- rebuilt reasons keep their context
+# ---------------- rebuilt reasons keep their context
 AC_SEASONAL = dict(AC, seasonal_anchor="before summer (about March); some sources add a second service after the "
                                        "monsoon (about October)")
 CYCLES_CTX = {"sofa_deep_clean": SOFA, "ac_servicing": AC_SEASONAL}
@@ -603,7 +613,8 @@ def reason_of(raw_need, tmp_path, today=TODAY2):
 
 
 def test_rebuilt_reason_for_a_range_service_names_last_service_range_and_reminder(tmp_path):
-    # the AI's reason contradicts the badge ("overdue" with a "later" badge), so it is rebuilt with context
+    # the AI's reason contradicts the badge ("overdue" with a "later" badge), so it is rebuilt with
+    # context
     rough = sofa_need(decision="nudge_now", last_service_date=None, last_service_earliest="2026-09-01",
                       last_service_latest="2026-09-30", reason="Overdue since June.")
     n = reason_of(rough, tmp_path)
@@ -726,7 +737,7 @@ def test_one_off_is_not_in_the_cycle_file_and_the_prompt_defines_it():
     assert "one_off" not in (ROOT / "mvp" / "services_cycles.json").read_text(encoding="utf-8")
 
 
-# ---------------------------------------------------------------- questions, failures, answers, consistency
+# ---------------- questions, failures, answers, consistency
 def guests_card(**kw):
     return need(need="Guests visiting", type="occasion", decision="nudge_later", nudge_date="2026-12-14",
                 next_need_date="2026-12-22", last_service_date=None, date_from_note=True, reason="Guests arrive.", **kw)
@@ -752,7 +763,8 @@ def test_need_specific_question_sits_on_the_need_and_not_when_it_is_overdue_anyw
     unknown = sofa_need(before_occasion=True, occasion_name="Guests visiting", do_by="2026-12-20", last_service_date=None, last_done_unclear=False)
     r0 = plan2([guests_card(), unknown], tmp_path)  # no last date known: the question is still worth asking
     assert [n for n in r0.needs if n.type == "cycle"][0].can_wait_question == "Can sofa deep clean wait until after the guests visit?"
-    r1 = plan2([guests_card(), sofa], tmp_path)  # done in September, inside its cycle: not due, so no question and a "later" date (D50)
+    # done in September, inside its cycle: not due, so no question and a "later" date (D50)
+    r1 = plan2([guests_card(), sofa], tmp_path)
     assert [n for n in r1.needs if n.type == "cycle"][0].can_wait_question is None
     r2 = plan2([guests_card(), old], tmp_path)
     assert [n for n in r2.needs if n.type == "cycle"][0].can_wait_question is None  # overdue: waiting would not help
@@ -842,7 +854,7 @@ def test_consistency_summary_reports_how_often_each_decision_repeats():
 
 
 
-# ---------------------------------------------------------------- failure diagnosis: log line, messages, one retry
+# ---------------- failure diagnosis: log line, messages, one retry
 class FakeAPIError(Exception):
     def __init__(self, message="SECRET-MESSAGE sk-ant-xyz the note text", status_code=None):
         super().__init__(message)
@@ -862,7 +874,8 @@ class APIStatusError(FakeAPIError):
 
 
 def api_with(monkeypatch, outcomes):
-    """Swap the Anthropic client for one that gives each outcome in turn: an exception to raise, or "good"."""
+    """Swap the Anthropic client for one that gives each outcome in turn: an exception to raise, or
+    "good"."""
     import types
 
     import anthropic
@@ -1001,7 +1014,8 @@ def test_a_model_that_refuses_temperature_is_called_again_without_it_and_remembe
 
 
 def test_the_real_sdk_accepts_the_arguments_the_app_sends():
-    """The installed SDK has no temperature argument, which once made every live call fail with a TypeError."""
+    """The installed SDK has no temperature argument, which once made every live call fail with a
+    TypeError."""
     import inspect
 
     import anthropic
@@ -1011,9 +1025,10 @@ def test_the_real_sdk_accepts_the_arguments_the_app_sends():
         assert name in params, name
 
 
-# ---------------------------------------------------------------- the 400 on claude-sonnet-5-5 (D45)
+# ---------------- the 400 on a model that rejects temperature and forced tool use (D45)
 def _client_that(monkeypatch, refuse):
-    """A fake SDK client. `refuse(kwargs)` returns an error message (a 400) or None. Returns the list of calls."""
+    """A fake SDK client. `refuse(kwargs)` returns an error message (a 400) or None. Returns the
+    list of calls."""
     import types
 
     import anthropic
@@ -1100,9 +1115,10 @@ def test_the_eval_csv_error_column_carries_the_api_message_and_no_note_text(monk
     assert "Sofa" not in err
 
 
-# ---------------------------------------------------------------- a bad answer is explained by class (D46)
+# ---------------- a bad answer is explained by class (D46)
 def _scripted_client(monkeypatch, responses):
-    """A fake SDK client that returns the given responses in turn (the last one repeats). Returns the list of calls."""
+    """A fake SDK client that returns the given responses in turn (the last one repeats). Returns
+    the list of calls."""
     import anthropic
 
     calls = []
@@ -1171,14 +1187,15 @@ def test_every_model_is_given_room_for_a_long_answer_and_a_cut_off_answer_is_rep
         monkeypatch.setenv("MVP_MODEL", model)
         advisor.call_model("n", TODAY2, {})
         assert calls[-1]["max_tokens"] == advisor.MAX_TOKENS == 4096, model
-    # a long answer that is cut off at the limit is a bad answer with the class "max_tokens", not a silent success
+    # a long answer that is cut off at the limit is a bad answer with the class "max_tokens", not a
+    # silent success
     _scripted_client(monkeypatch, [_resp("max_tokens", tool_input={"needs": "cut off in the middle"})])
     limiter = advisor.DailyLimit(tmp_path / "c.json", 100)
     r = advisor.make_plan("Sofa deep clean please", today=TODAY2, caller=None, limiter=limiter, log_dir=tmp_path, cycles={})
     assert r.status == "bad_output" and "stop_reason=max_tokens" in r.error
 
 
-# ---------------------------------------------------------------- one retry for a cut-off answer or a text-only answer (D48)
+# ---------------- one retry for a cut-off answer or a text-only answer (D48)
 GOOD_TOOL_INPUT = {"off_topic": False, "needs": [{
     "need": "Sofa deep clean", "type": "one_off", "decision": "skip", "reason": "x", "confidence": "medium",
     "evidence": "Sofa deep clean please"}]}

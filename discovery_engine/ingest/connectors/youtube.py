@@ -1,13 +1,9 @@
 """YouTube comment collector (official Data API v3, offline prep only).
-
-Flow: `search.list` (100 quota units each) finds videos about Urban Company in
-India, a title/channel filter keeps only on-topic videos, then
-`commentThreads.list` (1 unit per page) pulls top-level comments. Default daily
-quota is 10,000 units, so the defaults here stay well under ~1,500.
-
-The API key is read from `YOUTUBE_API_KEY` and never printed: errors are
-reported from the API's JSON body, not from the request URL.
-"""
+`search.list` (100 units) finds videos, `commentThreads.list` (1 unit per page) pulls comments."""
+# A title/channel filter keeps only on-topic videos about Urban Company in India. The default daily
+# quota is 10,000 units, so the defaults here stay well under about 1,500.
+# The API key is read from `YOUTUBE_API_KEY` and never printed: errors are reported from the API's
+# JSON body, not from the request URL.
 
 from __future__ import annotations
 

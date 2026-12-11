@@ -1,8 +1,5 @@
-"""Deterministic counts over the extraction snapshot.
-
-Everything here is computed at build time and committed as JSON so the live app
-is fast and reproducible. No LLM calls, no live data.
-"""
+"""Deterministic counts over the extraction snapshot, computed at build time and committed as JSON.
+No LLM calls and no live data, so the live app is fast and reproducible."""
 
 from __future__ import annotations
 

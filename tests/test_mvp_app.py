@@ -1,4 +1,5 @@
-"""The MVP page renders and handles input safely. No network: with no key, the button shows a plain message."""
+"""The MVP page renders and handles input safely. No network: with no key, the button
+shows a plain message."""
 
 from pathlib import Path
 
@@ -40,7 +41,7 @@ def test_empty_note_and_missing_key_show_plain_messages(tmp_path, monkeypatch):
     assert not at.exception and any("API key" in w.value for w in at.warning)
 
 
-# ---------------------------------------------------------------- follow-up answers and linked plans
+# ---------------- follow-up answers and linked plans
 def _need(**kw):
     base = {
         "need": "AC service", "service_key": None, "type": "cycle", "decision": "nudge_now", "nudge_date": None,
@@ -52,7 +53,8 @@ def _need(**kw):
 
 
 def _fake_ai(monkeypatch, tmp_path, replies):
-    """Swap the real AI call for a fake that returns each reply in turn and remembers what it was sent."""
+    """Swap the real AI call for a fake that returns each reply in turn and remembers what it was
+    sent."""
     monkeypatch.setattr(advisor, "LOG_DIR", tmp_path)
     monkeypatch.setattr(advisor, "_default_limit", advisor.DailyLimit(tmp_path / "count.json", 50))
     sent = []
@@ -86,7 +88,7 @@ def test_every_question_has_an_answer_box_and_update_reruns_the_plan(tmp_path, m
     assert not at.exception and len(sent) == 2
     assert "Follow-up answers" in sent[1] and "In June" in sent[1] and "When was it last serviced?" in sent[1]
     assert len(at.text_input) == 0 and not _buttons(at, "Update my plan")  # no question left, nothing to answer
-    assert any("Remind you" in m.value for m in at.markdown)  # the code now writes the reason for a computed date
+    assert any("Remind you" in m.value for m in at.markdown)  # the code writes the reason for a computed date
 
 
 def test_update_with_no_answer_asks_for_one_and_does_not_call_the_ai(tmp_path, monkeypatch):
@@ -126,7 +128,7 @@ def test_later_cards_show_a_human_date_and_no_iso_dates_appear(tmp_path, monkeyp
     import re
     from datetime import date, timedelta
 
-    last = date.today() - timedelta(days=30)  # a last-done date can no longer be in the future (D35)
+    last = date.today() - timedelta(days=30)  # a last-done date cannot be in the future (D35)
     needs = [
         _need(need="Sofa deep clean", service_key="sofa_deep_clean", decision="nudge_now", last_service_date=last.isoformat(),
               reason="Worth doing soon."),
@@ -161,11 +163,12 @@ def test_page_shows_how_a_time_word_was_read_and_keeps_the_occasion_as_its_own_c
     page = " ".join(m.value for m in at.markdown) + " " + " ".join(c.value for c in at.caption)
     assert 'Assuming "last summer" means summer ' in page and 'Assuming "in two weeks" means ' in page
     assert "Time words resolved by the app" in sent[0]  # the AI was given the resolved meanings
-    assert "**Guests visiting**" in page and "**Sofa deep clean**" in page and "**AC servicing**" in page  # separate cards (the AC under its one canonical name)
+    # separate cards (the AC under its one canonical name)
+    assert "**Guests visiting**" in page and "**Sofa deep clean**" in page and "**AC servicing**" in page
     assert "Do you want any sofa deep clean before guests visiting?" not in page
 
 
-# ---------------------------------------------------------------- friendly messages, never an error page
+# ---------------- friendly messages, never an error page
 def test_reaching_the_daily_cap_shows_a_friendly_message(tmp_path, monkeypatch):
     sent = _fake_ai(monkeypatch, tmp_path, [{"off_topic": False, "needs": [_need()]}])
     monkeypatch.setattr(advisor, "_default_limit", advisor.DailyLimit(tmp_path / "count.json", 1))  # cap of one a day
@@ -270,7 +273,8 @@ def test_the_occasion_card_shows_skip_covered_and_its_related_needs_below_the_se
     _buttons(at, "Make my plan")[0].click().run()
     assert not at.exception
     page = " ".join(m.value for m in at.markdown)
-    assert page.index("**Sofa deep clean**") < page.index("**Relatives visiting**")  # services first, the occasion after
+    # services first, the occasion after
+    assert page.index("**Sofa deep clean**") < page.index("**Relatives visiting**")
     assert ":gray-badge[Skip - covered by the services above]" in page
     assert "Related needs, each with its own card above: Sofa deep clean." in page
     assert "Do you want a bathroom deep clean before the relatives visit?" in page and "bathroom_deep_clean" not in page

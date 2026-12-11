@@ -1,12 +1,11 @@
 """Need-timing advisor, stage 1: text in, one AI call, one card per need.
-
-Hard rules (also in the prompt, but enforced here in code so the AI cannot break them):
-- It never books anything and never contacts anyone. This module has no way to: it imports no network,
-  email or messaging code. The only outbound call is the single AI request in `call_model`.
-- It never invents a service cycle. Typical ranges come only from `services_cycles.json`.
-- Personal details (phone, email, address-like text) are removed before the AI sees the note, scrubbed from
-  the AI's answer, and never logged. The note itself is never stored.
-"""
+Enforced in code: no booking or contact, no invented cycles, and the note is never logged."""
+# Hard rules (also in the prompt, but enforced here so the AI cannot break them):
+# - It never books anything and never contacts anyone. This module imports no network, email or
+#   messaging code. The only outbound call is the single AI request in `call_model`.
+# - It never invents a service cycle. Typical ranges come only from `services_cycles.json`.
+# - Personal details (phone, email, address-like text) are removed before the AI sees the note,
+#   scrubbed from the AI's answer, and never logged. The note itself is never stored.
 
 from __future__ import annotations
 
@@ -27,12 +26,13 @@ MODEL = DEFAULT_MODEL  # kept for older references; the call uses model_name()
 
 
 def model_name() -> str:
-    """The model to use: the MVP_MODEL environment variable if it is set, else the default. Read at call time."""
+    """The model to use: the MVP_MODEL environment variable if it is set, else the default. Read at
+    call time."""
     return (os.environ.get("MVP_MODEL") or "").strip() or DEFAULT_MODEL
 
 TEMPERATURE = 0
-# The answer for a long, mixed-language note with many needs (each with evidence, reasons and dates) can run past 1500
-# tokens and be cut off mid-JSON, so the limit is generous for every model. It costs nothing unless the model uses it.
+# A long, mixed-language note with many needs can run past 1500 tokens and be cut off mid-JSON,
+# so the limit is generous for every model. It costs nothing unless the model uses it.
 MAX_TOKENS = 4096
 _DROPPED_PARAMS: dict = {}  # model name -> request parameters that model refused, learned while running
 # Words in a 400 message that name a refused parameter, and the parameter to drop.
@@ -40,8 +40,8 @@ _PARAM_WORDS = {"temperature": ("temperature",), "tool_choice": ("tool_choice", 
 MAX_TOKENS_RETRY = 8192  # used once when an answer was cut off at MAX_TOKENS
 TOOL_ONLY_NOTE = " Answer only by calling the report_needs tool. Do not reply in plain text."
 TOOL_CHOICE_AUTO_NOTE = " Always give your answer by calling the report_needs tool, exactly once."
-# From the API docs: these models reject a non-default temperature and a forced tool_choice (type "tool" or "any"),
-# so they are not sent. Claude Haiku 5.5 is not listed, so its request is unchanged.
+# From the API docs: these models reject a non-default temperature and a forced tool_choice,
+# so they are not sent. The default model is not listed, so its request is unchanged.
 _NO_SAMPLING_NO_FORCED_TOOL = ("claude-sonnet-5-5", "claude-opus-5-5", "claude-fable-5", "claude-mythos-5")
 _local = threading.local()
 
@@ -60,8 +60,9 @@ _STOP_REASONS = ("end_turn", "max_tokens", "tool_use", "stop_sequence", "pause_t
 
 
 def _remember_response(response, tool_input=None) -> None:
-    """Keep, for this thread, the class-level facts about the last answer: why it stopped, whether a tool call was
-    present, and whether its JSON came through as an object. Names and yes/no only, never any response text."""
+    """Keep, for this thread, the class-level facts about the last answer: why it stopped, whether a
+    tool call was present, and whether its JSON came through as an object. Names and yes/no only,
+    never any response text."""
     stop = getattr(response, "stop_reason", None)
     blocks = [b for b in (getattr(response, "content", None) or []) if getattr(b, "type", "") == "tool_use"]
     _local.info = {
@@ -72,7 +73,8 @@ def _remember_response(response, tool_input=None) -> None:
 
 
 def response_info() -> str:
-    """'stop_reason=max_tokens tool_call=yes json_parsed=yes' for the last answer in this thread, or ''."""
+    """'stop_reason=max_tokens tool_call=yes json_parsed=yes' for the last answer in this thread, or
+    ''."""
     info = getattr(_local, "info", None)
     return " ".join(f"{k}={v}" for k, v in info.items()) if info else ""
 
@@ -152,10 +154,11 @@ _PII_PATTERNS = [
 
 
 def redact(text: str) -> tuple[str, int]:
-    """Replace phone numbers, emails and address-like text. Returns (clean text, number of removals).
+    """Replace phone numbers, emails and address-like text. Returns (clean text, number of
+    removals).
 
-    Best effort, not a guarantee: unusual address wording can slip through, so the page also asks people
-    not to type personal details.
+    Best effort, not a guarantee: unusual address wording can slip through, so the page also asks
+    people not to type personal details.
     """
     count = 0
     for _kind, pattern in _PII_PATTERNS:
@@ -166,7 +169,8 @@ def redact(text: str) -> tuple[str, int]:
 
 # ---------------------------------------------------------------- grounding table
 def load_cycles(path: Path = CYCLES_PATH) -> dict:
-    """Typical service ranges, from the public page named in each entry's source_url. The AI may not add to them."""
+    """Typical service ranges, from the public page named in each entry's source_url. The AI may not
+    add to them."""
     try:
         data = json.loads(Path(path).read_text(encoding="utf-8"))
     except (OSError, ValueError):
@@ -297,16 +301,17 @@ class ModelError(Exception):
 
 
 def describe_error(exc: BaseException) -> str:
-    """'RateLimitError 429' or 'APITimeoutError': the class name and the status code, nothing else."""
+    """'RateLimitError 429' or 'APITimeoutError': the class name and the status code, nothing
+    else."""
     status = getattr(exc, "status_code", None)
     name = exc.__class__.__name__
     return f"{name} {status}" if isinstance(status, int) else name
 
 
 def api_message(exc: BaseException) -> str:
-    """The API's own description of what is wrong with a request (the "message" of the error body), such as
-    'temperature is not supported for this model'. It describes the problem, not the request. Personal details are
-    removed and it is cut to 200 characters."""
+    """The API's own description of what is wrong with a request (the "message" of the error body),
+    such as 'temperature is not supported for this model'. It describes the problem, not the
+    request. Personal details are removed and it is cut to 200 characters."""
     body = getattr(exc, "body", None)
     text = ""
     if isinstance(body, dict):
@@ -319,29 +324,31 @@ def api_message(exc: BaseException) -> str:
 
 
 def error_detail(exc: BaseException) -> str:
-    """What the log and the eval CSV keep for a failed call: the class and status, then the API's message, at most
-    200 characters in all. Never the note, the prompt or any response content."""
+    """What the log and the eval CSV keep for a failed call: the class and status, then the API's
+    message, at most 200 characters in all. Never the note, the prompt or any response content."""
     base = describe_error(exc)
     msg = api_message(exc)
     return f"{base}: {msg}"[:200] if msg else base
 
 
 def classify_error(exc: BaseException) -> str:
-    """busy (retry), timeout (retry), quota (a limit or billing problem) or error (anything else, no retry)."""
+    """busy (retry), timeout (retry), quota (a limit or billing problem) or error (anything else, no
+    retry)."""
     name, status = exc.__class__.__name__, getattr(exc, "status_code", None)
     if name in ("APITimeoutError", "TimeoutError", "ReadTimeout"):
         return "timeout"
     if status in (429, 503, 529) or name in ("RateLimitError", "OverloadedError"):
         return "busy"
-    # a billing or credit problem arrives as 402, or as a 400/403 about credit or billing. Only used to choose a
-    # message here; the text itself is never logged or shown.
+    # A billing or credit problem arrives as 402, or as a 400/403 about credit or billing.
+    # Only used to choose a message here; the text itself is never logged or shown.
     if status == 402 or (status in (400, 403) and re.search(r"credit|billing|quota|spend limit", str(exc), re.I)):
         return "quota"
     return "error"
 
 
 def call_model(note: str, today: date, cycles: dict) -> dict:
-    """The one AI call. Retries once, after a short wait, for a busy, rate-limit or timeout error only."""
+    """The one AI call. Retries once, after a short wait, for a busy, rate-limit or timeout error
+    only."""
     try:
         return _call_once(note, today, cycles)
     except ModelError as exc:
@@ -366,7 +373,8 @@ def _call_once(note: str, today: date, cycles: dict) -> dict:
         model = model_name()
         dropped = set(_DROPPED_PARAMS.get(model, set())) | _unsupported_by_docs(model)
         def ask_model(max_tokens: int, tool_only: bool):
-            """One request. A parameter the model refuses is dropped once and the request repeated."""
+            """One request. A parameter the model refuses is dropped once and the request
+            repeated."""
             for _attempt in range(3):
                 system = build_system_prompt(today, cycles)
                 if "tool_choice" in dropped:
@@ -407,7 +415,7 @@ def _call_once(note: str, today: date, cycles: dict) -> dict:
             response = ask_model(MAX_TOKENS_RETRY, False)
             _remember_response(response)
         elif tool_input(response) is None:
-            # Answered in text with no tool call (possible when the tool choice is "auto"): once more, tool only.
+            # Text with no tool call (possible when the tool choice is "auto"): once more, tool only.
             _model_retries().append("no_tool_call")
             response = ask_model(MAX_TOKENS, True)
             _remember_response(response)
@@ -423,7 +431,8 @@ def _call_once(note: str, today: date, cycles: dict) -> dict:
 
 # ---------------------------------------------------------------- parsing and rules
 LAST_UNKNOWN_REASON = "I don't know when this was last done, so I can't tell yet whether it is due."
-# Wording that says a service was done only just now. A model-written reason may use it only if the date supports it.
+# Wording for a service done just now. A model-written reason may use it only if the date supports
+# it.
 _RECENT = re.compile(r"\b(?:just|only)\s+(?:been\s+|was\s+|got\s+)?(?:done|cleaned|serviced|deep[\s-]cleaned|completed|finished|fixed)\b"
                      r"|\bwas\s+just\b|\bjust\s+(?:had|did|finished)\b|\brecent(?:ly)?\b", re.I)
 RECENT_DAYS = 14
@@ -447,25 +456,28 @@ class Need:
     service_key: str | None = None
     cycle_note: str | None = None
     window_note: str = ""
-    # A best-effort plan, shown with the word "assumed". Next to a question it is the fallback if unanswered.
+    # A best-effort plan, shown as "assumed". Beside a question, it is the fallback if unanswered.
     assumed: bool = False
     assumption: str | None = None
     assumed_decision: str | None = None
     assumed_date: date | None = None
     # A link to an occasion named in the same note ("worth doing before it, by roughly this date").
     occasion: str | None = None
-    occasion_label: str | None = None  # a short noun phrase for the occasion ("the festival"), used in questions and reasons
+    # A short noun phrase for the occasion ("the festival"), used in questions and reasons
+    occasion_label: str | None = None
     occasion_date: date | None = None
     do_by: date | None = None
-    # Services the note did not mention, offered on an occasion's card; and a "can this wait?" question on a linked need.
+    # Services the note did not mention, offered on an occasion's card;
+    # and a "can this wait?" question on a linked need.
     suggested_services: list = field(default_factory=list)
     can_wait_question: str | None = None
     deferred: bool = False
-    # How a relative time word in the note was read, for example 'Assuming "last summer" means summer 2026.'
+    # How a relative time word was read, for example 'Assuming "last summer" means summer 2026.'
     time_note: str | None = None
     # The reminder date behind the badge (kept even when the badge is "now").
     due_on: date | None = None
-    # What a computed date rests on (assumed last service, the cycles entry), so a rebuilt reason keeps context.
+    # What a computed date rests on (assumed last service, cycles entry), so a rebuilt reason has
+    # context.
     basis: dict | None = None
     # Urgent safety wording (a leak, sparks, no power). Set by code, shown as a badge.
     urgent: bool = False
@@ -489,7 +501,8 @@ _DATE_FORMATS = ("%Y-%m-%d", "%Y/%m/%d", "%d-%m-%Y", "%d/%m/%Y", "%d %B %Y", "%d
 
 
 def _date(value) -> date | None:
-    """A date from the model, whatever its spelling, as a date: '2027-03-01', '1 March 2027', '01/03/2027'."""
+    """A date from the model, whatever its spelling, as a date: '2027-03-01', '1 March 2027',
+    '01/03/2027'."""
     if not isinstance(value, str):
         return None
     text = value.strip()
@@ -574,20 +587,21 @@ def parse_plan(
             tidy = [rules.tidy_service(_clean(s, 60)) for s in raw_extras[:6] if isinstance(s, str)]
             need.suggested_services = [t for t in tidy if t]
         parsed.append((need, extra))
-    # If the model says off topic but the note has home words, the note is a valid empty answer, not off topic.
+    # Off topic from the model, but the note has home words: a valid empty answer, not off topic.
     off_topic = bool(raw.get("off_topic")) and not rules.has_home_words(note)
     given = raw.get("needs")
     if given is None and raw.get("off_topic"):
         given = []
     if not off_topic and (not isinstance(given, list) or (given and not parsed)):
-        # A failure: the "needs" list is missing, or it has entries but none is usable. make_plan retries once.
+        # A failure: the "needs" list is missing, or has entries but none is usable. make_plan retries once.
         # A valid, empty list is not a failure: it becomes one question below.
         raise ValueError("invalid structure")
     stats = stats if stats is not None else {}
     counts = counts if counts is not None else {}
     counts["from_model"] = len(parsed)
     removed = removed if removed is not None else {}  # needs removed by a later rule, by class name only
-    parsed = _keep_evidenced(parsed, note, cycles, stats, counts, removed)  # a need with no evidence in the note is dropped
+    # a need with no evidence in the note is dropped
+    parsed = _keep_evidenced(parsed, note, cycles, stats, counts, removed)
     parsed, forgetful = _drop_habits(parsed, removed)  # habits and feelings are not repairs
     parsed, vague = _drop_vague(parsed, removed)  # a vague request is a question, not a "now" card
     for need, extra in parsed:
@@ -611,10 +625,11 @@ def parse_plan(
     if vague:
         needs.append(_help_kind_card())
     if not needs and not off_topic:
-        needs.append(_which_service_card() if given else _nothing_to_schedule_card(note))  # never an empty plan, and never "off topic" unless the model said so
+        # Never an empty plan, and never "off topic" unless the model said so
+        needs.append(_which_service_card() if given else _nothing_to_schedule_card(note))
     for n in needs:
         n.confidence = _confidence(n)
-    # One fixed order, so the same note gives the same cards run to run: services, repairs, one-offs, then occasions.
+    # One fixed order, so a note gives the same cards every run: services, repairs, one-offs, occasions.
     needs.sort(key=lambda n: (_TYPE_RANK.get(n.type, 5), n.need.lower()))
     if off_topic and not situation:
         return True, []
@@ -631,7 +646,8 @@ _TYPE_RANK = {"cycle": 0, "repair": 1, "reactive": 2, "one_off": 3, "occasion": 
 
 
 def _confidence(need: Need) -> str:
-    """Confidence comes from how the plan was made, not from the model's own mood, so it is the same on every run."""
+    """Confidence comes from how the plan was made, not from the model's own mood, so it is the same
+    on every run."""
     if need.decision == "ask_followup":
         return "low"
     if need.assumed or (need.basis and need.basis.get("lo") != need.basis.get("hi")):
@@ -642,13 +658,15 @@ def _confidence(need: Need) -> str:
 
 
 def _situation_card(needs: list[Need], note: str, removed: dict | None = None) -> bool:
-    """A note that says I have just moved in, or just finished a renovation, and names nothing to schedule gets
-    one question about my priorities instead of a skip. Returns True if the card was made."""
+    """A note that says I have just moved in, or just finished a renovation, and names nothing to
+    schedule gets one question about my priorities instead of a skip. Returns True if the card was
+    made."""
     kind = rules.situation(note)
     if not kind:
         return False
     others = [n for n in needs if n.type != "occasion"]
-    # A one-off that is only skipped ("nothing to schedule") does not outrank a clear need for priorities.
+    # A one-off that is only skipped ("nothing to schedule") does not outrank a clear need for
+    # priorities.
     if any(not (n.type == "one_off" and n.decision == "skip") for n in others):
         return False
     for n in others:
@@ -679,11 +697,12 @@ def _keep_evidenced(parsed: list, note: str, cycles: dict, stats: dict, counts: 
                     removed: dict | None = None) -> list:
     """Keep a need only if the words it quotes from the note are really in the note.
 
-    The evidence is compared after normalising (Unicode NFC, lower case, punctuation and spaces), as a substring or a
-    close fuzzy match (ratio 0.85 on the best window of the note), so it works in English, Hinglish and Hindi alike.
-    A need with no evidence, or evidence the note does not contain, is dropped, and only the reason class is counted
-    in `stats` (never any text). If that would drop every need, the best matches are kept instead, so a real note is
-    never shown as empty. The alias lists are only an aid: they name a known service and merge duplicates.
+    The evidence is compared after normalising (Unicode NFC, lower case, punctuation and spaces), as
+    a substring or a close fuzzy match (ratio 0.85 on the best window of the note), so it works in
+    English, Hinglish and Hindi alike. A need with no evidence, or evidence the note does not
+    contain, is dropped, and only the reason class is counted in `stats` (never any text). If that
+    would drop every need, the best matches are kept instead, so a real note is never shown as
+    empty. The alias lists are only an aid: they name a known service and merge duplicates.
     """
     if not (note or "").strip():
         if counts is not None:
@@ -705,8 +724,9 @@ def _keep_evidenced(parsed: list, note: str, cycles: dict, stats: dict, counts: 
     result, seen = [], set()
     for need, x in kept:
         if need.type == "cycle" and not need.service_key:
-            # The service is known by its own name only. Its quote may name another service ("our sofa and carpets get
-            # dirty"), and taking the key from the quote would merge two separate services into one.
+            # The service is known by its own name only. Its quote may name another service ("our
+            # sofa and carpets get dirty"), and a key taken from the quote would merge two services
+            # into one.
             need.service_key = _alias_key(need.need, cycles)
         entry = cycles.get(need.service_key) if need.service_key else None
         if need.type == "cycle" and entry and entry.get("card_name"):
@@ -724,8 +744,9 @@ def _keep_evidenced(parsed: list, note: str, cycles: dict, stats: dict, counts: 
 
 
 def _distrust_invented_dates(need: Need, x: dict, note: str, refs: list) -> None:
-    """A past service with no month, date or concrete span in the note ("sometime this year", "a while ago") has an unknown
-    last-done date, whatever date the model wrote. The model must not invent one: it is dropped and the card asks when."""
+    """A past service with no month, date or concrete span in the note ("sometime this year", "a
+    while ago") has an unknown last-done date, whatever date the model wrote. The model must not
+    invent one: it is dropped and the card asks when."""
     if need.type != "cycle" or _match_ref(x.get("time_phrase", ""), refs) is not None:
         return  # a time word the code itself resolved ("last summer") is not the model's guess
     given = [d for d in (need.last_service_date, x["last_early"], x["last_late"]) if d is not None]
@@ -735,9 +756,10 @@ def _distrust_invented_dates(need: Need, x: dict, note: str, refs: list) -> None
 
 
 def _fix_years(need: Need, x: dict, note: str, today: date) -> None:
-    """A date the note gives as day and month only ("5 Dec", "20 दिसंबर") has no year, and the model may guess a wrong
-    one. When the model's date has the same day and month, the year is chosen here: a last-done date is the most recent
-    such date on or before today, a date for something still to come is the next one on or after today."""
+    """A date the note gives as day and month only ("5 Dec", "20 दिसंबर") has no year, and the model
+    may guess a wrong one. When the model's date has the same day and month, the year is chosen
+    here: a last-done date is the most recent such date on or before today, a date for something
+    still to come is the next one on or after today."""
     seen = rules.yearless_dates(note)
     if not seen:
         return
@@ -757,24 +779,26 @@ MAX_LAST_DONE_DAYS = 3 * 365
 
 
 def _last_done_is_odd(need: Need, x: dict, today: date) -> bool:
-    """A last-done date in the future, or more than three years back, is not believed: it is asked about instead."""
+    """A last-done date in the future, or more than three years back, is not believed: it is asked
+    about instead."""
     dates = [d for d in (need.last_service_date, x["last_early"], x["last_late"]) if d is not None]
     return any(d > today or (today - d).days > MAX_LAST_DONE_DAYS for d in dates)
 
 
 def _date_question(occ: Need) -> str:
-    """A general or unnamed occasion: "When is the festival?". A named one with a widely known date (Diwali, Holi, Eid,
-    Christmas, New Year...): ask about the service's own deadline instead, never "When is Diwali?"."""
+    """A general or unnamed occasion: "When is the festival?". A named one with a widely known date
+    (Diwali, Holi, Eid, Christmas, New Year...): ask about the service's own deadline instead, never
+    "When is Diwali?"."""
     if rules.known_date_occasion(occ.occasion_label or occ.need):
         return "When do you want this done by?"
     return f"When is {_phrase(occ.need, occ.occasion_label)}?"
 
 
 def _ask_occasion_date(needs: list[Need], parsed: list, today: date) -> None:
-    """A service wanted before an occasion the note gives no date for cannot be timed yet. One question, on the
-    occasion's card. The occasion may be a card of its own, or only the words in the service's name or quote
-    ("deep clean before the festival"), which count as an occasion with no date. The services tied to it wait, with no
-    question of their own."""
+    """A service wanted before an occasion the note gives no date for cannot be timed yet. One
+    question, on the occasion's card. The occasion may be a card of its own, or only the words in
+    the service's name or quote ("deep clean before the festival"), which count as an occasion with
+    no date. The services tied to it wait, with no question of their own."""
     dated = any(n.type == "occasion" and n.next_need_date and n.next_need_date >= today for n in needs)
     undated = [n for n in needs if n.type == "occasion" and not (n.next_need_date and n.next_need_date >= today)]
     asked = set()
@@ -826,9 +850,9 @@ HELP_KIND_QUESTION = "What kind of help do you want: cleaning, pest control, a r
 
 
 def _drop_vague(parsed: list, stats: dict) -> tuple[list, bool]:
-    """A request with no named service ("someone to help organise the house", "get the house sorted") is not a
-    service or a fault, so it never becomes a "now" or "book soon" card, even with a deadline. It becomes one question:
-    what kind of help?"""
+    """A request with no named service ("someone to help organise the house", "get the house
+    sorted") is not a service or a fault, so it never becomes a "now" or "book soon" card, even with
+    a deadline. It becomes one question: what kind of help?"""
     kept, vague = [], False
     for need, x in parsed:
         if (need.type in ("cycle", "one_off", "repair") and not need.service_key
@@ -851,9 +875,10 @@ def _help_kind_card() -> Need:
 
 
 def _drop_habits(parsed: list, stats: dict) -> tuple[list, bool]:
-    """A repair, a breakdown or an urgent card needs a concrete fault or object in its evidence (broken, leaking,
-    noisy, stuck, not working...). A habit or a feeling ("I never remember to book things", "I am always late") is not a
-    fault: it makes no repair card. Returns the cards that stay and whether a "what do you forget" question is needed."""
+    """A repair, a breakdown or an urgent card needs a concrete fault or object in its evidence
+    (broken, leaking, noisy, stuck, not working...). A habit or a feeling ("I never remember to book
+    things", "I am always late") is not a fault: it makes no repair card. Returns the cards that
+    stay and whether a "what do you forget" question is needed."""
     kept, forgetful = [], False
     for need, x in parsed:
         quoted = f"{x['evidence']} {need.need}"
@@ -885,8 +910,9 @@ _ASK_NOTHING = {
 
 
 def _nothing_to_schedule_card(note: str) -> Need:
-    """A valid answer with no needs, not marked off topic ("all fine at home, should I plan anything?"): nothing failed,
-    so one question in the person's language, not an error and not a retry."""
+    """A valid answer with no needs, not marked off topic ("all fine at home, should I plan
+    anything?"): nothing failed, so one question in the person's language, not an error and not a
+    retry."""
     q = _ASK_NOTHING[rules.note_language(note)]
     return Need(
         need="What to plan", type="unclear", decision="ask_followup", reason_locked=True, confidence="low",
@@ -897,7 +923,8 @@ def _nothing_to_schedule_card(note: str) -> Need:
 
 
 def _which_service_card() -> Need:
-    """When the model's needs cannot be matched to the note, one question instead of an empty plan or a guess."""
+    """When the model's needs cannot be matched to the note, one question instead of an empty plan
+    or a guess."""
     return Need(
         need="Which service do you mean?", type="unclear", decision="ask_followup", reason_locked=True, confidence="low",
         reason="I couldn't tell which service you mean.",
@@ -907,9 +934,9 @@ def _which_service_card() -> Need:
 
 
 def _finish_occasions(needs: list[Need], cycles: dict, note: str) -> None:
-    """An occasion is not a service, so its card never carries a "now" badge. It is skipped ("covered by the
-    services above") and lists the related needs that have their own cards. Questions on it are only about
-    services the note did not mention, in friendly words."""
+    """An occasion is not a service, so its card never carries a "now" badge. It is skipped
+    ("covered by the services above") and lists the related needs that have their own cards.
+    Questions on it are only about services the note did not mention, in friendly words."""
     for occ in (n for n in needs if n.type == "occasion"):
         out = []
         plan_keys = {n.service_key for n in needs if n.service_key}
@@ -951,15 +978,17 @@ def _match_ref(phrase: str, refs: list[TimeRef]) -> TimeRef | None:
 
 
 def _apply_time_ref(need: Need, x: dict, refs: list[TimeRef], entry: dict | None, today: date) -> None:
-    """Override the AI's dates with the app's reading of a relative time word ("last summer", "in two weeks").
+    """Override the AI's dates with the app's reading of a relative time word ("last summer", "in
+    two weeks").
 
-    An unqualified month ("in September") has two readings. The question "which one?" is asked only when the
-    two readings lead to different badges for a service with a known range; otherwise the first is used.
+    An unqualified month ("in September") has two readings. The question "which one?" is asked only
+    when the two readings lead to different badges for a service with a known range; otherwise the
+    first is used.
     """
     ref = _match_ref(x.get("time_phrase", ""), refs)
     if ref is None or need.type in ("reactive", "repair"):
         return
-    if need.type == "occasion":  # an occasion is still to come
+    if need.type == "occasion":
         reading = ref if ref.kind == "future" else ref.alt
         if reading is None:
             return
@@ -975,7 +1004,6 @@ def _apply_time_ref(need: Need, x: dict, refs: list[TimeRef], entry: dict | None
         need.decision = "nudge_later" if need.decision not in ("nudge_now", "nudge_later") else need.decision
         need.time_note = f'Assuming "{ref.phrase}" means {ref.label}.'
         return
-    # the last service happened in the past
     x["last_early"], x["last_late"], need.last_service_date = ref.start, ref.end, None
     need.time_note = f'Assuming "{ref.phrase}" means {ref.label}.'
     if ref.alt is not None and entry:
@@ -1011,7 +1039,8 @@ def _month_number(word: str) -> int:
 
 
 def _mentions(text: str) -> list[tuple[int, int | None, int | None]]:
-    """(month, day, year) for each month or date the text states. Looks only at real date wording."""
+    """(month, day, year) for each month or date the text states. Looks only at real date
+    wording."""
     found = []
     for m in _MONTH_TOKEN.finditer(text):
         day, word, year = m.group(1), m.group(2), m.group(3)
@@ -1067,7 +1096,8 @@ def approx_date(d: date) -> str:
 
 
 def _last_text(lo: date | None, hi: date | None) -> str | None:
-    """The assumed last-service date in words: 'in September 2026', or 'around 15 Sep 2026' for a wide range."""
+    """The assumed last-service date in words: 'in September 2026', or 'around 15 Sep 2026' for a
+    wide range."""
     if lo is None or hi is None:
         return None
     if (lo.year, lo.month) == (hi.year, hi.month):
@@ -1076,8 +1106,8 @@ def _last_text(lo: date | None, hi: date | None) -> str | None:
 
 
 def _basis_reason(need: Need, today: date) -> str:
-    """A reason built from what the date rests on: the assumed last service, the typical range from the cycles
-    file and, for a seasonal service, the seasonal reason."""
+    """A reason built from what the date rests on: the assumed last service, the typical range from
+    the cycles file and, for a seasonal service, the seasonal reason."""
     basis = need.basis
     entry = basis["entry"]
     if entry.get("own_days"):
@@ -1113,7 +1143,8 @@ def _basis_reason(need: Need, today: date) -> str:
 
 
 def _own_cycle_reason(need: Need, basis: dict, today: date) -> str:
-    """The reason for a date worked out from the person's own cycle. It always shows the real date."""
+    """The reason for a date worked out from the person's own cycle. It always shows the real
+    date."""
     lo, hi = basis["lo"], basis["hi"]
     every = rules.cycle_words(basis["entry"]["own_days"])
     head = f"You do this {every}"
@@ -1155,7 +1186,8 @@ def _words(text: str) -> set[str]:
 
 
 def _in_plan(service: str, needs: list[Need]) -> bool:
-    """True if a suggested service is already a need in the plan (same name, or the same key words)."""
+    """True if a suggested service is already a need in the plan (same name, or the same key
+    words)."""
     mine = _words(service)
     for n in needs:
         theirs = _words(n.need)
@@ -1191,10 +1223,12 @@ _AFTER = re.compile(r"\bafter\b|\bcan wait\b|^\s*(?:yes|yeah|yep|haan|ok|okay|su
 
 
 def wait_date(answer: str, occasion_date: date | None, ai_date: date | None, today: date) -> date | None:
-    """The date a need is put off until, from the person's answer to 'Can this wait until after ...?'.
+    """The date a need is put off until, from the person's answer to 'Can this wait until after
+    ...?'.
 
-    "not this week" gives next Monday; "after the guests" (or a plain yes) gives the day after the occasion;
-    a plain no gives nothing. Anything else uses the date the AI worked out. The date must be in the future.
+    "not this week" gives next Monday; "after the guests" (or a plain yes) gives the day after the
+    occasion; a plain no gives nothing. Anything else uses the date the AI worked out. The date must
+    be in the future.
     """
     text = (answer or "").strip()
     found = None
@@ -1210,7 +1244,8 @@ def wait_date(answer: str, occasion_date: date | None, ai_date: date | None, tod
 
 
 def _apply_wait_answers(need: Need, x: dict, answers: list, occasions: list[Need], today: date) -> None:
-    """Put a need off when the person answered 'Can <it> wait until after <occasion>?' with a yes or a time."""
+    """Put a need off when the person answered 'Can <it> wait until after <occasion>?' with a yes or
+    a time."""
     if need.type in ("reactive", "occasion") or need.urgent:
         return
     mine = need.need.lower()
@@ -1246,20 +1281,22 @@ def _pick_occasion(name: str | None, occasions: list[Need]) -> Need | None:
 
 def _apply_rules(need: Need, x: dict, occasions: list[Need], today: date, cycles: dict) -> None:
     # A repair or breakdown: "now" unless the note says it is already arranged. See _apply_one_off.
-    # A one-off want has no cycle (none is invented). With a deadline it is worth booking now; without, nothing to set.
+    # A one-off want has no cycle (none is invented). With a deadline: book now; without one:
+    # nothing to set.
     if need.type in ("reactive", "repair", "one_off"):
         _apply_one_off(need, x, occasions, today)
         return
 
     entry = cycles.get(need.service_key) if need.service_key else None
-    # Household factors the note states (small children, pets, a large family...) shorten the cycle for the
-    # services whose entry lists them. The reason says so in plain words.
+    # Household factors the note states (small children, pets, a large family...) shorten the cycle
+    # for the services whose entry lists them. The reason says so in plain words.
     factor = None
     if entry and x["factors"]:
         entry, factor = rules.apply_factors(entry, x["factors"])
 
-    # The person's own cycle ("every two weeks", "monthly", "har do hafte", "हर महीने") replaces the table's range:
-    # next date = last done + their cycle, worked out here. A service the table does not know can have one too.
+    # The person's own cycle ("every two weeks", "monthly", "har do hafte", "हर महीने") replaces the
+    # table's range: next date = last done + their cycle. A service the table does not know can have
+    # one too.
     own = None
     if need.type == "cycle":
         table = cycles.get(need.service_key) if need.service_key else None
@@ -1275,9 +1312,9 @@ def _apply_rules(need: Need, x: dict, occasions: list[Need], today: date, cycles
             x["answer_changes_plan"], x["assumed_decision"], x["assumed_date"] = True, "nudge_now", None
             x["assumption"] = "Assuming it was last done a while ago, so it is due now."
 
-    # A service the note says was done, but not when ("had a deep clean sometime this year"): ask when. Never skip it
-    # and never call the note off topic.
-    # The same for a service the table has no cycle for and the note gives no last date for: ask, never remove or guess.
+    # A service the note says was done, but not when ("had a deep clean sometime this year"): ask
+    # when. Never skip it and never call the note off topic. The same for a service with no cycle in
+    # the table and no last date in the note: ask, never remove or guess.
     no_cycle_no_date = entry is None and not (x["date_from_note"] and need.next_need_date)
     if (need.type == "cycle" and (x["last_unclear"] or no_cycle_no_date) and not own
             and not (need.last_service_date or x["last_early"] or x["last_late"])
@@ -1313,14 +1350,15 @@ def _apply_rules(need: Need, x: dict, occasions: list[Need], today: date, cycles
             last = need.last_service_date or x["last_late"]
             own_due = _due_date(entry, last, today) if entry and last else None
             if own_due is not None and own_due > today:
-                # Done recently, inside its cycle, so it is not due: the occasion alone is no reason to do it again. It is
-                # planned from its own cycle ("later", with the cycle date), not as a "now" card for the occasion.
+                # Done recently, inside its cycle, so it is not due: the occasion alone is no reason
+                # to repeat it. It is planned from its own cycle ("later", with the cycle date), not
+                # as a "now" card for the occasion.
                 linked = False
                 need.occasion = need.occasion_label = need.occasion_date = need.do_by = need.can_wait_question = None
             elif own_due is None:
                 need.can_wait_question = _wait_question(need, _phrase(occ.need, occ.occasion_label))
 
-    # Rule: never invent a service cycle. Without an entry in services_cycles.json, no date may be guessed.
+    # Rule: never invent a service cycle. Without an entry in services_cycles.json, no date is guessed.
     if need.type == "cycle":
         if entry:
             low_high = (factor or {}).get("original") or entry.get("typical_range_days")
@@ -1339,8 +1377,8 @@ def _apply_rules(need: Need, x: dict, occasions: list[Need], today: date, cycles
                     need.decision, need.nudge_date = "ask_followup", None
                     need.followup_question = need.followup_question or "When is it next due, or how often do you usually have it done?"
 
-    # A repeating service with a known typical range: the reminder date is computed here, from the service
-    # history and the range (and the target month for a seasonal service), not taken from the AI.
+    # A repeating service with a known typical range: the reminder date is computed here, from the
+    # service history and the range (and the target month for a seasonal service), not from the AI.
     if need.type == "cycle" and entry and not linked:
         _plan_from_range(need, x, entry, today)
         if need.basis is not None:
@@ -1365,9 +1403,9 @@ def _apply_rules(need: Need, x: dict, occasions: list[Need], today: date, cycles
     # The 90-day window line is only for repeating needs with enough dates.
     need.window_note = window_note(need.last_service_date, need.next_need_date) if need.type == "cycle" else ""
 
-    # A date the code computed gets a reason the code writes (last service, range, season), so it always matches the
-    # badge and is the same on every run. Other reasons may not contradict the badge: no other date or month, and
-    # "overdue" only for "now".
+    # A date the code computed gets a reason the code writes (last service, range, season), so it always
+    # matches the badge and is the same every run. Other reasons may not contradict the badge: no other
+    # date or month, and "overdue" only for "now".
     if need.basis and need.decision in ("nudge_now", "nudge_later") and need.due_on is not None:
         need.reason, need.reason_locked = _basis_reason(need, today), True
     elif linked and need.occasion and need.occasion_date and need.decision in ("nudge_now", "nudge_later"):
@@ -1382,8 +1420,9 @@ def _apply_rules(need: Need, x: dict, occasions: list[Need], today: date, cycles
 
 
 def _no_false_recent(need: Need, x: dict, today: date) -> None:
-    """A reason may say a service was "just done" or "recent" only if its last-done date is within 14 days. With no date it
-    must say the date is unknown; with an older date the claim is replaced by a neutral reason built from the plan."""
+    """A reason may say a service was "just done" or "recent" only if its last-done date is within
+    14 days. With no date it must say the date is unknown; with an older date the claim is replaced
+    by a neutral reason built from the plan."""
     if need.reason_locked or not _RECENT.search(need.reason or ""):
         return
     last = need.last_service_date or x["last_late"]
@@ -1397,7 +1436,7 @@ def _apply_one_off(need: Need, x: dict, occasions: list[Need], today: date) -> N
     """One-off wants, repairs and breakdowns. None of them has a cycle, and none is given one.
 
     - A repair or breakdown the note says is already arranged: skip.
-    - Urgent safety wording (a leak, sparks, no power, not working at all): now, with the urgent flag.
+    - Urgent safety wording (a leak, sparks, no power, not working at all): now, flagged urgent.
     - A repair with no deadline: now, "Book it soon." It is never described as "already happening".
     - A one-off want with a deadline (an occasion or a date): now. Without one: nothing to schedule.
     """
@@ -1455,7 +1494,8 @@ def _seasonal_month(entry: dict) -> int | None:
 
 
 def cycle_bounds(entry: dict, last: date | None) -> tuple[date, date] | None:
-    """(earliest_due, latest_due) for a service last done on `last`: last + shortest and last + longest range."""
+    """(earliest_due, latest_due) for a service last done on `last`: last + shortest and last +
+    longest range."""
     rng = entry.get("typical_range_days")
     if last is None or not _is_range(rng):
         return None
@@ -1463,7 +1503,8 @@ def cycle_bounds(entry: dict, last: date | None) -> tuple[date, date] | None:
 
 
 def seasonal_dates(month: int, first: date, last: date) -> list[date]:
-    """Every reminder date for a seasonal month (four weeks before its first day) from `first` to `last`."""
+    """Every reminder date for a seasonal month (four weeks before its first day) from `first` to
+    `last`."""
     found = []
     for year in range(first.year - 1, last.year + 2):
         d = date(year, month, 1) - timedelta(days=SEASONAL_LEAD_DAYS)
@@ -1475,13 +1516,14 @@ def seasonal_dates(month: int, first: date, last: date) -> list[date]:
 def _due_date(entry: dict, last: date | None, today: date) -> date | None:
     """The reminder date for a service with a known range, or None if it cannot be worked out.
 
-    With a known last service the date always lies inside [earliest_due, latest_due], where earliest_due is
-    last + the shortest typical range and latest_due is last + the longest:
+    With a known last service the date always lies inside [earliest_due, latest_due]. Here
+    earliest_due is last + the shortest typical range and latest_due is last + the longest:
     - an ordinary service is reminded on earliest_due;
-    - a seasonal service is reminded on the seasonal date (four weeks before its target month) that falls
-      inside that window; if none does (the nearest is before earliest_due, or the window misses the season),
-      it is reminded on earliest_due. It never jumps a year past latest_due.
-    With no known last service, a seasonal service is reminded at the next seasonal date after today.
+    - a seasonal service is reminded on the seasonal date (four weeks before its target month) that
+      falls inside that window; if none does (the nearest is before earliest_due, or the window
+      misses the season), it is reminded on earliest_due. It never jumps a year past latest_due.
+    With no known last service, a seasonal service is reminded at the next seasonal date after
+    today.
     A date in the past means the service is already due, which the badge shows as "now".
     """
     rng = entry.get("typical_range_days")
@@ -1522,7 +1564,8 @@ def _set_plan(need: Need, due: date, today: date, bounds: tuple[date, date] | No
 
 
 def _plan_from_range(need: Need, x: dict, entry: dict, today: date) -> None:
-    """Compute the reminder date and badge, and keep a question only if the answers would change the plan."""
+    """Compute the reminder date and badge, and keep a question only if the answers would change the
+    plan."""
     if need.decision == "ask_followup" and x.get("keep_question"):
         return  # an unqualified month could mean two different years that lead to different plans: ask
     lo, hi = x["last_early"], x["last_late"]
@@ -1536,7 +1579,7 @@ def _plan_from_range(need: Need, x: dict, entry: dict, today: date) -> None:
         lo, hi = hi, lo
     asked = need.decision == "ask_followup"
 
-    if lo is None:  # the last service is unknown
+    if lo is None:
         if _seasonal_month(entry) is None or need.decision == "skip" or asked:
             return  # nothing to compute, or the answer would change the plan: keep the AI's decision or question
         due = _due_date(entry, None, today)
@@ -1552,7 +1595,8 @@ def _plan_from_range(need: Need, x: dict, entry: dict, today: date) -> None:
     mid = lo + (hi - lo) / 2
     due_mid = _due_date(entry, mid, today)
     same_badge = badge_for(due_lo, today) == badge_for(due_hi, today)
-    # Two "now" outcomes are the same plan whatever their dates; two "later" outcomes need dates within a month.
+    # Two "now" outcomes are the same plan whatever their dates; two "later" outcomes need dates
+    # within a month.
     same_plan = same_badge and (badge_for(due_lo, today) == "nudge_now" or abs((due_hi - due_lo).days) <= MATERIAL_DAYS)
     note = f"Assuming the last service was around {format_date(mid)}."
     if asked and not same_plan:
@@ -1567,7 +1611,8 @@ def _plan_from_range(need: Need, x: dict, entry: dict, today: date) -> None:
 
 
 def _resolve_question(need: Need, x: dict, today: date, has_range: bool) -> None:
-    """Attach the best-effort (assumed) plan to a question, and drop questions that would not change the plan."""
+    """Attach the best-effort (assumed) plan to a question, and drop questions that would not change
+    the plan."""
     decision, when, text = x["assumed_decision"], x["assumed_date"], x["assumption"]
     if decision not in ("nudge_now", "nudge_later", "skip"):
         decision, when = None, None
@@ -1605,7 +1650,8 @@ def _is_range(value) -> bool:
 
 
 def window_note(last: date | None, nxt: date | None) -> str:
-    """For a repeating need: does the next need fall inside 90 days of the last service? Empty if unknown."""
+    """For a repeating need: does the next need fall inside 90 days of the last service? Empty if
+    unknown."""
     if last is None or nxt is None or nxt < last:
         return ""
     days = (nxt - last).days
@@ -1614,7 +1660,8 @@ def window_note(last: date | None, nxt: date | None) -> str:
 
 
 def occasion_groups(needs: list[Need]) -> list[tuple[str, date, list[Need]]]:
-    """Services linked to each occasion, soonest occasion first, for the 'before the occasion' summary."""
+    """Services linked to each occasion, soonest occasion first, for the 'before the occasion'
+    summary."""
     groups: dict[tuple[str, date], list[Need]] = {}
     for n in needs:
         if n.occasion and n.occasion_date:
@@ -1632,7 +1679,8 @@ class DailyLimit:
         self._lock = threading.Lock()
 
     def take(self, today: date) -> bool:
-        """Count one request. Returns False (and counts nothing) if today's cap is already reached."""
+        """Count one request. Returns False (and counts nothing) if today's cap is already
+        reached."""
         with self._lock:
             try:
                 state = json.loads(self.path.read_text(encoding="utf-8"))
@@ -1646,7 +1694,8 @@ class DailyLimit:
             return True
 
     def give_back(self, today: date) -> None:
-        """Undo one count, for a call that failed or timed out: a failed call does not use up the day's cap."""
+        """Undo one count, for a call that failed or timed out: a failed call does not use up the
+        day's cap."""
         with self._lock:
             try:
                 state = json.loads(self.path.read_text(encoding="utf-8"))
@@ -1704,7 +1753,8 @@ MAX_ANSWERS = 6
 
 
 def _with_answers(note: str, answers: list[tuple[str, str]] | None) -> tuple[str, int, int]:
-    """Add the person's follow-up answers to the note. Returns (text, answers used, answer characters)."""
+    """Add the person's follow-up answers to the note. Returns (text, answers used, answer
+    characters)."""
     lines = []
     chars = 0
     for question, answer in (answers or [])[:MAX_ANSWERS]:
@@ -1726,10 +1776,11 @@ def make_plan(
     cycles: dict | None = None,
     answers: list[tuple[str, str]] | None = None,
 ) -> Result:
-    """Validate the note, remove personal details, make the one AI call, apply the rules, log the request.
+    """Validate the note, remove personal details, make the one AI call, apply the rules, log the
+    request.
 
-    `answers` are the person's replies to earlier follow-up questions; they are added to the note (and
-    cleaned of personal details) so the plan can be re-run.
+    `answers` are the person's replies to earlier follow-up questions; they are added to the note
+    (and cleaned of personal details) so the plan can be re-run.
     """
     today = today or date.today()
     caller = caller or call_model  # looked up at call time, so tests can swap it
@@ -1766,7 +1817,8 @@ def make_plan(
     for_model = clean + resolved_block(refs)
     if not limiter.take(today):
         return finish("limit", removed=removed)
-    for attempt in range(2):  # an answer with an invalid structure gets one automatic retry, not counted against the cap
+    # An answer with an invalid structure gets one automatic retry, not counted against the cap
+    for attempt in range(2):
         _local.info = None
         try:
             raw = caller(for_model, today, cycles)

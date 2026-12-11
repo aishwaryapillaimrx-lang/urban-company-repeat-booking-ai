@@ -1,11 +1,8 @@
 """Run one note N times and report how often each need gets the same decision.
-
-    python -m mvp.tools.consistency "Sofa cleaned in September, guests on 22 Dec" -n 10
-
-Each run is a real AI call (needs CLAUDE_API_KEY in the environment) and costs a little. The runs use their own
-counter in a temporary folder, so they do not touch the app's daily cap or its request log. The note text is
-printed only to your own terminal, never stored.
-"""
+Usage: python -m mvp.tools.consistency "Sofa cleaned in September, guests on 22 Dec" -n 10"""
+# Each run is a real AI call (needs the API key in the environment) and costs a little. The runs use
+# their own counter in a temporary folder, so they do not touch the app's daily cap or request log.
+# The note text is printed only to your own terminal, never stored.
 
 from __future__ import annotations
 
@@ -19,7 +16,8 @@ from mvp.logic import advisor
 
 
 def summarise(runs: list[dict]) -> list[dict]:
-    """runs: one {need name: decision} per run. For each need: its most common decision and how steady it is."""
+    """runs: one {need name: decision} per run. For each need: its most common decision and how
+    steady it is."""
     names = sorted({n.lower(): n for run in runs for n in run}.values(), key=str.lower)
     rows = []
     for name in names:
@@ -37,7 +35,8 @@ def summarise(runs: list[dict]) -> list[dict]:
 
 
 def run_many(note: str, n: int, today: date | None = None, caller=None) -> tuple[list[dict], list[str]]:
-    """Make the plan n times. Returns ({need: decision} per successful run, the failure statuses)."""
+    """Make the plan n times. Returns ({need: decision} per successful run, the failure
+    statuses)."""
     runs, failures = [], []
     with tempfile.TemporaryDirectory() as tmp:
         limiter = advisor.DailyLimit(Path(tmp) / "count.json", n + 1)

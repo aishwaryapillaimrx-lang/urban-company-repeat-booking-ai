@@ -1,4 +1,5 @@
-"""The scenario runner: dry run with a fake AI, the CSV format, error rows, the personal-detail check, no cap or log."""
+"""The scenario runner: dry run with a fake AI, CSV format, error rows, personal-detail check,
+no cap or log."""
 
 import csv
 from datetime import date
@@ -45,7 +46,8 @@ def test_dry_run_writes_one_row_per_need_per_run_with_the_agreed_columns(tmp_pat
     assert all(r["status"] == "ok" and r["pii_leak"] == "n/a" for r in rows)
     printed = capsys.readouterr().out
     assert "Model calls made: 4" in printed and "dry run" in printed  # a separate count of calls
-    assert not (tmp_path / "app_logs").exists() and not (tmp_path / "app_count.json").exists()  # app log and cap untouched
+    # app log and cap untouched
+    assert not (tmp_path / "app_logs").exists() and not (tmp_path / "app_count.json").exists()
 
 
 def test_today_is_taken_from_assumed_today_and_a_later_card_has_its_date(tmp_path):
@@ -141,7 +143,7 @@ def test_input_and_output_options_and_no_overwrite_without_force(tmp_path, capsy
     assert out.read_text(encoding="utf-8-sig").startswith("id,run,need")
 
 
-# ---------------------------------------------------------------- ROUND 4, FIX 2: counts that tell omitted from dropped (D39)
+# ---------------- counts that tell omitted from dropped (D39)
 def test_the_diagnostics_count_needs_from_the_model_kept_and_dropped_without_any_text(tmp_path):
     from datetime import date
     from mvp.eval import run_scenarios
@@ -167,7 +169,7 @@ def test_the_diagnostics_count_needs_from_the_model_kept_and_dropped_without_any
                                           "question", "assumed", "status", "error", "pii_leak"]
 
 
-# ---------------------------------------------------------------- ROUND 5, ITEM 1: the model name is configurable (D42)
+# ---------------- the model name is configurable (D42)
 def test_the_model_defaults_to_haiku_and_an_environment_variable_overrides_it(monkeypatch):
     from mvp.logic import advisor
     monkeypatch.delenv("MVP_MODEL", raising=False)

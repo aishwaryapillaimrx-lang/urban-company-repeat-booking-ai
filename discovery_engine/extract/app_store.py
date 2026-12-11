@@ -1,3 +1,6 @@
+"""One-off script: fetch App Store review pages for Urban Company India from the RSS feed.
+Saves the reviews to `uc_app_store_india_all.xlsx`."""
+
 import requests, pandas as pd, time
 
 APP_ID, COUNTRY = "1032480595", "in"

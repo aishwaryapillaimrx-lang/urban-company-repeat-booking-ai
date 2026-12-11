@@ -1,15 +1,18 @@
-"""Every relative link and backticked file path in the Markdown files points at a file that exists."""
+"""Every relative link and backticked file path in the Markdown files points at a file
+that exists."""
 
 import re
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 SKIP_DIRS = {".venv", "venv", ".git", "__pycache__", "node_modules", ".pytest_cache"}
-# Files that are written by a run or kept out of the repo on purpose, so they may not exist on a fresh clone.
+# Files that are written by a run or kept out of the repo on purpose, so they may not exist on a
+# fresh clone.
 NOT_IN_REPO = {
     ".env", ".env.example", "mvp/eval/results.csv", "results.csv", "extractions.jsonl.bak", "robots.txt", "/.json",
 }
-# The historical build plan lists files that were planned, some of which were never built. Its links are still checked.
+# The historical build plan lists files that were planned, some of which were never built. Its links
+# are still checked.
 PLANNED_PATHS_OK = {"docs/engine_build_plan.md"}
 # Short paths in the docs are written from these folders.
 BASES = ("discovery_engine", "discovery_engine/ingest", "mvp")

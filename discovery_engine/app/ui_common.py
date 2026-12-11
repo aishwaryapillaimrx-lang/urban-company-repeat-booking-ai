@@ -1,9 +1,7 @@
-"""Helpers shared by the live app (`engine_app.py`) and the retired tabs (`retired_tabs.py`).
-
-Nothing here calls Streamlit at import time, so the module can be imported before
-`st.set_page_config`. Theme colours are read on every call (not once at import), because the
-viewer can switch between light and dark while the server keeps running.
-"""
+"""Helpers shared by `engine_app.py` and `retired_tabs.py`; nothing calls Streamlit at import time.
+Theme colours are read on every call, because the viewer can switch between light and dark."""
+# Colours are not read once at import because the server keeps running while the viewer switches.
+# Because nothing runs at import, the module can be imported before `st.set_page_config`.
 
 from __future__ import annotations
 

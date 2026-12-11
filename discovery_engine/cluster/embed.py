@@ -1,15 +1,10 @@
 """Embed extraction verbatims with a multilingual sentence-transformer.
-
-Default model is `sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2`
-because fastembed supports it (ONNX, no torch, ~220 MB quantized), which keeps
-runtime and corpus vectors in the same space on Render. `intfloat/multilingual-e5-small`
-is *not* in fastembed's supported list, so it would break the runtime/corpus match.
-
-Backends, in order of preference:
-  sentence-transformers (offline prep) -> fastembed (ONNX, runtime) -> hashed TF-IDF.
-The hashed fallback exists so fixtures and cold environments can still exercise
-the pipeline; its backend name is recorded in meta.json so results are honest.
-"""
+Backends in order: sentence-transformers (offline), fastembed (ONNX, runtime), hashed TF-IDF."""
+# The default model is paraphrase-multilingual-MiniLM-L12-v2: fastembed supports it (ONNX, no torch,
+# about 220 MB quantized), so runtime and corpus vectors stay in the same space on Render.
+# `intfloat/multilingual-e5-small` is not in fastembed's supported list, so it would break that
+# match. The hashed fallback lets fixtures and cold environments run the pipeline; its backend name
+# is recorded in meta.json so results are honest.
 
 from __future__ import annotations
 

@@ -1,19 +1,15 @@
-"""Rebooking signal per row: explicit statement plus auditable proxies.
-
-The brief's metric is behavioural (a second completed booking within 90 days) and cannot be
-observed from public text. This module labels each row with the *best available evidence* and
-records the tier, so analysis can report the strong evidence on its own and with proxies added.
-
-Tiers (strongest first):
-  A  explicit   extractor's `intent_to_rebook` is yes / no
-  B  behaviour  the person describes what they did: repeat use of the service (positive) or
-                stopping / uninstalling / refusing to use it (negative). Long tenure and the
-                `switching_local` tag were tested and DROPPED (see docs/decision_log.md D7)
-  -  none       no usable signal; never imputed. Star rating and sentiment are NOT used here.
-
-`classify(row)` returns (signal, tier, basis): signal is "repeat", "lapse" or "none"; basis names
-the rule that fired. Rules are plain regexes so every label can be audited.
-"""
+"""Rebooking signal per row: an explicit statement plus auditable proxies, with the evidence tier.
+`classify(row)` returns (signal, tier, basis): signal is "repeat", "lapse" or "none"."""
+# The brief's metric is behavioural (a second completed booking within 90 days) and cannot be
+# observed from public text. So each row is labelled with the best available evidence and its
+# tier, and analysis can report the strong evidence on its own and with proxies added.
+# Tiers (strongest first):
+#   A  explicit   extractor's `intent_to_rebook` is yes / no
+#   B  behaviour  the person describes what they did: repeat use of the service (positive) or
+#                 stopping / uninstalling / refusing to use it (negative). Long tenure and the
+#                 `switching_local` tag were tested and dropped (see docs/decision_log.md D7)
+#   -  none       no usable signal; never imputed. Star rating and sentiment are not used here.
+# `basis` names the rule that fired. Rules are plain regexes so every label can be audited.
 
 from __future__ import annotations
 

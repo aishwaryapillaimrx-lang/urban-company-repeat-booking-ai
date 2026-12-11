@@ -1,15 +1,10 @@
-"""Re-runnable source-access check: fetch each site's robots.txt and test the exact
-kind of URL we would need, then write a dated evidence file for the deck/Evidence Log.
-
-    python -m discovery_engine.ingest.verify_sources
-
-Only `robots.txt` files are fetched (that is what they are for). No content pages are
-requested. Result: `evidence_log/source_access_log.md` + `.json`.
-
-Scope of the proof: this records what robots.txt says about *crawler* access on the
-date checked. It does not assert anything about a site's terms of service beyond what
-is stated in the "other notes" column, which comes from earlier manual checks.
-"""
+"""Re-runnable source-access check: fetch each site's robots.txt and write a dated evidence file.
+Run: python -m discovery_engine.ingest.verify_sources; output in `evidence_log/`"""
+# Only `robots.txt` files are fetched; no content pages are requested. The result is
+# `evidence_log/source_access_log.md` and `.json`, for the deck and Evidence Log.
+# Scope of the proof: this records what robots.txt says about crawler access on the date checked. It
+# does not assert anything about a site's terms of service beyond the "other notes" column, which
+# comes from earlier manual checks.
 
 from __future__ import annotations
 

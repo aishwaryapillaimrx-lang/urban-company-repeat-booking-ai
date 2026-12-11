@@ -1,15 +1,9 @@
-"""RETIRED tabs. Not used by the live app (`engine_app.py`); kept so nothing is lost.
-
-The engine app was cut from ten tabs to five to make it easier for a first-time visitor. The five tabs
-below were taken out. Their content is also written up as markdown in `docs/deck_material/`.
-
-Each function draws one retired tab and can be called from any Streamlit page:
-
-    from discovery_engine.app import retired_tabs
-    retired_tabs.metric_breakdown()
-
-Every function is self-contained: it reads the same shared values as the live app.
-"""
+"""Retired tabs of the engine app (cut from ten tabs to five); not used by `engine_app.py`.
+Each function draws one tab on any Streamlit page; the content is also in `docs/deck_material/`."""
+# The five tabs were taken out to make the app easier for a first-time visitor. Use:
+#     from discovery_engine.app import retired_tabs
+#     retired_tabs.metric_breakdown()
+# Every function is self-contained: it reads the same shared values as the live app.
 
 from __future__ import annotations
 

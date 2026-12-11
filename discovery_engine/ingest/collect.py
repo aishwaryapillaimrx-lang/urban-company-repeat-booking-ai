@@ -1,9 +1,7 @@
-"""Offline collection runner: enabled connectors -> raw captures -> curated seed.
-
-Raw captures live under `data/raw/` (gitignored, hashed authors). The deduped
-curated rows are written to `data/seed/real/collected.jsonl` + `.csv` and become
-the pipeline's default seed. Never run this in the live request path.
-"""
+"""Offline collection runner: connectors -> raw captures -> curated seed. Never in a request path.
+Raw captures go to gitignored `data/raw/`; the seed is `data/seed/real/collected.*`."""
+# The deduped curated rows are written to `data/seed/real/collected.jsonl` and `.csv` and become the
+# pipeline's default seed.
 
 from __future__ import annotations
 

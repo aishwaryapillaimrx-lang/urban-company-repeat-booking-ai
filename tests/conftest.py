@@ -1,4 +1,5 @@
-"""Test helper: the mocked models write no `evidence`, so it is filled in from the note unless a test sets it."""
+"""Test helper: mocked models write no `evidence`, so it is filled in from the note
+unless a test sets it."""
 
 import inspect
 

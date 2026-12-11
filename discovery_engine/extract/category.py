@@ -1,21 +1,14 @@
-"""Normalise service category onto a fixed taxonomy (post-extraction, rule-based, auditable).
-
-The LLM extractor leaves `category` empty for most rows because reviews and comments
-rarely say it outright. This stage fills it with transparent keyword rules and records
-*where the label came from*, so analysis can exclude weaker evidence:
-
-  category_basis = "text"          the row's own words name the service
-                 = "context"       only the thread / video / review title names it
-                 = "llm"           the extractor's own category, mapped to the taxonomy
-                 = "unspecified"   nothing identifies a service
-
-The original LLM value is kept in `category_raw`. Run after `extract`:
-
-    python -m discovery_engine.pipeline categorize
-
-Taxonomy follows the brief: core categories vs InstaHelp (excluded from the metric) vs
-Native (product line, not a home-service booking).
-"""
+"""Normalise service category onto a fixed taxonomy with auditable keyword rules (after `extract`).
+It fills the empty LLM `category` and records where the label came from in `category_basis`."""
+# The LLM extractor leaves `category` empty for most rows because reviews rarely say it outright.
+# category_basis = "text"         the row's own words name the service
+#                = "context"      only the thread / video / review title names it
+#                = "llm"          the extractor's own category, mapped to the taxonomy
+#                = "unspecified"  nothing identifies a service
+# Analysis can exclude the weaker bases. The original LLM value is kept in `category_raw`.
+# Run after `extract`: python -m discovery_engine.pipeline categorize
+# Taxonomy follows the brief: core categories vs InstaHelp (excluded from the metric) vs Native
+# (product line, not a home-service booking).
 
 from __future__ import annotations
 

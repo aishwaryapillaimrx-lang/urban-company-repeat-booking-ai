@@ -1,7 +1,5 @@
 """Seed `theme_tags` with rules before the LLM layer sees an item.
-
-Pre-tags are hints, not labels: the extractor may add or override them.
-"""
+Pre-tags are hints, not labels: the extractor may add or override them."""
 
 from __future__ import annotations
 

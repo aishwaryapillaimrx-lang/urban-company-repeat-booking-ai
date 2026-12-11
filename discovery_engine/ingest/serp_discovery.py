@@ -1,17 +1,11 @@
-"""SerpApi discovery: candidate *public* URLs only (offline prep, never at runtime).
-
-This finds conversations the direct connectors miss (Reddit threads, complaint
-forums, blogs, Quora). It returns URLs + snippets + query provenance. A SERP
-snippet is NEVER treated as evidence text: each candidate still has to be captured
-from the original page under its own robots/terms, by hand where needed.
-
-    python -m discovery_engine.ingest.serp_discovery account
-    python -m discovery_engine.ingest.serp_discovery run --max-searches 16
-
-The key is read from `SERPAPI_KEY` and never printed (errors report the API body,
-not the request URL). Every search costs 1 of the monthly quota; identical queries
-within SerpApi's cache window are free.
-"""
+"""SerpApi discovery of candidate public URLs only (offline prep, never at runtime).
+Run: python -m discovery_engine.ingest.serp_discovery account  (or: run --max-searches 16)"""
+# This finds conversations the direct connectors miss (Reddit threads, complaint forums, blogs,
+# Quora). It returns URLs, snippets and query provenance. A SERP snippet is never treated as
+# evidence text: each candidate is still captured from the original page under its own robots/terms,
+# by hand where needed. The key is read from `SERPAPI_KEY` and never printed (errors report the API
+# body, not the request URL). Every search costs 1 of the monthly quota; identical queries within
+# SerpApi's cache window are free.
 
 from __future__ import annotations
 
@@ -51,7 +45,7 @@ QUERIES: tuple[tuple[str, str], ...] = (
     ("blog_news", '"urban company" repeat customers why customers do not return home services india'),
 )
 
-# Second pass: categories and cities that were thin in the captured Reddit data
+# Queries for categories and cities that are thin in the captured Reddit data
 # (salon/beauty, pest control, plumber/electrician repeat, subscriptions/AMC, new cities).
 TARGETED: tuple[tuple[str, str], ...] = (
     ("cat_salon", 'site:reddit.com "urban company" salon at home experience worth it'),
