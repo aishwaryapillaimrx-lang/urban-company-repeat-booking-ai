@@ -98,3 +98,187 @@ def apply_factors(entry: dict, factors: set[str]) -> tuple[dict, dict | None]:
     changed = dict(entry)
     changed["typical_range_days"] = [min(int(rng[0]), days), min(int(rng[1]), days)]
     return changed, {"days": days, "text": " and ".join(present), "original": [int(rng[0]), int(rng[1])]}
+
+
+# ---------------------------------------------------------------- reading the note: tokens, mentions, the person's own cycle
+_STOP = {
+    "the", "a", "an", "of", "and", "or", "for", "to", "in", "on", "at", "my", "our", "your", "with", "before", "after",
+    "deep", "clean", "cleaning", "cleaned", "service", "servicing", "serviced", "help", "fix", "fixing", "repair", "need",
+    "want", "get", "new", "home", "house", "whole", "full", "check", "maintenance", "work", "visit", "visiting", "coming",
+    "arriving", "planned", "upcoming", "event", "occasion", "regular", "general", "professional", "pickup", "booking",
+}
+_TOKEN = re.compile(r"[a-z0-9]+|[ऀ-ॿ]+", re.I)
+_SENTENCE_END = re.compile(r"[.!?;\n।]+")
+
+
+def normalise(text: str) -> str:
+    """Lower case, with a few spellings made equal (a/c, a.c.) so that word matching is simple."""
+    text = (text or "").lower()
+    text = re.sub(r"\ba\s*/\s*c\b|\ba\.c\.?", "ac", text)
+    return text.replace("’", "'")
+
+
+def stem(word: str) -> str:
+    word = word.lower()
+    for suffix in ("ing", "ed", "es", "s"):
+        if len(word) > len(suffix) + 2 and word.endswith(suffix):
+            word = word[: -len(suffix)]
+            break
+    return word.rstrip("e") if len(word) > 3 else word
+
+
+def _same(a: str, b: str) -> bool:
+    return a == b or (len(a) >= 5 and len(b) >= 5 and a[:5] == b[:5])
+
+
+def _sentences(text: str) -> list[tuple[int, list[tuple[str, int]]]]:
+    """[(start offset, [(stem, char position)...])] one entry per sentence."""
+    out, pos = [], 0
+    for part in _SENTENCE_END.split(text):
+        start = text.find(part, pos) if part else pos
+        toks = [(stem(m.group()), start + m.start()) for m in _TOKEN.finditer(part)]
+        if toks:
+            out.append((start, toks))
+        pos = start + len(part)
+    return out
+
+
+def alias_positions(note: str, aliases: list[str], window: int = 5) -> list[int]:
+    """Character positions where an alias is named: all its words appear in one sentence within `window` words.
+
+    A one-word alias is a plain word match, so "ac" is not found inside "place". A multi-word alias such as
+    "bathroom clean" needs both words close together, so "pest control did the kitchen and bathrooms" does not
+    count as asking for a bathroom clean.
+    """
+    text = normalise(note)
+    found = []
+    wanted = [[stem(t.group()) for t in _TOKEN.finditer(normalise(a))] for a in aliases or []]
+    for _start, toks in _sentences(text):
+        stems = [s for s, _ in toks]
+        for alias in wanted:
+            if not alias:
+                continue
+            for i, s in enumerate(stems):
+                if not _same(s, alias[0]):
+                    continue
+                span = range(max(0, i - window), min(len(stems), i + window + 1))
+                if all(any(_same(stems[j], a) for j in span) for a in alias[1:]):
+                    found.append(toks[i][1])
+    return sorted(set(found))
+
+
+def name_positions(note: str, name: str) -> list[int]:
+    """Positions of the name's meaningful words in the note (words such as 'clean' or 'service' do not count)."""
+    words = [stem(t.group()) for t in _TOKEN.finditer(normalise(name)) if t.group().lower() not in _STOP]
+    found = []
+    for _start, toks in _sentences(normalise(note)):
+        for s, p in toks:
+            if any(_same(s, w) for w in words if w):
+                found.append(p)
+    return sorted(set(found))
+
+
+def mentions(note: str, name: str, aliases: list[str] | None = None) -> list[int]:
+    """Where the note names this need: by an alias when it has aliases, otherwise by the words of its name."""
+    return alias_positions(note, aliases) if aliases else name_positions(note, name)
+
+
+# ---- how often the person says they do it
+_NUMBERS = {
+    "one": 1, "two": 2, "three": 3, "four": 4, "five": 5, "six": 6, "seven": 7, "eight": 8, "nine": 9, "ten": 10,
+    "eleven": 11, "twelve": 12, "other": 2, "ek": 1, "do": 2, "teen": 3, "char": 4, "paanch": 5, "panch": 5, "chhe": 6,
+    "che": 6, "chhah": 6, "saat": 7, "aath": 8, "nau": 9, "das": 10,
+    "एक": 1, "दो": 2, "तीन": 3, "चार": 4, "पाँच": 5, "पांच": 5, "छह": 6, "छः": 6, "सात": 7, "आठ": 8, "नौ": 9, "दस": 10,
+}
+_NUM = r"(?:\d+|" + "|".join(re.escape(w) for w in sorted(_NUMBERS, key=len, reverse=True)) + ")"
+_UNIT = (r"(?P<unit>weeks?|wks?|hafte|hafta|haftey|हफ्ते|हफ़्ते|हफ्ता|सप्ताह|months?|mahine|mahina|mahinay|महीने|महीना|माह"
+         r"|years?|yrs?|saal|sal|varsh|साल|वर्ष|days?|din|दिन)(?![a-z])")
+_UNIT_DAYS = [("w", 7), ("h", 7), ("हफ", 7), ("सप्ता", 7), ("m", 30), ("महीन", 30), ("माह", 30), ("y", 365), ("s", 365),
+              ("साल", 365), ("वर्ष", 365), ("d", 1), ("दिन", 1)]
+_WORD_CYCLES = {"weekly": 7, "fortnightly": 14, "biweekly": 14, "bi-weekly": 14, "monthly": 30, "quarterly": 91,
+                "yearly": 365, "annually": 365, "half-yearly": 182, "half yearly": 182, "six-monthly": 182,
+                "six monthly": 182, "halfyearly": 182}
+_EVERY = re.compile(rf"(?<![a-z])(?:every|har|each|हर)\s*(?:(?P<n>{_NUM})\s*-?\s*)?{_UNIT}", re.I)
+_TIMES = re.compile(rf"(?P<k>once|twice|(?:\d+|{'|'.join(list(_NUMBERS)[:12])})\s+times?)\s+(?:a|per|every|in\s+a|in\s+one)\s+{_UNIT}", re.I)
+_MEIN = re.compile(rf"{_UNIT}\s+(?:mein|me|में)\s+(?:(?P<n>{_NUM})\s+)?(?:baar|bar|बार)", re.I)
+_WORDS = re.compile(r"(?<![a-z])(" + "|".join(sorted((re.escape(w) for w in _WORD_CYCLES), key=len, reverse=True)) + r")(?![a-z])", re.I)
+
+
+def _unit_days(unit: str) -> int:
+    unit = unit.lower()
+    for prefix, days in _UNIT_DAYS:
+        if unit.startswith(prefix):
+            return days
+    return 30
+
+
+def _count(token: str | None) -> int:
+    if not token:
+        return 1
+    token = token.lower()
+    return int(token) if token.isdigit() else _NUMBERS.get(token, 1)
+
+
+def cycle_expressions(text: str) -> list[dict]:
+    """Every 'how often' wording in the text, in English, Hinglish or Hindi, as {days, start, text}.
+
+    'every two weeks', 'weekly', 'monthly', 'every 3 months', 'har do hafte', 'हर महीने', 'हर दो हफ्ते',
+    'once a month', 'twice a year', 'mahine mein ek baar'.
+    """
+    text = (text or "")
+    found = []
+    for m in _EVERY.finditer(text):
+        found.append({"days": _count(m.group("n")) * _unit_days(m.group("unit")), "start": m.start(), "text": m.group().strip()})
+    for m in _TIMES.finditer(text):
+        k = m.group("k").lower()
+        times = 1 if k == "once" else 2 if k == "twice" else _count(k.split()[0])
+        found.append({"days": max(1, round(_unit_days(m.group("unit")) / max(1, times))), "start": m.start(), "text": m.group().strip()})
+    for m in _MEIN.finditer(text):
+        found.append({"days": max(1, round(_unit_days(m.group("unit")) / _count(m.group("n")))), "start": m.start(), "text": m.group().strip()})
+    for m in _WORDS.finditer(text):
+        found.append({"days": _WORD_CYCLES[m.group(1).lower()], "start": m.start(), "text": m.group(1)})
+    # the same wording found twice (for example "every month" and "monthly") is kept once, by position
+    unique = {}
+    for f in found:
+        unique.setdefault(f["start"], f)
+    return sorted(unique.values(), key=lambda f: f["start"])
+
+
+def own_cycle(note: str, name: str, aliases: list[str] | None, model_phrase: str | None = None) -> dict | None:
+    """How often the person says they do this service: {days, text}, or None.
+
+    The model may quote the wording it used; the code parses that wording itself and only accepts it if the note
+    really contains the same cycle. Without a quote, the wording must sit in the same sentence as the service and the
+    nearest one to the service's name wins.
+    """
+    exprs = cycle_expressions(note)
+    if not exprs:
+        return None
+    if model_phrase:
+        quoted = cycle_expressions(model_phrase)
+        if quoted:
+            for e in exprs:
+                if e["days"] == quoted[0]["days"]:
+                    return {"days": e["days"], "text": e["text"]}
+    spots = mentions(note, name, aliases)
+    if not spots:
+        return None
+    best = None
+    for e in exprs:
+        for _start, toks in _sentences(normalise(note)):
+            lo, hi = toks[0][1], toks[-1][1] + 1
+            if not (lo <= e["start"] <= hi):
+                continue
+            near = [abs(p - e["start"]) for p in spots if lo <= p <= hi]
+            if near and (best is None or min(near) < best[0]):
+                best = (min(near), e)
+    return {"days": best[1]["days"], "text": best[1]["text"]} if best else None
+
+
+def cycle_words(days: int) -> str:
+    """'every 2 weeks', 'every month', 'every 3 months', 'every 10 days'."""
+    for size, unit in ((365, "year"), (30, "month"), (7, "week")):
+        if days % size == 0:
+            n = days // size
+            return f"every {unit}" if n == 1 else f"every {n} {unit}s"
+    return "every day" if days == 1 else f"every {days} days"

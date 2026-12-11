@@ -1012,3 +1012,25 @@ changes the seasonal choice (the AC with heavy use). In the other cases the reas
 the date is the same. I wrote "shorter cycle", not "due sooner", for that reason. Smokers are recognised but no
 service lists them, so they change nothing until a source says which service they affect; I did not invent one.
 
+## D30. My own stated cycle beats the table
+
+**What changed.** When the note says how often I have a service done ("every two weeks", "weekly", "monthly", "every
+3 months", "once a month", "twice a year", and the Hinglish and Hindi forms "har do hafte", "har mahine", "mahine mein
+ek baar", "हर महीने", "हर दो हफ्ते"), the code turns that wording into days and uses it instead of the table's range:
+next date = last done + my cycle. The date is worked out in code, the badge comes from that date (now if it is due
+today or overdue, otherwise later with the date), and the reason always shows the real date, for example "You do this
+every 2 weeks. Last done on 8 Dec 2026, so the next one is due on 22 Dec 2026." If the last date is missing, the card
+asks "When did you last have it done?" and states what it assumes meanwhile. A service the table does not know can
+have an own cycle too, because the cycle then comes from me, not from a guess. A cycle tied to an occasion date still
+follows the occasion.
+
+**How the wording is matched to a service.** The model may quote my words; the code parses the quote itself and
+accepts it only if the note contains the same cycle. Without a quote, the wording has to sit in the same sentence as the
+service, and the one nearest to the service's name wins, so "the sofa every two weeks, the AC once a year" gives each
+its own cycle.
+
+**Why.** If I say I do something monthly, a table range of six to twelve months is plainly wrong for me.
+
+**Not done.** Household factors (D29) and the seasonal choice (D28) do not apply to an own cycle, because my own
+schedule is the more specific fact. Phrases like "every few weeks" are not parsed.
+

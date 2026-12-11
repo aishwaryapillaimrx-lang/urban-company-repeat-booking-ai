@@ -204,3 +204,67 @@ def test_pets_and_children_apply_to_the_sofa_and_unrelated_factors_do_not(tmp_pa
     other = run("Sofa deep clean was done on 1 October 2026. The kitchen sees heavy cooking.",
                 [keyed("Sofa deep clean", "sofa_deep_clean", last_service_date="2026-10-01")], tmp_path, cycles=REAL).needs[0]
     assert "shorter cycle" not in other.reason  # the sofa does not list heavy cooking
+
+
+# ---------------------------------------------------------------- FIX 4: the person's own stated cycle
+def test_own_cycle_phrasings_in_english_hinglish_and_hindi_become_days():
+    from mvp.logic import rules
+
+    cases = {
+        "I get the plants watered every two weeks": 14, "She comes weekly": 7, "monthly polish": 30, "every 3 months": 90,
+        "once a month": 30, "twice a year": 182, "quarterly": 91, "every other week": 14, "fortnightly": 14,
+        "har do hafte": 14, "har hafte": 7, "har mahine": 30, "har 3 mahine": 90, "har teen mahine": 90,
+        "mahine mein ek baar": 30, "हर महीने": 30, "हर दो हफ्ते": 14, "हर हफ्ते": 7, "हर तीन महीने": 90, "हर साल": 365,
+    }
+    for text, days in cases.items():
+        got = rules.cycle_expressions(text)
+        assert got and got[0]["days"] == days, (text, got)
+    assert rules.cycle_expressions("the sofa is old and big") == []
+
+
+def own(note, name, key, last, tmp_path, today=TODAY, phrase=None, **kw):
+    n = raw(name, service_key=key, last_service_date=last, own_cycle_phrase=phrase, **kw)
+    return run(note, [n], tmp_path, today=today, cycles=REAL).needs[0]
+
+
+def test_own_cycle_replaces_the_table_and_the_card_shows_the_real_date_with_a_later_badge(tmp_path):
+    # the table says 180 to 365 days for a sofa; the person says every two weeks
+    note = "Our sofa gets a deep clean every two weeks. The last one was on 8 December 2026."
+    n = own(note, "Sofa deep clean", "sofa_deep_clean", "2026-12-08", tmp_path, today=date(2026, 12, 11))
+    assert n.decision == "nudge_now" and n.due_on == date(2026, 12, 22)  # 14 days is within two weeks: "now"
+    assert n.reason == "You do this every 2 weeks. Last done on 8 Dec 2026, so the next one is due on 22 Dec 2026, which is very soon."
+    assert n.cycle_note == "Your own cycle: every 2 weeks."
+    later = own("Sofa clean monthly, last on 8 December 2026.", "Sofa deep clean", "sofa_deep_clean", "2026-12-08", tmp_path, today=date(2026, 12, 11))
+    assert later.decision == "nudge_later" and later.nudge_date == date(2027, 1, 7)
+    assert later.reason == "You do this every month. Last done on 8 Dec 2026, so the next one is due on 7 Jan 2027."
+    assert "computed" not in later.reason.lower()
+
+
+def test_an_overdue_own_cycle_is_now_and_shows_the_date_that_passed(tmp_path):
+    n = own("The balcony plants are cleaned every 2 weeks, last on 1 November 2026.", "Balcony cleaning", None, "2026-11-01", tmp_path)
+    assert n.decision == "nudge_now" and n.due_on == date(2026, 11, 15)
+    assert n.reason == "You do this every 2 weeks. Last done on 1 Nov 2026, so the next one was due on 15 Nov 2026, which has passed."
+
+
+def test_hinglish_and_hindi_own_cycles_work_end_to_end(tmp_path):
+    n1 = own("Bathroom ki safai har do hafte hoti hai, aakhri baar 1 December 2026 ko.", "Bathroom cleaning", "bathroom_deep_clean",
+             "2026-12-01", tmp_path, today=date(2026, 12, 11))
+    assert n1.due_on == date(2026, 12, 15) and "every 2 weeks" in n1.reason and "15 Dec 2026" in n1.reason
+    n2 = own("हर महीने बाथरूम सफाई करवाते हैं, पिछली बार 5 दिसंबर 2026।", "Bathroom cleaning", "bathroom_deep_clean",
+             "2026-12-05", tmp_path, today=date(2026, 12, 11), phrase="हर महीने")
+    assert n2.due_on == date(2027, 1, 4) and n2.decision == "nudge_later" and "4 Jan 2027" in n2.reason
+
+
+def test_the_wording_must_sit_with_the_right_service_and_the_model_quote_is_checked(tmp_path):
+    note = "The sofa is cleaned every two weeks. The AC is serviced once a year, last on 1 March 2026."
+    ac = own(note, "AC servicing", "ac_servicing", "2026-03-01", tmp_path, today=date(2026, 12, 11))
+    assert "own cycle: every year" in (ac.cycle_note or "").lower() and ac.due_on == date(2027, 3, 1)
+    # a quote the note does not contain is ignored: the table range applies
+    fake = own("The sofa was cleaned on 1 October 2026.", "Sofa deep clean", "sofa_deep_clean", "2026-10-01", tmp_path, phrase="every week")
+    assert fake.cycle_note.startswith("Typical range")
+
+
+def test_without_a_last_date_the_own_cycle_asks_for_it_and_states_an_assumption(tmp_path):
+    n = own("We clean the kitchen every month.", "Kitchen deep clean", "kitchen_deep_clean", None, tmp_path, decision="nudge_later")
+    assert n.decision == "ask_followup" and n.followup_question == "When did you last have it done?"
+    assert n.assumed_decision == "nudge_now" and "Assuming it was last done a while ago" in n.assumption

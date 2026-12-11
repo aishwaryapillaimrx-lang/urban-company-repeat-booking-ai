@@ -154,7 +154,7 @@ Rules you must follow:
 9. Every occasion in the note (guests, a festival, a move) gets its own card of type "occasion". Never fold an occasion into another need's reason.
 10. Do not put dates or month names in a reason unless they are the reminder date. Never call something overdue unless the decision is nudge_now.
 11. A one-off want is never given a cycle or a typical interval. If the note ties it to an occasion or a deadline date, set before_occasion, occasion_name and do_by as in rule 6 (or next_need_date with date_from_note true for a stated date); otherwise leave them empty. The app decides the rest.
-12. On an occasion's card, "suggested_services" may list up to three useful services that the note did NOT mention (for example a deep clean before guests). Never list a service the note already mentions. Otherwise leave it empty.
+12. If the person says how often they have a service done ("every two weeks", "monthly", "har do hafte", "हर महीने"), quote those exact words in own_cycle_phrase for that need and report last_service_date as usual. Do not work out the next date yourself. On an occasion's card, "suggested_services" may list up to three useful services that the note did NOT mention (for example a deep clean before guests). Never list a service the note already mentions. Otherwise leave it empty.
 13. Follow-up answers can change a plan. If an answer says a need can wait ("not this week", "after the guests"), set defer_until to the date it should wait until (for "after the guests", the day after the occasion) and give the need a later decision. If an answer says it cannot wait, keep the plan.
 14. Report your answer only by calling the report_needs tool."""
 
@@ -199,6 +199,7 @@ TOOL = {
                         "do_by": {"type": ["string", "null"]},
                         "suggested_services": {"type": "array", "items": {"type": "string"}, "maxItems": 3},
                         "defer_until": {"type": ["string", "null"]},
+                        "own_cycle_phrase": {"type": ["string", "null"]},
                         "urgent": {"type": "boolean"},
                         "already_arranged": {"type": "boolean"},
                     },
@@ -410,6 +411,7 @@ def parse_plan(
             "already_arranged": item.get("already_arranged") is True,
             "note": note,
             "factors": factors,
+            "own_cycle_phrase": _clean(item.get("own_cycle_phrase"), 80),
             "time_phrase": _clean(item.get("time_phrase"), 80).lower(),
             "last_early": _date(item.get("last_service_earliest")),
             "last_late": _date(item.get("last_service_latest")),
@@ -575,6 +577,8 @@ def _basis_reason(need: Need, today: date) -> str:
     file and, for a seasonal service, the seasonal reason."""
     basis = need.basis
     entry = basis["entry"]
+    if entry.get("own_days"):
+        return _own_cycle_reason(need, basis, today)
     rng = ((basis.get("factor") or {}).get("original")) or entry.get("typical_range_days")
     range_text = f"typical range {int(rng[0])} to {int(rng[1])} days" if _is_range(rng) else None
     last = _last_text(basis["lo"], basis["hi"])
@@ -603,6 +607,21 @@ def _basis_reason(need: Need, today: date) -> str:
     if anchor:  # a seasonal service is not "overdue" while its season is still ahead
         return f"{head}. It is best done {anchor}, which is close, so now is a good time."
     return f"{head}, so it is {'overdue' if overdue else 'due now'}."
+
+
+def _own_cycle_reason(need: Need, basis: dict, today: date) -> str:
+    """The reason for a date worked out from the person's own cycle. It always shows the real date."""
+    lo, hi = basis["lo"], basis["hi"]
+    every = rules.cycle_words(basis["entry"]["own_days"])
+    head = f"You do this {every}"
+    if lo and hi:
+        head += ". Last done " + (f"on {format_date(lo)}" if lo == hi else _last_text(lo, hi))
+    due = format_date(need.due_on)
+    if need.decision == "nudge_later":
+        return f"{head}, so the next one is due on {due}."
+    if need.due_on < today:
+        return f"{head}, so the next one was due on {due}, which has passed."
+    return f"{head}, so the next one is due on {due}, which is very soon."
 
 
 def _rebuilt_reason(need: Need, today: date) -> str:
@@ -730,6 +749,22 @@ def _apply_rules(need: Need, x: dict, occasions: list[Need], today: date, cycles
     if entry and x["factors"]:
         entry, factor = rules.apply_factors(entry, x["factors"])
 
+    # The person's own cycle ("every two weeks", "monthly", "har do hafte", "हर महीने") replaces the table's range:
+    # next date = last done + their cycle, worked out here. A service the table does not know can have one too.
+    own = None
+    if need.type == "cycle":
+        table = cycles.get(need.service_key) if need.service_key else None
+        own = rules.own_cycle(x["note"], need.need, (table or {}).get("aliases"), x["own_cycle_phrase"])
+    if own and not (x["before_occasion"] and occasions):
+        factor = None
+        entry = {"label": need.need, "typical_range_days": [own["days"], own["days"]], "own_days": own["days"], "own_text": own["text"]}
+        if not (need.last_service_date or x["last_early"] or x["last_late"]):
+            # Without the last date there is no next date: ask for it, and say what is assumed meanwhile.
+            need.decision = "ask_followup"
+            need.followup_question = "When did you last have it done?"
+            x["answer_changes_plan"], x["assumed_decision"], x["assumed_date"] = True, "nudge_now", None
+            x["assumption"] = "Assuming it was last done a while ago, so it is due now."
+
     # Cross-need link: a repeating service worth doing before an occasion named in the same note.
     # The date comes from the occasion, so no typical range is needed (and none is invented).
     linked = False
@@ -754,6 +789,8 @@ def _apply_rules(need: Need, x: dict, occasions: list[Need], today: date, cycles
         if entry:
             low_high = (factor or {}).get("original") or entry.get("typical_range_days")
             need.cycle_note = f"Typical range: {low_high[0]}–{low_high[1]} days." if _is_range(low_high) else None
+            if entry.get("own_days"):
+                need.cycle_note = f"Your own cycle: {rules.cycle_words(entry['own_days'])}."
             if need.cycle_note and factor:
                 need.cycle_note += f" With {factor['text']}: about every {factor['days']} days."
         else:
