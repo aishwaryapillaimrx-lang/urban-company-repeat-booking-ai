@@ -116,3 +116,22 @@ def test_page_shows_the_occasion_link_and_hides_the_window_line_when_unknown(tmp
     assert "repair that is already happening, not something to schedule" in page
     assert not any("Window check" in c.value for c in at.caption)  # no repeating need has enough dates
     assert len(at.text_input) == 0  # no question was asked, so no answer box
+
+
+def test_later_cards_show_a_human_date_and_no_iso_dates_appear(tmp_path, monkeypatch):
+    import re
+
+    needs = [
+        _need(need="Sofa deep clean", service_key="sofa_deep_clean", decision="nudge_now", last_service_date="2030-01-15",
+              reason="Worth doing soon."),
+        _need(need="Pest control", type="occasion", decision="ask_followup", followup_question="Which room?",
+              assumed_decision="nudge_later", assumed_date="2030-08-05", assumption="Assuming the kitchen."),
+    ]
+    _fake_ai(monkeypatch, tmp_path, [{"off_topic": False, "needs": needs}])
+    at = _run()
+    at.button[0].click().run()
+    assert not at.exception
+    page = " ".join(m.value for m in at.markdown) + " " + " ".join(c.value for c in at.caption)
+    assert "Remind you later: 14 Jul 2030" in page  # 15 Jan 2030 + 180 days, computed, with the date
+    assert "If you don't answer: **Remind you later: 5 Aug 2030**" in page
+    assert not re.search(r"\d{4}-\d{2}-\d{2}", page)  # no ISO dates anywhere on the page

@@ -120,6 +120,7 @@ For each need give:
 - reason: ONE short plain sentence on why.
 - confidence: "low", "medium" or "high".
 - last_service_date: the date of the last service if the note gives it (or clearly implies it), else null.
+- last_service_earliest, last_service_latest: if the note gives the last service only roughly (a month, a season, "last year"), the earliest and latest dates it could have been (for "September 2026": 2026-09-01 and 2026-09-30); else null. Fill these instead of asking for an exact date.
 - next_need_date: when the person will next need it, only if the note says so (an occasion date, a due date) or a known typical range below lets you work it out, else null.
 - date_from_note: true only if next_need_date or nudge_date comes from what the person wrote, false if you worked it out.
 
@@ -133,7 +134,8 @@ Rules you must follow:
 4. Never repeat phone numbers, emails, addresses or names from the note.
 5. If the note has no home-service needs, set off_topic to true and return no needs.
 6. Link services to occasions. If the note names an occasion with a date (guests, a festival, a move) and also names repeating services, say which of those services are worth doing before the occasion: set before_occasion to true, occasion_name to the occasion's name, and do_by to a date on or before the occasion date, using only the occasion's date. This needs no typical interval, so do not use or invent one. Only link a service that really matters for that occasion; leave the rest unlinked.
-7. Do not end with only questions. If you ask a question, also give the best-effort plan and state the assumption plainly (assumed_decision, assumption). Ask a question only if the answer would change what you tell the person; otherwise decide and state the assumption.
+7. The app, not you, works out reminder dates and whether a reminder is "now" or "later": it uses the service history you report and the known typical ranges. Do not judge "now" or "later" from your own sense of urgency. Report the service history as accurately as the note allows.
+   Do not end with only questions. If you ask a question, also give the best-effort plan and state the assumption plainly (assumed_decision, assumption). Ask a question only if the possible answers would lead to a different decision or a noticeably different date (more than about a month apart); otherwise decide and state the assumption. A rough last-service date ("in September") is not worth a question.
 8. The note may end with "Follow-up answers": these are facts from the person. Use them and do not ask the same thing again.
 9. Report your answer only by calling the report_needs tool."""
 
@@ -162,6 +164,8 @@ TOOL = {
                         "last_service_date": {"type": ["string", "null"]},
                         "next_need_date": {"type": ["string", "null"]},
                         "date_from_note": {"type": "boolean"},
+                        "last_service_earliest": {"type": ["string", "null"]},
+                        "last_service_latest": {"type": ["string", "null"]},
                         "answer_changes_plan": {"type": "boolean"},
                         "assumed_decision": {"type": ["string", "null"], "enum": ["nudge_now", "nudge_later", "skip", None]},
                         "assumed_date": {"type": ["string", "null"]},
@@ -304,6 +308,8 @@ def parse_plan(raw, today: date, cycles: dict) -> tuple[bool, list[Need]]:
             "before_occasion": bool(item.get("before_occasion")),
             "occasion_name": _clean(item.get("occasion_name"), 120) or None,
             "do_by": _date(item.get("do_by")),
+            "last_early": _date(item.get("last_service_earliest")),
+            "last_late": _date(item.get("last_service_latest")),
             "answer_changes_plan": item.get("answer_changes_plan") is not False,  # missing means "keep the question"
             "assumed_decision": str(item.get("assumed_decision") or "").lower(),
             "assumed_date": _date(item.get("assumed_date")),
@@ -371,14 +377,19 @@ def _apply_rules(need: Need, x: dict, occasions: list[Need], today: date, cycles
                     need.decision, need.nudge_date = "ask_followup", None
                     need.followup_question = need.followup_question or "When is it next due, or how often do you usually have it done?"
 
-    # A "remind later" needs a real future date.
-    if need.decision == "nudge_later":
-        if need.nudge_date is None:
-            need.decision = "ask_followup"
-            need.followup_question = need.followup_question or "When would you like to be reminded?"
-        elif need.nudge_date <= today:
-            need.decision, need.nudge_date = "nudge_now", None
-    else:
+    # A repeating service with a known typical range: the reminder date is computed here, from the service
+    # history and the range (and the target month for a seasonal service), not taken from the AI.
+    if need.type == "cycle" and entry and not linked:
+        _plan_from_range(need, x, entry, today)
+
+    # The badge comes from the reminder date, never from the AI's wording: "now" if the date is today or
+    # within 14 days, "later" (with the date) if it is further away.
+    if need.decision in ("nudge_now", "nudge_later") and need.nudge_date is not None:
+        need.decision = badge_for(need.nudge_date, today)
+    elif need.decision == "nudge_later":  # "later" with no date is not allowed
+        need.decision = "ask_followup"
+        need.followup_question = need.followup_question or "When would you like to be reminded?"
+    if need.decision != "nudge_later":
         need.nudge_date = None
 
     if need.decision == "ask_followup":
@@ -390,6 +401,92 @@ def _apply_rules(need: Need, x: dict, occasions: list[Need], today: date, cycles
     need.window_note = window_note(need.last_service_date, need.next_need_date) if need.type == "cycle" else ""
 
 
+SOON_DAYS = 14  # a reminder date this close counts as "now"
+SEASONAL_LEAD_DAYS = 28  # a seasonal service is reminded about four weeks before the first day of its month
+MATERIAL_DAYS = 31  # answers that land within about a month of each other lead to the same plan
+
+
+def format_date(d: date) -> str:
+    """Human date for the page, such as '1 Feb 2027'. Never ISO."""
+    return f"{d.day} {d:%b %Y}"
+
+
+def badge_for(when: date, today: date) -> str:
+    return "nudge_now" if (when - today).days <= SOON_DAYS else "nudge_later"
+
+
+def _seasonal_month(entry: dict) -> int | None:
+    month = entry.get("seasonal_target_month")
+    return month if isinstance(month, int) and not isinstance(month, bool) and 1 <= month <= 12 else None
+
+
+def _due_date(entry: dict, last: date | None, today: date) -> date | None:
+    """The reminder date for a service with a known range, or None if it cannot be worked out.
+
+    Seasonal service: four weeks before the first day of the next target month that falls after the service
+    could be due again. Otherwise: the last service plus the shortest typical range.
+    """
+    rng = entry.get("typical_range_days")
+    low = int(rng[0]) if _is_range(rng) else None
+    month = _seasonal_month(entry)
+    if month is not None:
+        earliest = max(today, last + timedelta(days=low)) if (last and low) else today
+        target = date(earliest.year, month, 1)
+        while target <= earliest:
+            target = date(target.year + 1, month, 1)
+        return target - timedelta(days=SEASONAL_LEAD_DAYS)
+    if last is not None and low is not None:
+        return last + timedelta(days=low)
+    return None
+
+
+def _set_plan(need: Need, due: date, today: date) -> None:
+    need.decision = badge_for(due, today)
+    need.nudge_date = due if need.decision == "nudge_later" else None
+    need.followup_question = None
+
+
+def _plan_from_range(need: Need, x: dict, entry: dict, today: date) -> None:
+    """Compute the reminder date and badge, and keep a question only if the answers would change the plan."""
+    lo, hi = x["last_early"], x["last_late"]
+    if lo is None and hi is None:
+        lo = hi = need.last_service_date
+    elif lo is None:
+        lo = hi
+    elif hi is None:
+        hi = lo
+    if lo and hi and lo > hi:
+        lo, hi = hi, lo
+    asked = need.decision == "ask_followup"
+
+    if lo is None:  # the last service is unknown
+        if _seasonal_month(entry) is None or need.decision == "skip" or asked:
+            return  # nothing to compute, or the answer would change the plan: keep the AI's decision or question
+        due = _due_date(entry, None, today)
+        if due is not None:
+            _set_plan(need, due, today)
+            need.assumed, need.assumption = True, "Assuming it hasn't been serviced recently."
+        return
+
+    due_lo, due_hi = _due_date(entry, lo, today), _due_date(entry, hi, today)
+    if due_lo is None or due_hi is None:
+        return
+    mid = lo + (hi - lo) / 2
+    due_mid = _due_date(entry, mid, today)
+    same_badge = badge_for(due_lo, today) == badge_for(due_hi, today)
+    # Two "now" outcomes are the same plan whatever their dates; two "later" outcomes need dates within a month.
+    same_plan = same_badge and (badge_for(due_lo, today) == "nudge_now" or abs((due_hi - due_lo).days) <= MATERIAL_DAYS)
+    note = f"Assuming the last service was around {format_date(mid)}."
+    if asked and not same_plan:
+        # Different answers would lead to a different badge or date, so the question is worth asking.
+        if not x["assumption"]:
+            x["assumed_decision"], x["assumed_date"], x["assumption"] = badge_for(due_mid, today), due_mid, note
+        return
+    _set_plan(need, due_mid, today)
+    if asked or lo != hi:  # the history was rough, so say what the plan assumes
+        need.assumed, need.assumption = True, note
+
+
 def _resolve_question(need: Need, x: dict, today: date, has_range: bool) -> None:
     """Attach the best-effort (assumed) plan to a question, and drop questions that would not change the plan."""
     decision, when, text = x["assumed_decision"], x["assumed_date"], x["assumption"]
@@ -399,11 +496,10 @@ def _resolve_question(need: Need, x: dict, today: date, has_range: bool) -> None
     if decision == "nudge_later" and need.type == "cycle" and not has_range and not x["date_from_note"]:
         decision, when = "skip", None
         text = "Assuming it isn't due yet, because no typical range is known for this service."
-    if decision == "nudge_later":
-        if when is None:
-            decision = None
-        elif when <= today:
-            decision, when = "nudge_now", None
+    if decision in ("nudge_now", "nudge_later") and when is not None:
+        decision = badge_for(when, today)  # the assumed plan's badge also comes from its date
+    elif decision == "nudge_later":  # "later" with no date is not allowed
+        decision = None
     if decision != "nudge_later":
         when = None
     if not text:

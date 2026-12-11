@@ -727,3 +727,28 @@ logs no note text.
 
 **Limit.** There is no automatic retry if the AI returns only bare questions; the prompt and the display rules
 carry that. Whether the AI follows them is for the stage 3 scoring to show.
+
+
+## D18. Advisor: reminder dates and badges are computed, not taken from the AI (2026-12-11)
+
+The first real runs showed the AI saying "remind now" for a sofa cleaned three months earlier. The fix is to
+stop trusting the AI's wording for timing.
+
+- **The badge comes from the date.** "Remind you now" only when the reminder date is today or within 14 days;
+  otherwise "Remind you later", always with the date, written like "1 Feb 2027" (never ISO). This applies to
+  the "if you don't answer" assumed plan too.
+- **Computed dates.** For a service with a typical range in `services_cycles.json`, the reminder is the last
+  service plus the shortest typical range (a sofa cleaned in mid-September 2026 gives mid-March 2027). The AI
+  only reports the service history; the dates are worked out in code. A service with no entry still gets no
+  guessed date.
+- **Seasonal services.** If an entry has `seasonal_target_month`, the reminder is four weeks before the first
+  day of the next such month after the service could be due again (an AC serviced in summer 2026, target March,
+  gives 1 Feb 2027). Four weeks is the lower end of "about 4 to 6 weeks"; in a leap year it lands on 2 Feb.
+- **Questions only when they matter.** When the last service is only known roughly ("September"), the AI gives
+  an earliest and latest date. Code works out the plan for both. If they give the same badge and dates within
+  about a month, no question is asked; the plan is shown with the assumption (for example "Assuming the last
+  service was around 15 Sep 2026"). If they would differ, the question stays, with a best-effort plan.
+
+**Limits.** The 14-day, 28-day and 31-day thresholds are my choices, not evidence. A service whose history is
+fully unknown still gets a question when it is seasonal, since the answer would change the plan. Whether the
+AI reports service history accurately is for the stage 3 scoring.

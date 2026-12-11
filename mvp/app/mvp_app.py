@@ -36,8 +36,8 @@ for key, default in (("result", None), ("base_note", ""), ("answers", []), ("que
     ss.setdefault(key, default)
 
 
-def nice_date(d: date) -> str:
-    return f"{d.day} {d:%b %Y}"
+def nice_date(d: date) -> str:  # "1 Feb 2027", the same format everywhere
+    return advisor.format_date(d)
 
 
 def decision_text(decision: str, when: date | None) -> str:

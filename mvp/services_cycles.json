@@ -1,5 +1,5 @@
 {
-  "note": "Typical service ranges, taken from public web pages and not from Urban Company data. The app never fetches pages at runtime and the AI is never allowed to invent a range. If a service has no entry here, the app says \"no typical range known\". Each entry has a label, typical_range_days [min, max] and source_url (the main source). The other fields are notes and the app does not use them.",
+  "note": "Typical service ranges, taken from public web pages and not from Urban Company data. The app never fetches pages at runtime and the AI is never allowed to invent a range. If a service has no entry here, the app says \"no typical range known\". Each entry has a label, typical_range_days [min, max] and source_url (the main source). The other fields are notes, except seasonal_target_month (optional, 1 to 12): the month before which a seasonal service should be done, for example 3 for an AC before summer.",
   "services": {
     "sofa_deep_clean": {
       "label": "Sofa deep clean (professional)",
@@ -30,7 +30,8 @@
       ],
       "shorter_if": "heavy daily use or dusty area: twice a year",
       "seasonal_anchor": "before summer (about March); some sources add a second service after the monsoon (about October)",
-      "trust": "medium: manufacturer and retailer blogs agree on 6 to 12 months and a pre-summer service"
+      "trust": "medium: manufacturer and retailer blogs agree on 6 to 12 months and a pre-summer service",
+      "seasonal_target_month": 3
     },
     "pest_control_general": {
       "label": "Pest control (cockroach, general)",

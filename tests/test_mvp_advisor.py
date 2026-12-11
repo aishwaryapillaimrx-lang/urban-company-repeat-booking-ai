@@ -29,7 +29,7 @@ def need(**kw):
         "service_key": None,
         "type": "occasion",
         "decision": "nudge_later",
-        "nudge_date": "2026-12-20",
+        "nudge_date": "2027-01-20",
         "followup_question": None,
         "reason": "Guests are coming.",
         "confidence": "medium",
@@ -53,7 +53,7 @@ def test_json_is_parsed_into_cards_with_window_note(tmp_path):
     assert r.status == "ok" and len(r.needs) == 1
     n = r.needs[0]
     assert (n.need, n.type, n.decision, n.confidence) == ("Sofa deep clean", "cycle", "nudge_later", "medium")
-    assert n.nudge_date == date(2026, 12, 20) and n.reason == "Guests are coming."
+    assert n.nudge_date == date(2027, 1, 20) and n.reason == "Guests are coming."
     assert "112 days" in n.window_note and "outside the 90-day window" in n.window_note
 
 
@@ -279,9 +279,10 @@ def test_link_dates_are_kept_inside_the_occasion_and_need_a_real_occasion(tmp_pa
     # a reminder date for a linked service must fall on or before do_by
     later = service("Sofa deep clean", decision="nudge_later", nudge_date="2026-12-30")
     assert plan("guests", fake([occasion_need(), later]), tmp_path).needs[1].decision == "nudge_now"
-    ok = service("Sofa deep clean", decision="nudge_later", nudge_date="2026-12-12")
-    n = plan("guests", fake([occasion_need(), ok]), tmp_path).needs[1]
-    assert n.decision == "nudge_later" and n.nudge_date == date(2026, 12, 12)
+    far = occasion_need(next_need_date="2027-03-01")
+    ok = service("Sofa deep clean", decision="nudge_later", nudge_date="2027-02-05", do_by="2027-02-20")
+    n = plan("guests", fake([far, ok]), tmp_path).needs[1]
+    assert n.decision == "nudge_later" and n.nudge_date == date(2027, 2, 5)
 
 
 def test_a_question_always_comes_with_an_assumed_best_effort_plan(tmp_path):
@@ -360,3 +361,120 @@ def test_follow_up_answers_are_added_cleaned_capped_and_not_logged(tmp_path):
     r = advisor.make_plan(note, today=TODAY, caller=caller, limiter=limiter, log_dir=tmp_path, cycles={},
                           answers=[("q", "short answer")])
     assert r.status == "ok"
+
+
+# ---------------------------------------------------------------- reminder dates, badges and questions
+TODAY2 = date(2026, 12, 11)
+SOFA = {"label": "Sofa deep clean", "typical_range_days": [180, 365], "source_url": "https://example.org/sofa"}
+AC = {"label": "AC servicing", "typical_range_days": [180, 365], "source_url": "https://example.org/ac",
+      "seasonal_target_month": 3}
+CYCLES = {"sofa_deep_clean": SOFA, "ac_servicing": AC}
+
+
+def plan2(raw_needs, tmp_path, today=TODAY2, note="a note", cycles=None):
+    limiter = advisor.DailyLimit(tmp_path / "count.json", 50)
+    return advisor.make_plan(note, today=today, caller=fake(raw_needs), limiter=limiter, log_dir=tmp_path,
+                             cycles=CYCLES if cycles is None else cycles)
+
+
+def sofa_need(**kw):
+    base = need(need="Sofa deep clean", type="cycle", service_key="sofa_deep_clean", decision="nudge_now",
+                nudge_date=None, last_service_date="2026-09-15", next_need_date=None, date_from_note=False,
+                reason="Worth doing soon.")
+    base.update(kw)
+    return base
+
+
+def test_badge_comes_from_the_date_not_the_ai_wording(tmp_path):
+    t = TODAY2
+    cases = [  # (AI's decision, date it gave, expected badge)
+        ("nudge_later", "2026-12-20", "nudge_now"),  # 9 days away
+        ("nudge_later", "2026-12-25", "nudge_now"),  # exactly 14 days away is still "now"
+        ("nudge_now", "2026-12-26", "nudge_later"),  # 15 days away, although the AI said "now"
+        ("nudge_later", "2027-03-14", "nudge_later"),
+        ("nudge_later", "2026-12-01", "nudge_now"),  # in the past
+    ]
+    for decision, when, expected in cases:
+        n = plan2([need(type="occasion", decision=decision, nudge_date=when)], tmp_path, t).needs[0]
+        assert n.decision == expected, (decision, when)
+        assert (n.nudge_date == date.fromisoformat(when)) == (expected == "nudge_later")  # a date on every "later"
+    # the assumed "if you don't answer" plan follows the same rule
+    ask = need(type="occasion", decision="ask_followup", nudge_date=None, followup_question="Which one?",
+               assumed_decision="nudge_now", assumed_date="2027-03-14", assumption="Assuming it is for March.")
+    n = plan2([ask], tmp_path, t).needs[0]
+    assert n.assumed_decision == "nudge_later" and n.assumed_date == date(2027, 3, 14)
+    near = dict(ask, assumed_decision="nudge_later", assumed_date="2026-12-20")
+    n = plan2([near], tmp_path, t).needs[0]
+    assert n.assumed_decision == "nudge_now" and n.assumed_date is None
+
+
+def test_sofa_cleaned_in_september_gets_a_later_badge_around_march(tmp_path):
+    # The AI wrongly says "now"; today is 2026-12-11 and the sofa was cleaned in September 2026.
+    n = plan2([sofa_need()], tmp_path, note="sofa deep clean in September").needs[0]
+    assert n.decision == "nudge_later" and n.nudge_date == date(2027, 3, 14)  # 15 Sep 2026 + 180 days
+    assert date(2027, 2, 20) <= n.nudge_date <= date(2027, 3, 31)
+    assert advisor.format_date(n.nudge_date) == "14 Mar 2027"
+
+
+def test_seasonal_service_is_reminded_four_weeks_before_its_month(tmp_path):
+    ac = sofa_need(need="AC service", service_key="ac_servicing", last_service_date="2026-06-15",
+                   decision="nudge_now", reason="Summer is coming.")
+    n = plan2([ac], tmp_path, note="AC serviced last summer").needs[0]
+    assert n.decision == "nudge_later" and n.nudge_date == date(2027, 2, 1)  # four weeks before 1 Mar 2027
+    assert advisor.format_date(n.nudge_date) == "1 Feb 2027"  # not "now", and not June
+    # a date the AI made up for June is ignored
+    guess = dict(ac, decision="nudge_later", nudge_date="2027-06-01")
+    assert plan2([guess], tmp_path).needs[0].nudge_date == date(2027, 2, 1)
+    # close to the season, the same service is "now"
+    n = plan2([ac], tmp_path, today=date(2027, 2, 20)).needs[0]
+    assert n.decision == "nudge_now" and n.nudge_date is None
+    # serviced just before the season: the next one is the following year
+    recent = dict(ac, last_service_date="2027-02-10")
+    assert plan2([recent], tmp_path, today=date(2027, 2, 20)).needs[0].nudge_date == date(2028, 2, 2)  # 2028 is a leap year
+
+
+def test_the_real_cycles_file_gives_the_ac_a_february_date(tmp_path):
+    cycles = advisor.load_cycles()
+    assert cycles["ac_servicing"]["seasonal_target_month"] == 3
+    ac = sofa_need(need="AC service", service_key="ac_servicing", last_service_date="2026-06-15")
+    n = plan2([ac], tmp_path, cycles=cycles).needs[0]
+    assert n.decision == "nudge_later" and n.nudge_date == date(2027, 2, 1)
+
+
+def test_no_question_when_every_possible_answer_gives_the_same_plan(tmp_path):
+    # "Sofa in September": the AI asks which day, but 1 Sep and 30 Sep both give "later", about a month apart.
+    ask = sofa_need(decision="ask_followup", followup_question="Which day in September was it?",
+                    last_service_date=None, last_service_earliest="2026-09-01", last_service_latest="2026-09-30",
+                    assumed_decision="nudge_now", assumption="Assuming early September.")
+    n = plan2([ask], tmp_path, note="sofa deep clean in September").needs[0]
+    assert n.followup_question is None and n.decision == "nudge_later"
+    assert date(2027, 3, 1) <= n.nudge_date <= date(2027, 3, 31)
+    assert n.assumed and "15 Sep 2026" in n.assumption  # the assumption is shown, plainly
+    # "last summer" for a seasonal AC: June, July or August all lead to the same February date
+    ac = sofa_need(need="AC service", service_key="ac_servicing", decision="ask_followup", last_service_date=None,
+                   followup_question="Which month last summer?", last_service_earliest="2026-06-01",
+                   last_service_latest="2026-08-31")
+    n = plan2([ac], tmp_path).needs[0]
+    assert n.followup_question is None and n.nudge_date == date(2027, 2, 1)
+
+
+def test_question_is_kept_when_the_answers_would_lead_to_different_plans(tmp_path):
+    # Last serviced "sometime between March and December": the earliest answer gives "now", the latest "later".
+    ask = sofa_need(decision="ask_followup", followup_question="Roughly when was it cleaned?",
+                    last_service_date=None, last_service_earliest="2026-03-01", last_service_latest="2026-12-01")
+    n = plan2([ask], tmp_path).needs[0]
+    assert n.decision == "ask_followup" and n.followup_question
+    assert n.assumed and n.assumed_decision == "nudge_later" and n.assumed_date is not None
+    assert "Assuming the last service was around" in n.assumption
+    # the last service is completely unknown for a seasonal service: the answer matters, so ask
+    unknown = sofa_need(need="AC service", service_key="ac_servicing", decision="ask_followup", last_service_date=None,
+                        followup_question="When was it last serviced?")
+    assert plan2([unknown], tmp_path).needs[0].followup_question == "When was it last serviced?"
+
+
+def test_every_later_badge_has_a_date_and_dates_are_never_iso():
+    import re
+
+    iso = re.compile(r"\d{4}-\d{2}-\d{2}")
+    assert not iso.search(advisor.format_date(date(2027, 2, 1))) and advisor.format_date(date(2027, 2, 1)) == "1 Feb 2027"
+    assert advisor.format_date(date(2026, 12, 9)) == "9 Dec 2026"  # day, month name, year; no zero padding
