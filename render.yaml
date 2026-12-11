@@ -9,4 +9,17 @@ services:
       - key: PYTHON_VERSION
         value: 3.11.9
 
-  # Re-add the uc-repeat-booking-mvp service once the MVP is built (it is only a stub for now).
+  # The need-timing advisor. Enter CLAUDE_API_KEY in the Render dashboard; it is never kept in this file.
+  - type: web
+    name: uc-repeat-booking-mvp
+    runtime: python
+    plan: free
+    buildCommand: pip install -r requirements-mvp.txt
+    startCommand: streamlit run mvp/app/mvp_app.py --server.port $PORT --server.address 0.0.0.0 --server.headless true
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.11.9
+      - key: CLAUDE_API_KEY
+        sync: false
+      - key: MVP_DAILY_LIMIT
+        value: "100"

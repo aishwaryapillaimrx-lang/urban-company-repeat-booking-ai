@@ -788,3 +788,22 @@ useful reminder is mid-March 2027." The reminder is written as early, mid or lat
 date is already on the badge. A date that comes only from an occasion or from the note says so instead. The
 rebuilt text is deliberately allowed to mention the last-service month; only the AI's own reasons are checked
 against the badge date.
+
+
+## D20. Deploying the advisor as a second Render service (2026-12-11)
+
+`render.yaml` now has two free web services built from the same branch: the engine (D15) and the advisor.
+The advisor installs `requirements-mvp.txt` (streamlit and the Anthropic client) and starts with Streamlit on
+`$PORT`, headless, on 0.0.0.0. Settings: `PYTHON_VERSION` 3.11.9 (same as the engine), `CLAUDE_API_KEY` as a
+secret entered in the Render dashboard (`sync: false`, so it is never in the file), and `MVP_DAILY_LIMIT` 100.
+
+**Checks before deploying.** `.env` is git-ignored and was never committed (only `.env.example`, which has no
+values). A scan for key-shaped strings found none in the working tree or in any of the 35 commits. A clean copy
+of the tracked files, installed from `requirements-mvp.txt` only, started with the Render command and showed
+the friendly "no API key" message without a key, at about 80 MB peak (measured on Windows, Python 3.14).
+Page tests confirm that a missing key, the daily cap and an AI failure each show a plain message, never an
+error box or details.
+
+**Limits.** The daily counter and the request log are files on Render's temporary disk, so a restart or
+redeploy resets them. Free services sleep when idle. The cap is global, not per person. The live model has not
+yet been run through the deployed page.

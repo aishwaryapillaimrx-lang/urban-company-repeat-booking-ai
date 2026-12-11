@@ -157,3 +157,36 @@ def test_page_shows_how_a_time_word_was_read_and_keeps_the_occasion_as_its_own_c
     assert "Time words resolved by the app" in sent[0]  # the AI was given the resolved meanings
     assert "**Guests visiting**" in page and "**Sofa deep clean**" in page and "**AC service**" in page  # separate cards
     assert "Do you want any sofa deep clean before guests visiting?" in page
+
+
+# ---------------------------------------------------------------- friendly messages, never an error page
+def test_reaching_the_daily_cap_shows_a_friendly_message(tmp_path, monkeypatch):
+    sent = _fake_ai(monkeypatch, tmp_path, [{"off_topic": False, "needs": [_need()]}])
+    monkeypatch.setattr(advisor, "_default_limit", advisor.DailyLimit(tmp_path / "count.json", 1))  # cap of one a day
+    at = _run()
+    at.button[0].click().run()
+    assert not at.exception and not at.warning  # the first request works
+    at.button[0].click().run()
+    assert not at.exception and len(sent) == 1  # the second never reached the AI
+    messages = [w.value for w in at.warning]
+    assert messages == ["This prototype has reached its limit for today. Please try again tomorrow."]
+    assert not at.error  # a plain warning, not an error box or a traceback
+
+
+def test_an_api_failure_shows_a_friendly_message_without_details(tmp_path, monkeypatch):
+    monkeypatch.setattr(advisor, "LOG_DIR", tmp_path)
+    monkeypatch.setattr(advisor, "_default_limit", advisor.DailyLimit(tmp_path / "count.json", 50))
+
+    def broken(note, today, cycles):
+        raise RuntimeError("401 invalid x-api-key sk-ant-this-must-never-be-shown")
+
+    monkeypatch.setattr(advisor, "call_model", broken)
+    at = _run()
+    at.button[0].click().run()
+    assert not at.exception and not at.error
+    shown = " ".join(w.value for w in at.warning) + " ".join(m.value for m in at.markdown)
+    assert "Something went wrong while making your plan. Please try again in a minute." in shown
+    assert "sk-ant" not in shown and "401" not in shown  # no internal details reach the page
+    # and the log line has no error text either
+    log = (tmp_path / "requests.jsonl").read_text(encoding="utf-8")
+    assert "sk-ant" not in log and '"status": "error"' in log
