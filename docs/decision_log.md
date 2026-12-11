@@ -1426,3 +1426,20 @@ numeric date or a span keep their date.
 
 **Not done.** The check looks at the whole note, so with several services a month named for one can make an invented date for
 another look supported. Many old tests used placeholder notes with no months; their notes now name the months they use.
+
+
+## D50. A service done recently, inside its cycle, is "later", not "now" for an occasion
+
+**What.** A repeating service tied to an occasion used to be a "now" card by default. If the note says the service itself was done
+recently, so that its next date from the cycle table is still in the future, the occasion alone is no reason to repeat it. It is
+planned from its own cycle: "later", with the cycle date and the code-written reason ("Last done in November 2026, typical range
+180 to 365 days, so the first useful reminder is early May 2027."). It no longer carries the occasion link, the deadline or the
+"can this wait?" question. A service that is already due, or that has no known last date or cycle, is handled as before.
+
+**Why.** "Clean the sofa before the guests" for a sofa cleaned last month sends someone to book something they do not need, and
+contradicts the cycle the rest of the app applies.
+
+**Test.** A sofa cleaned in November with guests on 20 December, in English, Hinglish and Hindi, is "later" with the cycle date;
+a sofa long overdue and one with no last date are still "now" for the occasion.
+
+**Not done.** The person may still want it done for the guests; the card does not offer that, since the aim is advice on timing.

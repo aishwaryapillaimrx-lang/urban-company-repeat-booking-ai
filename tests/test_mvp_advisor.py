@@ -748,8 +748,11 @@ def test_occasion_asks_only_about_services_the_note_did_not_mention(tmp_path):
 def test_need_specific_question_sits_on_the_need_and_not_when_it_is_overdue_anyway(tmp_path):
     sofa = sofa_need(before_occasion=True, occasion_name="Guests visiting", do_by="2026-12-20", last_service_date="2026-09-15")
     old = sofa_need(need="Sofa deep clean", before_occasion=True, occasion_name="Guests visiting", last_service_date="2025-01-01")
-    r1 = plan2([guests_card(), sofa], tmp_path)
-    assert [n for n in r1.needs if n.type == "cycle"][0].can_wait_question == "Can sofa deep clean wait until after the guests visit?"
+    unknown = sofa_need(before_occasion=True, occasion_name="Guests visiting", do_by="2026-12-20", last_service_date=None, last_done_unclear=False)
+    r0 = plan2([guests_card(), unknown], tmp_path)  # no last date known: the question is still worth asking
+    assert [n for n in r0.needs if n.type == "cycle"][0].can_wait_question == "Can sofa deep clean wait until after the guests visit?"
+    r1 = plan2([guests_card(), sofa], tmp_path)  # done in September, inside its cycle: not due, so no question and a "later" date (D50)
+    assert [n for n in r1.needs if n.type == "cycle"][0].can_wait_question is None
     r2 = plan2([guests_card(), old], tmp_path)
     assert [n for n in r2.needs if n.type == "cycle"][0].can_wait_question is None  # overdue: waiting would not help
     assert [n for n in r1.needs if n.type == "occasion"][0].can_wait_question is None

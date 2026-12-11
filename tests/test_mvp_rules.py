@@ -968,3 +968,35 @@ def test_a_date_the_note_does_support_is_kept(tmp_path):
         n = run(note, [raw("Bathroom deep clean", service_key="bathroom_deep_clean", last_service_date=last,
                            evidence=note.rstrip("."))], tmp_path, cycles=REAL).needs[0]
         assert n.followup_question is None and n.decision != "ask_followup", note
+
+
+# ---------------------------------------------------------------- ITEM 5: done recently, inside its cycle, so not due (D50)
+def test_a_service_done_recently_inside_its_cycle_is_later_with_its_cycle_date_not_now_for_an_occasion(tmp_path):
+    cases = [
+        ("Guests come on 20 December. The sofa was deep cleaned in November, should it be done before they arrive?",
+         "sofa was deep cleaned in November", "Guests"),
+        ("Mehmaan 20 December ko aa rahe hain. Sofa ki safai November mein hui thi, kya phir se karwana chahiye?",
+         "Sofa ki safai November mein hui thi", "Mehmaan"),
+        ("20 दिसंबर को मेहमान आ रहे हैं। सोफे की सफाई नवंबर में हुई थी।", "सोफे की सफाई नवंबर में हुई थी", "मेहमान"),
+    ]
+    for note, ev, who in cases:
+        occ = raw(who, "occasion", next_need_date="2026-12-20", date_from_note=True, occasion_label="your guests' visit", evidence=note[:30])
+        sofa = raw("Sofa deep clean", service_key="sofa_deep_clean", last_service_date="2026-11-10", before_occasion=True,
+                   occasion_name=who, do_by="2026-12-19", evidence=ev)
+        n = [x for x in run(note, [occ, sofa], tmp_path, cycles=REAL).needs if x.type == "cycle"][0]
+        assert n.decision == "nudge_later" and n.due_on == date(2027, 5, 9), note  # 10 Nov 2026 + 180 days, the cycle date
+        assert n.can_wait_question is None and n.occasion is None and n.do_by is None, note
+        assert "Last done in November 2026" in n.reason and "early May 2027" in n.reason, n.reason  # the cycle, not the occasion
+
+
+def test_a_service_that_is_due_or_has_no_last_date_is_still_done_for_the_occasion(tmp_path):
+    note = "Guests come on 20 December. The sofa was deep cleaned in January 2025."
+    occ = raw("Guests", "occasion", next_need_date="2026-12-20", date_from_note=True, occasion_label="your guests' visit", evidence="Guests come on 20 December")
+    old = raw("Sofa deep clean", service_key="sofa_deep_clean", last_service_date="2025-01-15", before_occasion=True,
+              occasion_name="Guests", do_by="2026-12-19", evidence="sofa was deep cleaned in January 2025")
+    n = [x for x in run(note, [occ, old], tmp_path, cycles=REAL).needs if x.type == "cycle"][0]
+    assert n.decision == "nudge_now" and n.occasion == "Guests"  # long overdue: nothing changed
+    unknown = raw("Sofa deep clean", service_key="sofa_deep_clean", last_service_date=None, before_occasion=True, occasion_name="Guests",
+                  do_by="2026-12-19", evidence="the sofa")
+    n2 = [x for x in run("Guests come on 20 December. Please do the sofa.", [occ, unknown], tmp_path, cycles=REAL).needs if x.type == "cycle"][0]
+    assert n2.decision == "nudge_now" and n2.occasion == "Guests" and n2.can_wait_question

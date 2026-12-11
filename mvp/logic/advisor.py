@@ -1304,7 +1304,12 @@ def _apply_rules(need: Need, x: dict, occasions: list[Need], today: date, cycles
             need.followup_question = None  # the plan does not depend on a cycle, so there is nothing to ask
             last = need.last_service_date or x["last_late"]
             own_due = _due_date(entry, last, today) if entry and last else None
-            if own_due is None or own_due > today:  # if it is overdue anyway, waiting is not an option worth asking
+            if own_due is not None and own_due > today:
+                # Done recently, inside its cycle, so it is not due: the occasion alone is no reason to do it again. It is
+                # planned from its own cycle ("later", with the cycle date), not as a "now" card for the occasion.
+                linked = False
+                need.occasion = need.occasion_label = need.occasion_date = need.do_by = need.can_wait_question = None
+            elif own_due is None:
                 need.can_wait_question = _wait_question(need, _phrase(occ.need, occ.occasion_label))
 
     # Rule: never invent a service cycle. Without an entry in services_cycles.json, no date may be guessed.
