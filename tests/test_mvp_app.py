@@ -11,15 +11,24 @@ ROOT = Path(__file__).resolve().parents[1]
 APP = str(ROOT / "mvp" / "app" / "mvp_app.py")
 
 
-def _run() -> AppTest:
+def _fresh() -> AppTest:
     return AppTest.from_file(APP, default_timeout=60).run()
 
 
+def _run() -> AppTest:
+    """The page with the sample sofa note typed into the box (the box itself starts empty)."""
+    at = _fresh()
+    at.text_area(key="note_box").set_value(advisor.EXAMPLE_NOTE).run()
+    return at
+
+
 def test_page_has_note_box_button_and_the_independence_line():
-    at = _run()
+    at = _fresh()
     assert not at.exception
-    assert at.text_area[0].value.startswith("Sofa deep clean")  # a short example note
-    assert [b.label for b in at.button] == ["English", "Hinglish", "Hindi", "Missing detail", "Make my plan"]
+    assert at.text_area[0].value == ""  # the box starts empty, with a placeholder
+    assert at.text_area[0].placeholder.startswith("For example: sofa deep clean in September")
+    assert [b.label for b in at.button] == [
+        "Sample note: English", "Sample note: Hinglish", "Sample note: Hindi", "Sample note: unclear", "Make my plan"]
     texts = " ".join(c.value for c in at.caption) + " ".join(m.value for m in at.markdown)
     assert "A concept for Urban Company. An independent prototype, not affiliated with or endorsed by Urban Company." in texts
     assert at.title[0].value == "Home-service timing advisor"
@@ -282,16 +291,16 @@ def test_the_occasion_card_shows_skip_covered_and_its_related_needs_below_the_se
 
 # ---------------------------------------------------------------- example notes (D52)
 EXAMPLE_TEXTS = {
-    "English": "Sofa deep clean in September, AC serviced last summer, guests coming in two weeks, the tap is dripping.",
-    "Hinglish": "Bathroom ki cleaning pichle mahine karwayi thi. Mehmaan agle hafte aa rahe hain aur geyser se awaaz aa rahi hai.",
-    "Hindi": "सोफे की सफाई अक्टूबर में हुई थी, अगले हफ्ते मेहमान आ रहे हैं।",
-    "Missing detail": "I think the water purifier needs looking at, not sure when it was last done.",
+    "Sample note: English": "Sofa deep clean in September, AC serviced last summer, guests coming in two weeks, the tap is dripping.",
+    "Sample note: Hinglish": "Bathroom ki cleaning pichle mahine karwayi thi. Mehmaan agle hafte aa rahe hain aur geyser se awaaz aa rahi hai.",
+    "Sample note: Hindi": "सोफे की सफाई अक्टूबर में हुई थी, अगले हफ्ते मेहमान आ रहे हैं।",
+    "Sample note: unclear": "I think the water purifier needs looking at, not sure when it was last done.",
 }
 
 
 def test_the_page_shows_the_example_row_and_the_four_invented_examples():
     at = _run()
-    assert any("Try an example (invented)" in c.value for c in at.caption)
+    assert any("Tap a sample note to fill the box. Nothing is sent until you press Make my plan." in c.value for c in at.caption)
     assert [b.label for b in at.button][:4] == list(EXAMPLE_TEXTS)  # short labels with visible text
     assert at.text_area[0].max_chars == advisor.MAX_INPUT_CHARS  # the 800-character limit is the same box
     assert any("don't type phone numbers" in c.value for c in at.caption)  # the privacy sentence stays
@@ -312,7 +321,29 @@ def test_a_chosen_example_still_goes_through_the_normal_plan_path_and_the_daily_
     sent = _fake_ai(monkeypatch, tmp_path, [{"off_topic": False, "needs": []}])
     monkeypatch.setattr(advisor, "_default_limit", advisor.DailyLimit(tmp_path / "cap.json", 0))  # a cap of zero
     at = _run()
-    _buttons(at, "Hindi")[0].click().run()
+    _buttons(at, "Sample note: Hindi")[0].click().run()
     _buttons(at, "Make my plan")[0].click().run()
     assert sent == []  # the cap stopped it: choosing an example does not bypass it
     assert any("limit" in w.value.lower() for w in at.warning)
+
+
+def test_a_typed_note_is_the_one_that_gets_planned(monkeypatch):
+    seen = []
+
+    def fake_make_plan(note, *args, **kwargs):
+        seen.append(note)
+        return advisor.Result("empty", "stop", [], False, 0, {}, "")
+
+    monkeypatch.setattr(advisor, "make_plan", fake_make_plan)
+    at = _fresh()
+    at.text_area(key="note_box").set_value("Geyser serviced in March, painting before Diwali").run()
+    _buttons(at, "Make my plan")[0].click().run()
+    assert seen == ["Geyser serviced in March, painting before Diwali"]
+
+
+def test_an_empty_box_gives_a_friendly_message_and_makes_no_model_call(tmp_path, monkeypatch):
+    sent = _fake_ai(monkeypatch, tmp_path, [{"off_topic": False, "needs": []}])
+    at = _fresh()
+    _buttons(at, "Make my plan")[0].click().run()
+    assert not at.exception and any("short note" in w.value for w in at.warning)
+    assert sent == []

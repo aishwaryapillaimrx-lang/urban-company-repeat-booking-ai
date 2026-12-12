@@ -34,10 +34,9 @@ TYPE_LABELS = {
 ss = st.session_state
 for key, default in (
     ("result", None), ("base_note", ""), ("answers", []), ("question_keys", []), ("pending", None), ("notice", None),
-    ("note_box", advisor.EXAMPLE_NOTE),
 ):
     ss.setdefault(key, default)
-BUSY = ss["pending"] is not None  # while a call runs, the buttons and boxes are switched off so clicks cannot stack up
+BUSY = ss["pending"] is not None  # while a call runs, the buttons are switched off so clicks cannot stack up
 
 
 def nice_date(d: date) -> str:  # "1 Feb 2027", the same format everywhere
@@ -114,10 +113,10 @@ SUBTITLE = "A concept for Urban Company. An independent prototype, not affiliate
 # through the same 800-character limit, personal-detail removal and daily cap as any typed note when
 # "Make my plan" is pressed.
 EXAMPLES = (
-    ("English", "Sofa deep clean in September, AC serviced last summer, guests coming in two weeks, the tap is dripping."),
-    ("Hinglish", "Bathroom ki cleaning pichle mahine karwayi thi. Mehmaan agle hafte aa rahe hain aur geyser se awaaz aa rahi hai."),
-    ("Hindi", "सोफे की सफाई अक्टूबर में हुई थी, अगले हफ्ते मेहमान आ रहे हैं।"),
-    ("Missing detail", "I think the water purifier needs looking at, not sure when it was last done."),
+    ("Sample note: English", "Sofa deep clean in September, AC serviced last summer, guests coming in two weeks, the tap is dripping."),
+    ("Sample note: Hinglish", "Bathroom ki cleaning pichle mahine karwayi thi. Mehmaan agle hafte aa rahe hain aur geyser se awaaz aa rahi hai."),
+    ("Sample note: Hindi", "सोफे की सफाई अक्टूबर में हुई थी, अगले हफ्ते मेहमान आ रहे हैं।"),
+    ("Sample note: unclear", "I think the water purifier needs looking at, not sure when it was last done."),
 )
 
 
@@ -132,7 +131,7 @@ st.markdown(
     "help, and when. **I only advise: I never book anything and never contact anyone.**"
 )
 
-st.caption("Try an example (invented)")
+st.caption("Not sure what to type? Tap a sample note to fill the box. Nothing is sent until you press Make my plan.")
 for column, (label, text) in zip(st.columns(4), EXAMPLES):
     column.button(label, key=f"example_{label}", on_click=use_example, args=(text,), disabled=BUSY, use_container_width=True)
 
@@ -141,8 +140,8 @@ note = st.text_area(
     key="note_box",
     max_chars=advisor.MAX_INPUT_CHARS,
     height=140,
+    placeholder="For example: sofa deep clean in September, AC serviced last summer, guests in two weeks",
     help=f"Up to {advisor.MAX_INPUT_CHARS} characters. English, Hindi or Hinglish is fine.",
-    disabled=BUSY,
 )
 st.caption("Please don't type phone numbers, emails or addresses. If you do, they're removed before the AI sees the note, and the note itself is never stored.")
 st.button("Make my plan", type="primary", on_click=request_plan, disabled=BUSY)

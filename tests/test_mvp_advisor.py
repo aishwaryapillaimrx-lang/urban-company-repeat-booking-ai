@@ -977,6 +977,7 @@ def test_the_page_shows_the_busy_and_limit_messages(tmp_path, monkeypatch):
                          (APIStatusError(status_code=402), "This demo has reached its limit for now.")):
         api_with(monkeypatch, [exc])
         at = AppTest.from_file(str(ROOT / "mvp" / "app" / "mvp_app.py"), default_timeout=60).run()
+        at.text_area(key="note_box").set_value(advisor.EXAMPLE_NOTE).run()
         [b for b in at.button if b.label == "Make my plan"][0].click().run()
         assert not at.exception and [w.value for w in at.warning] == [message]
 

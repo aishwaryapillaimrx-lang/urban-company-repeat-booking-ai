@@ -61,6 +61,7 @@ Last updated: 2026-12-12.
 | D50 | A service done recently, inside its cycle, is "later", not "now" for an occasion | MVP |
 | D51 | D49 rejected real dates; the list of what counts as a time is wider | MVP |
 | D52 | A clearer subtitle and four invented example notes | MVP |
+| D54 | The typed note was lost on redraw, so the box starts empty and stays enabled | MVP |
 | D53 | Repo cleanup: folders, requirements, docs voice, comments | repo |
 
 ---
@@ -1558,3 +1559,21 @@ model call and no plan; a chosen example still stops at a daily cap of zero when
 **Test change.** One test now clears `CLAUDE_API_KEY` first. It passed only when that variable was unset, and a clean install that loads `.env` set it.
 
 **Not changed.** No behaviour, no numbers, no dates in earlier entries.
+
+---
+
+## D54. The typed note was lost on redraw, so the box starts empty and stays enabled (2026-12-12)
+
+**What I saw.** While testing, I typed a new note and pressed "Make my plan". The page planned a sample note instead of mine.
+
+**What I could and could not show.** I wrote a test with `AppTest` and a fake `make_plan`: set the box, press the button, check which note was planned. It passed on the old code, so `AppTest` cannot show this bug. It sets the box value directly and has no browser. The cause is therefore from reasoning, not from a failing test. While a call ran, the page was redrawn with the note box switched off, and the box's starting text was also set through session state. A switched-off box in a real browser can fall back to the stored value, which was a sample note. I could not check this in a browser, so I do not know the cause for certain. The fix removes both conditions, so a typed note has nothing left to be overwritten by.
+
+**What I changed.**
+- The note box is no longer switched off while a call runs. The buttons still are, so clicks cannot stack up.
+- The box starts empty, with the placeholder "For example: sofa deep clean in September, AC serviced last summer, guests in two weeks". Only the sample buttons put text in it.
+- An empty note on "Make my plan" shows the existing friendly message and makes no model call.
+- The caption above the buttons now reads "Not sure what to type? Tap a sample note to fill the box. Nothing is sent until you press Make my plan." The buttons are "Sample note: English", "Sample note: Hinglish", "Sample note: Hindi" and "Sample note: unclear". They still only fill the box.
+
+**Tests.** A test that a typed note is the one planned (it passes before and after, for the reason above), a test that the empty box gives the message and makes no call, and the page tests updated for the new labels and the empty box. 203 tests pass.
+
+**Not done.** I have not confirmed the fix in a browser. If a typed note is still lost, the next step is to put the box and the button in one form.

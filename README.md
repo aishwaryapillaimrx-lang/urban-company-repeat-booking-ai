@@ -26,7 +26,7 @@ This repo is a case study on why Urban Company customers do or do not book anoth
 
 A person types a short note about the home services they have had. The MVP says whether a reminder would help and when. It only advises. It never books a service, never contacts anyone and never saves the note. The request log keeps counts only.
 
-Try it: the page has four example notes (English, Hinglish, Hindi, and one with a missing detail). Each button fills the note box. Then press "Make my plan".
+Try it: the page has four sample-note buttons (English, Hinglish, Hindi, and one with a missing detail). Each button only fills the note box. Then press "Make my plan".
 
 ### How a request flows through the MVP
 
